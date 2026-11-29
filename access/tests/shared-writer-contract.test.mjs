@@ -226,7 +226,11 @@ test('C3: only exact receipt-checked rejection authorizes correction; new UUID a
 });
 test('C3: rejected proof is account scoped, stale bytes cannot close, and reload requires another original retry',async()=>{
  const f=fixture(),p=legacyC3(f);const proof=await rejectedC3(f,f.api,p);const before=f.values.get(slotKey(target));
- f.accounts.bind(B);await assert.rejects(f.api.keepRejected(proof),/stopped/);assert.equal(f.make().list().length,0);f.accounts.bind(A);
+ // Revoked account scopes fail synchronously before scheduling a Web Lock.
+ const writesBeforeSwitch=writes(f);
+ f.accounts.bind(B);assert.throws(()=>f.api.keepRejected(proof),/stopped/);assert.equal(f.make().list().length,0);
+ assert.equal(f.values.get(slotKey(target)),before);assert.equal(writes(f),writesBeforeSwitch);
+ f.accounts.bind(A);assert.deepEqual(f.make().list(),[p]);
  const reopened=f.make();await assert.rejects(reopened.keepRejected(proof),/confirmation/);
  const fresh=await rejectedC3(f,reopened,p);f.values.set(slotKey(target),before+' ');
  await assert.rejects(reopened.keepRejected(fresh),/draft changed/);assert.equal(f.values.get(slotKey(target)),before+' ');
