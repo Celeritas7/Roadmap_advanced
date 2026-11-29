@@ -20,6 +20,7 @@ async function fixture(work){const path=root+'shared-writer-test.html';await wri
   window.calls.push({name,args:structuredClone(args)});const t=args.p_target;
   if(name==='ga_roadmap_shared_read')return {data:snapshot(t),error:null};
   if(name!=='ga_roadmap_shared_write')throw Error('Unexpected shared mutation '+name);
+  if(window.mode==='bounds')return {data:null,error:{code:'22023',message:'shared input bounds rejected'}};
   const s=load(),prior=s.receipts[args.p_request_id],r={protocol:'roadmap.shared.v1',owner:window.owner,target:t,request_id:args.p_request_id,expected_revision:args.p_expected_revision,change:args.p_change,replayed:!!prior,status:prior||snapshot(t).revision===args.p_expected_revision?'saved':'conflict'};
   if(r.status==='saved'){if(!prior){changeRecord(s,t,args.p_change);s.receipts[args.p_request_id]=revision(s.seq);save(s)}r.applied_revision=s.receipts[args.p_request_id]}
   r.current=snapshot(t);if(window.mode==='hold')await new Promise(resolve=>window.finish=resolve);if(window.mode==='bad')r.request_id=window.B;
@@ -73,4 +74,26 @@ test('two browser tabs cannot replace a pending shared draft with a different ve
  const b=await newPage();await a.evaluate(()=>window.prepare());
  const result=await b.evaluate(async()=>{try{const t={kind:'document',doc:'task_tags',path:'rm',key:'fixture/日本語'},s=await window.hub.reviewShared(t);await window.hub.prepareShared(s,{op:'put',value:{nested:{note:'Other tab'}}})}catch(e){return e.message}});
  assert.match(result,/Resolve the saved shared draft/);assert.equal((await a.evaluate(()=>window.pending()))[0].change.value.nested.note,'My original draft');assert.equal((await b.evaluate(()=>window.pending())).length,1);
+}));
+
+
+test('C3: copied recovery UI reviews and corrects a definitively rejected legacy draft without losing history',async()=>fixture(async page=>{
+ const original=await page.evaluate(()=>{
+  const target={kind:'document',doc:'task_tags',path:'rm',key:'fixture/日本語'},p={owner:window.A,target,requestId:'23000000-0000-4000-8000-000000000777',expectedRevision:null,change:{op:'put',value:'x'.repeat(32743)}};
+  localStorage.setItem('rm-shared-write-v1:'+window.A+':'+JSON.stringify(target,Object.keys(target).sort()),JSON.stringify({version:1,owner:window.A,target,active:p,history:[]}));return p;
+ });
+ await page.reload();await page.waitForFunction(()=>window.ready);await page.evaluate(()=>window.mode='bounds');
+ await page.getByRole('button',{name:'Retry original shared draft',exact:true}).click();
+ await page.getByRole('heading',{name:'Correct rejected shared draft'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Prepare corrected draft'}).isEnabled(),false);
+ await page.getByRole('button',{name:'Read current value for correction'}).click();
+ await page.getByLabel('Latest shared value',{exact:true}).waitFor();
+ await page.getByLabel('Corrected change (JSON)',{exact:true}).fill(JSON.stringify({op:'put',value:{nested:{note:'Later shared value'}}}));
+ await page.getByRole('button',{name:'Prepare corrected draft'}).click();await page.getByText(/Corrected draft prepared/).waitFor();
+ const pending=await page.evaluate(()=>window.pending());assert.equal(pending.length,1);assert.notEqual(pending[0].requestId,original.requestId);
+ assert.deepEqual((await page.evaluate(()=>window.savedHistory()))[0],{intent:original,resolution:'rejected'});
+ assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.name==='ga_roadmap_shared_write').length),1);
+ await page.evaluate(()=>window.mode='ok');await page.getByRole('button',{name:'Retry original shared draft',exact:true}).click();await page.waitForFunction(()=>window.pending().length===0);
+ assert.deepEqual((await page.evaluate(()=>window.savedHistory())).map(x=>x.resolution),['rejected','saved']);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('offline-pack')),'keep');
 }));
