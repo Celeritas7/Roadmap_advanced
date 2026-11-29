@@ -85,10 +85,20 @@ function validateFresh(p:PublicationIntent,r:PublicationResult){
    throw Error('New publication was not confirmed.')
  }else if(c.op==='sync'){
   if(!s||!same(s,p.reviewed.suggestion))throw Error('Synchronized suggestion changed.')
- }else if(s?.id!==p.reviewed.suggestion?.id)throw Error('Cleared suggestion identity changed.')
+ }else{
+  const prev=p.reviewed.suggestion
+  if(!prev){if(s!==null)throw Error('Cleared suggestion identity changed.')}
+  else{
+   if(!s||s.id!==prev.id)throw Error('Cleared suggestion identity changed.')
+   const expected={...prev}
+   if(c.replace_reason!==null){expected.answer='skip';expected.reason=c.replace_reason;expected.answer_app='rm';expected.answered_at=s.answered_at;expected.missed=false;if(!stamp(s.answered_at))throw Error('Replacement time was not confirmed.')}
+   else if(prev.missed===null&&s.missed===true&&prev.answer===null&&prev.answered_at===null&&prev.done_at===null)expected.missed=true
+   if(!same(s,expected))throw Error('Cleared private suggestion changed unexpectedly.')
+  }
+ }
  if(c.op!=='clear'&&s&&s.task.board_id!=='rm'){
   if(!b||b.deleted_at!==null||!same(b.value,bannerFor(s)))throw Error('Coupled banner was not confirmed.')
- }else if(!b||!stamp(b.deleted_at))throw Error('Banner tombstone was not confirmed.')
+ }else if(!b||!stamp(b.deleted_at)||!same(b.value,p.reviewed.banner.record?.value??null))throw Error('Banner tombstone was not confirmed.')
 }
 // Only these exact, pre-mutation, receipt-checked candidate 26 refusals can
 // authorize an explicit rejected-draft archive. Generic failures cannot.
@@ -152,8 +162,8 @@ export function createPublications({scope,client,storage,locks,legacyPending,not
    if(error)throw Error('Combined publication is unavailable. Original work was kept.')
    snapshot(data,scope.owner);const s=clone(data);reads.set(s,encode(s));return s
   },
-  prepare(s:PublicationSnapshot,c:PublicationChange){return lock(async()=>{
-   ready();if(reads.get(s)!==encode(s))throw Error('Review the original combined publication first.')
+  prepare(s:PublicationSnapshot,c:PublicationChange,beforePrepare:()=>void=()=>{}){return lock(async()=>{
+   ready();beforePrepare();scope.assert();if(reads.get(s)!==encode(s))throw Error('Review the original combined publication first.')
    snapshot(s,scope.owner);validatePublicationChange(c)
    const slot=current();if(slot.active)throw Error('Resolve the original saved publication before starting another.')
    const p:PublicationIntent={version:1,owner:scope.owner,requestId:newId(),expectedRevision:s.revision,reviewed:clone(s),change:clone(c)}
@@ -164,10 +174,10 @@ export function createPublications({scope,client,storage,locks,legacyPending,not
     throw Error('Publication history is full. Existing work was kept.')
    writeSlot(active);return clone(p)
   })},
-  run(p:PublicationIntent):Promise<PublicationResult>{
+  run(p:PublicationIntent,beforeSend:()=>void=()=>{}):Promise<PublicationResult>{
    exact(p);if(flight){if(flight.requestId===p.requestId)return flight.promise;throw Error('Publication work already running.')}
    const work=lock(async()=>{
-    ready();const raw=exact(p),original=clone(p)
+    ready();const raw=exact(p),original=clone(p);beforeSend();exact(original,raw)
     const {data,error}=await client.rpc('ga_roadmap_publication_write',{p_expected_revision:original.expectedRevision,p_change:original.change,p_request_id:original.requestId});exact(original,raw)
     if(error){
      if(refusals.has(error.code+':'+error.message)){

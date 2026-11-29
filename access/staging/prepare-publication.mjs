@@ -5,7 +5,7 @@ export async function preparePublication(stage){
  for(const f of ['publication-contract.ts','publication-sync.ts','PublicationRecovery.tsx'])
   await cp(new URL('./'+f,import.meta.url),join(stage,'src/store',f))
  const path=join(stage,'src/lib/suggester.ts');let source=await readFile(path,'utf8')
- source="import {publicationReady,registerPublicationLatest} from '../store/publication-sync.ts'\nimport {hubAccounts} from '../store/hub-account-sync.ts'\nimport type {PublicationChange,PublicationSnapshot} from '../store/publication-contract.ts'\nimport {sharedCanonical} from '../store/shared-writer-contract.ts'\n"+source
+ source="import {publicationReady} from '../store/publication-sync.ts'\nimport {hubAccounts} from '../store/hub-account-sync.ts'\nimport type {PublicationChange,PublicationSnapshot} from '../store/publication-contract.ts'\nimport {sharedCanonical} from '../store/shared-writer-contract.ts'\n"+source
  source=replace(source,"import { STALE_TAG, staleIds } from './stale.ts'\n",'')
  source=replace(source,"AkBanner, Device, Energy, PlaceSource, RmHubInstance, SuggestCtx","Device, Energy, PlaceSource, SuggestCtx")
  source=replace(source,'const TICK_MS = 60_000\n','')
@@ -52,9 +52,10 @@ function plan(snap:PublicationSnapshot):PublicationChange{
 }
 export async function reviewNextPublication():Promise<PublicationReview>{
  const client=publicationReady(),{scope,publication}=client.__hubAccount,active=store
- if(!active||!hubInstance()||!window.RmHub)throw Error('Start the isolated hub fixture before reviewing suggestions.')
+ if(!active||!hubInstance()||!window.RmHub||!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error('Start the isolated hub fixture before reviewing suggestions.')
  const check=()=>{scope.assert();if(store!==active||!hubInstance())throw Error('Publication context changed.');publicationReady()}
  if(publication.pending())throw Error('Resolve the original saved publication first.')
+ if(client.__hubAccount.shared.list().some(p=>p.target.kind==='document'&&p.target.doc==='roadmap_now'))throw Error('Legacy banner draft requires reconciliation. Original bytes were kept.')
  await refreshTags();check()
  const snapshot=await publication.read();check()
  served=await servedHistory(client);check()
@@ -67,16 +68,16 @@ export function validatePublicationReview(r:PublicationReview){
  const proof=publicationReviews.get(r)
  if(!proof||proof.encoded!==JSON.stringify(r))throw Error('Review the original proposal first.')
  proof.scope.assert();publicationReady()
- if(store!==proof.store||!hubInstance()||reviewInputs(proof.store)!==proof.inputs)throw Error('Suggestion inputs changed. Review again; no new request was sent.')
+ if(hubAccounts.scope()!==proof.scope||store!==proof.store||!hubInstance()||reviewInputs(proof.store)!==proof.inputs)throw Error('Suggestion inputs changed. Review again; no new request was sent.')
 }
-registerPublicationLatest(s=>{latest=s.suggestion;bump()})
-\\n`+source.slice(end)
+export function showLatestPublication(s:PublicationSnapshot){if(store&&hubInstance()){latest=s.suggestion;bump()}}
+`+source.slice(end)
  const done=source.indexOf('/** WF confirmed a done.'),review=source.indexOf('// ── Friday review',done)
  if(done<0||review<0)throw Error('Publication completion source drift')
  source=source.slice(0,done)+`// Completion is handled by its checked candidate 19 path. Legacy direct
 // suggestion completion and timer startup are deliberately unavailable.
 export function attach(s:Store){store=s}
-\\n`+source.slice(review)
+`+source.slice(review)
  const old=source.indexOf('async function publishSavedSuggestion('),after=source.indexOf('registerAnswerView(',old)
  if(old<0||after<0)throw Error('Old publication caller source drift')
  source=source.slice(0,old)+source.slice(after)

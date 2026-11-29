@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {flushSync} from 'react-dom'
 import {hubAccounts,preparedHubClient,subscribeHubQueue} from './hub-account-sync.ts'
 import {registerPublicationView,savePublication,sendPublication} from './publication-sync.ts'
-import {reviewNextPublication,validatePublicationReview,type PublicationReview} from '../lib/suggester.ts'
+import {reviewNextPublication,validatePublicationReview,showLatestPublication,type PublicationReview} from '../lib/suggester.ts'
 import {PublicationRejected,type PublicationIntent,type PublicationResult,type PublicationSnapshot} from './publication-contract.ts'
 
 export function PublicationRecovery(){
@@ -12,7 +12,7 @@ export function PublicationRecovery(){
  const generation=useRef(0),running=useRef(false)
  useEffect(()=>{
   const reset=()=>{generation.current++;running.current=false;setReview(null);setResult(null);setShown(null);setRejection(null);setBusy(false);setMessage('');tick(n=>n+1)}
-  const off=hubAccounts.subscribe(reset),view=registerPublicationView(s=>flushSync(()=>setShown(s))),notify=subscribeHubQueue(()=>tick(n=>n+1))
+  const off=hubAccounts.subscribe(reset),view=registerPublicationView(s=>flushSync(()=>{showLatestPublication(s);setShown(s)})),notify=subscribeHubQueue(()=>tick(n=>n+1))
   const storage=()=>{setResult(null);setRejection(null);tick(n=>n+1)}
   window.addEventListener('storage',storage)
   return ()=>{generation.current++;running.current=false;off();view();notify();window.removeEventListener('storage',storage)}
@@ -48,11 +48,11 @@ export function PublicationRecovery(){
  function save(){
   if(!review||pending||storageError)return
   const original=review
-  void run(async check=>{validatePublicationReview(original);check();complete(await savePublication(original.snapshot,original.change));check()})
+  void run(async check=>{validatePublicationReview(original);check();const r=await savePublication(original.snapshot,original.change,check,()=>validatePublicationReview(original));check();complete(r)})
  }
  function retry(){
   if(!pending)return;const p=pending
-  void run(async check=>{setResult(null);setRejection(null);const r=await sendPublication(p);check();complete(r)})
+  void run(async check=>{setResult(null);setRejection(null);const r=await sendPublication(p,check);check();complete(r)})
  }
  function keep(){
   if(!result&&!rejection)return
