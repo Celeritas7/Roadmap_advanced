@@ -15,12 +15,12 @@ export async function reviewCurrentTag():Promise<ManualTagReview>{
   throw Error('No live published suggestion to review. No tag was changed.')
  const address=JSON.parse(sharedCanonical(value.task)) as Json
  const snapshot=await shared.read(manualTagTarget(address));scope.assert();manualTagValue(snapshot)
- const rows=await client.from('akatsuki_vocab').select('id,schema').eq('user_id',scope.owner).eq('ns','enum').in('id',['type','effort'])
+ const rows=await client.from('akatsuki_vocab').select('id,schema').eq('user_id',scope.owner).eq('ns','enum').in('id',['task_type','effort'])
  scope.assert()
  if(rows.error||!Array.isArray(rows.data))throw Error('Tag vocabulary is unavailable.')
  const vocab:ManualTagVocab={type:[],effort:[]}
  for(const field of ['type','effort'] as const){
-  const matches=rows.data.filter((r:unknown)=>object(r)&&r.id===field)
+  const matches=rows.data.filter((r:unknown)=>object(r)&&r.id===(field==='type'?'task_type':field))
   const values=matches.length===1&&object(matches[0].schema)?matches[0].schema.values:null
   if(!Array.isArray(values)||!values.length||!values.every((v:unknown)=>typeof v==='string'&&v.length>0)||new Set(values).size!==values.length)
    throw Error('Tag vocabulary requires review.')

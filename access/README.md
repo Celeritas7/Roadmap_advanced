@@ -796,3 +796,41 @@ Reapply from generic recovery is an explicit full-document decision; keeping
 latest and opening a new manual review preserves newer untouched fields.
 No automatic tag guesses (N3), suggestion publication/clearing (N4),
 root runtime, SQL, hosted permissions, activation or enrollment changes.
+
+
+## G0 N3 — Versioned automatic tag guesses
+
+Only the isolated copied hub's explicitly started lifecycle may run the
+generator, through its existing refreshTags pass. No App boot, banner,
+suggestion publication/clear or production caller is enabled. A visible
+AutomaticTagResults view, original checked mirror pair, loaded owner store,
+no pending task/mirror mutations, and reviewed source projection are required.
+The R022 source view supplies the exact tuple, WF update timestamp, RM tag
+sequence, title, context and live flags. Ambiguous pairs/keys, stale titles,
+removed/parked/done tasks, unknown source shape and missing vocabulary pause
+generation. Type uses the pinned R022 enum `task_type` (also corrects the
+N2 copied lookup); effort and level come from the same owner vocabulary.
+Existing reviewed adapter heuristics are reused; no extra enum is invented.
+
+The full owned tag snapshot is the write base. Only absent rows or existing
+explicitly generated values (`guessed:true`) are eligible. Fill missing
+type/effort/level only, preserve untouched/nested fields, never restore a
+tombstone or change a manual (`guessed:false`) or unmarked historical value.
+The shared controller independently enforces this rule and blocks adopting
+any already pending generated intent. Each pass makes at most eight newly
+prepared attempts. Exact WF projection, mirror task/version and vocabulary
+are rechecked before preparation and inside the write lock immediately before
+the RPC. Candidate 23 compares the original tag revision under its server
+lock, so a manual or other tag change cannot be overwritten.
+
+Current returned values are flushed into the copied result view before
+acknowledgement. A confirmed conflict is archived as kept-current after
+display, never rebased; ambiguous failures keep the durable original slot.
+Recovery refuses rebasing or correcting generated drafts onto a newer version.
+An explicit exact retry retains the original revision, UUID and payload;
+it may reflect earlier source inputs and is not an automatic fresh guess.
+A client-side source recheck is not an atomic cross-table server assertion:
+WF/task/vocabulary changes after that final read are still possible. The
+server CAS protects the target tag, not those other inputs. This remains
+staging preparation, not hosted approval. No SQL, root runtime, deployment,
+permissions, activation, enrollment or restoration changes. N4 is separate.
