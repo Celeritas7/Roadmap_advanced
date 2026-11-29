@@ -35,6 +35,13 @@ test('isolated staging pins inputs and preserves original app files and authenti
   assert.match(client,/account.outbox.publish/);assert.match(client,/scope.assert\(\);assertLease\(\)/);assert.doesNotMatch(client,/localStorage|readBox|writeBox|dropped \(contract\)|window.addEventListener/);
   assert.doesNotMatch(await readFile(join(stage,'src/App.tsx'),'utf8'),/void bootHub/);
   assert.equal(await readFile(join(temp,'public/akatsuki/akatsuki-client.js'),'utf8'),await readFile(join(root,'public/akatsuki/akatsuki-client.js'),'utf8'));
+  const places=await readFile(join(stage,'src/features/settings/usePlacesDraft.ts'),'utf8');
+  assert.match(places,/shared\.read\(target\(id\)\)/);assert.match(places,/shared\.prepare\(s,c\)/);
+  assert.match(places,/show\(w,result\.current\)/);assert.match(places,/shared\.acknowledge\(result\)/);
+  assert.doesNotMatch(places,/hub\.hub\.(addPlace|editPlace|retirePlace)/);
+  for(const name of ['usePlacesDraft.ts','PlacesTab.tsx','SettingsModal.tsx'])
+   assert.equal(await readFile(join(temp,'src/features/settings',name),'utf8'),await readFile(join(root,'src/features/settings',name),'utf8'));
+  assert.match(client,/Shared place writes require their separate contract review/);
   const launch=await readFile(join(stage,'src/features/plan/launch.ts'),'utf8');
   assert.match(launch,/startSession\(taskId, launchDay\)/);assert.match(launch,/withHandshake\(r.url, taskId, launchDay\)/);
   const deploy=await readFile(join(root,'.github/workflows/deploy.yml'),'utf8');
