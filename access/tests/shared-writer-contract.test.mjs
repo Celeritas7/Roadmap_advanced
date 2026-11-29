@@ -152,3 +152,26 @@ test('C2: reserved bytes make terminal closure fit the same physical quota; a fa
  await assert.rejects(f.api.resolve(r,r.current,true),/quota/);assert.equal(f.values.get(k),before);
  await f.api.resolve(r,r.current,false);assert.equal(f.api.list().length,0);assert.deepEqual(f.make().history(),[{intent:p,resolution:'kept-current'}]);assert.ok(size(f.values.get(k))<=limit);
 });
+
+test('C2: aggregate admission rejects unreserved legacy completion overhead even when raw bytes would fit',async()=>{
+ const control=fixture();await prepared(control,'fits raw only');const newBytes=size(control.values.get(slotKey(target)));
+ const f=fixture(),others=[1,2,3,4].map(n=>({...target,key:'reserve-'+n}));
+ const totals=[500000,500000,500000,500000-newBytes];
+ for(let i=0;i<others.length;i++){
+  const t=others[i],p=i===3?draft(t,501,'legacy pending'):null;
+  f.values.set(slotKey(t),sizedSlot(t,totals[i],p));
+ }
+ assert.equal([...f.values.values()].reduce((n,v)=>n+size(v),0)+newBytes,2000000);
+ const before=new Map(f.values);await assert.rejects(prepared(f,'fits raw only'),/history storage is full/);assert.deepEqual(f.values,before);assert.equal(writes(f),0);
+ // A clean owner with exactly the same raw bytes but no pending legacy
+ // terminal overhead can use the budget, including an exact boundary.
+ const g=fixture();
+ for(let i=0;i<others.length;i++)g.values.set(slotKey(others[i]),sizedSlot(others[i],totals[i]));
+ const p=await prepared(g,'fits raw only');assert.equal([...g.values.values()].reduce((n,v)=>n+size(v),0),2000000);
+ const r=await g.api.run(p);await g.api.acknowledge(r);assert.equal(g.api.list().length,0);
+});
+test('C2: a valid old depth-17 pending intent remains recoverable after reload',async()=>{
+ const f=fixture(),p=draft(target,209,nested(17)),k=slotKey(target),h=historyOf(target,2);
+ f.values.set(k,sharedCanonical(slot(target,h,p)));const reopened=f.make(),r=await reopened.run(reopened.list()[0]);await reopened.acknowledge(r);
+ assert.deepEqual(f.make().history(),[...h,archived(p)]);assert.deepEqual(f.make().list(),[]);
+});
