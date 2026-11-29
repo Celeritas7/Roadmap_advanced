@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {createHubAccounts} from '../staging/hub-account.ts';import {createSharedWriters,sharedCanonical} from '../staging/shared-writer-contract.ts';
+import {createHubAccounts} from '../staging/hub-account.ts';import {createSharedWriters,sharedCanonical,sharedInputBytes,SharedInputRejection} from '../staging/shared-writer-contract.ts';
 const A='23000000-0000-4000-8000-000000000001',B='23000000-0000-4000-8000-000000000002',target={kind:'document',doc:'task_tags',path:'rm',key:'one/日本語'};
 const rev=n=>String(n).padStart(32,'0'),intentId=n=>'23000000-0000-4000-8000-'+String(n+10).padStart(12,'0');
 function fixture(){
@@ -10,6 +10,10 @@ function fixture(){
  const setValue=value=>{revision++;current={user_id:A,doc:target.doc,path:target.path,item_key:target.key,owner_app:'rm',seq:revision,deleted_at:null,value}}
  const client={rpc:async(name,args)=>{
   calls.push({name,args:structuredClone(args)});if(name==='ga_roadmap_shared_read')return {error:null,data:snapshot()};
+  if(mode==='bounds'||mode==='generic22023'||mode==='hold-reject'){
+   if(mode==='hold-reject')await new Promise(r=>finish=r);
+   return {data:null,error:{code:'22023',message:mode==='generic22023'?'invalid shared change':'shared input bounds rejected'}}
+  }
   const prior=receipts.get(args.p_request_id),result={protocol:'roadmap.shared.v1',owner:A,request_id:args.p_request_id,target,expected_revision:args.p_expected_revision,change:args.p_change,replayed:!!prior,status:prior||snapshot().revision===args.p_expected_revision?'saved':'conflict'};
   if(result.status==='saved'){if(!prior){setValue(args.p_change.value);receipts.set(args.p_request_id,rev(revision))}result.applied_revision=receipts.get(args.p_request_id)}result.current=snapshot();
   if(mode==='hold')await new Promise(r=>finish=r);if(mode==='lost')return {error:{code:'504'},data:null};return {error:null,data:mutate(result)}
@@ -174,4 +178,67 @@ test('C2: a valid old depth-17 pending intent remains recoverable after reload',
  const f=fixture(),p=draft(target,209,nested(17)),k=slotKey(target),h=historyOf(target,2);
  f.values.set(k,sharedCanonical(slot(target,h,p)));const reopened=f.make(),r=await reopened.run(reopened.list()[0]);await reopened.acknowledge(r);
  assert.deepEqual(f.make().history(),[...h,archived(p)]);assert.deepEqual(f.make().list(),[]);
+});
+
+
+test('C3: exact JSONB bytes and depth match the server boundary; oversized drafts never send',async()=>{
+ const accepted=[{op:'put',value:'x'.repeat(32742)},{op:'put',value:'日'.repeat(10914)},{op:'put',value:{next:'x'.repeat(32732)}}];
+ const rejected=[{op:'put',value:'x'.repeat(32743)},{op:'put',value:'日'.repeat(10914)+'x'},{op:'put',value:{next:'x'.repeat(32733)}}];
+ for(let i=0;i<accepted.length;i++){
+  assert.equal(sharedInputBytes(accepted[i]),32768);assert.equal(sharedInputBytes(rejected[i]),32769);
+  const f=fixture(),s=await f.api.read(target);
+  await assert.rejects(f.api.prepare(s,rejected[i]),/32,768-byte/);assert.equal(f.values.size,0);assert.equal(writes(f),0);
+  const p=await f.api.prepare(s,accepted[i]);assert.deepEqual(p.change,accepted[i]);const r=await f.api.run(p);await f.api.acknowledge(r);
+ }
+ assert.equal(size(sharedCanonical(rejected[0])),32766);
+ const numeric={op:'put',value:[1e21,1e-7,-2.5e-8,1e-6,0,false,null,'日','😀','\u0001','\n','"','\\']};
+ const pgText='{"op": "put", "value": [1000000000000000000000, 0.0000001, -0.000000025, 0.000001, 0, false, null, "日", "😀", "\\u0001", "\\n", "\\\"", "\\\\"]}';
+ assert.equal(sharedInputBytes(numeric),size(pgText));
+ assert.equal(sharedInputBytes({op:'put',value:Array(3)}),size('{"op": "put", "value": [null, null, null]}'));
+ assert.doesNotThrow(()=>sharedInputBytes({op:'put',value:nested(19)}));
+ assert.throws(()=>sharedInputBytes({op:'put',value:nested(20)}),/deeply nested/);
+ const f=fixture(),s=await f.api.read(target);
+ for(const value of ['\u0000','\ud800','\udc00'])await assert.rejects(f.api.prepare(s,{op:'put',value}),/NUL|Unicode/);
+ assert.equal(f.values.size,0);assert.equal(writes(f),0);
+});
+const legacyC3=f=>{const p=draft(target,700,'x'.repeat(32743));f.values.set(slotKey(target),sharedCanonical(slot(target,[],p)));return p};
+async function rejectedC3(f,api,p){
+ f.mode('bounds');let proof;
+ await assert.rejects(api.run(p),e=>{proof=e;return e instanceof SharedInputRejection});return proof;
+}
+test('C3: only exact receipt-checked rejection authorizes correction; new UUID and latest review retain original history',async()=>{
+ const f=fixture(),p=legacyC3(f),raw=f.values.get(slotKey(target));f.mode('generic22023');
+ await assert.rejects(f.api.run(p),e=>!(e instanceof SharedInputRejection)&&/not confirmed/.test(e.message));
+ assert.equal(f.values.get(slotKey(target)),raw);
+ const api=f.make(),proof=await rejectedC3(f,api,p);assert.equal(f.values.get(slotKey(target)),raw);
+ await assert.rejects(api.keepRejected(new SharedInputRejection()),/confirmation/);
+ await assert.rejects(f.api.keepRejected(proof),/confirmation/);
+ f.setValue('newer value');const latest=await api.read(target);
+ await assert.rejects(api.correctRejected(proof,{...latest},{op:'put',value:'shorter'}),/review/);
+ await assert.rejects(api.correctRejected(proof,latest,p.change),/32,768-byte/);
+ assert.equal(f.values.get(slotKey(target)),raw);
+ const n=writes(f),next=await api.correctRejected(proof,latest,{op:'put',value:'shorter'});
+ assert.equal(writes(f),n);assert.notEqual(next.requestId,p.requestId);assert.equal(next.expectedRevision,latest.revision);assert.deepEqual(next.target,p.target);
+ assert.deepEqual(f.make().history(),[{intent:p,resolution:'rejected'}]);assert.deepEqual(f.make().list(),[next]);
+ await assert.rejects(api.keepRejected(proof),/draft changed/);
+ f.mode('ok');const restored=f.make(),r=await restored.run(restored.list()[0]);await restored.acknowledge(r);
+ assert.equal(f.snapshot().record.value,'shorter');assert.deepEqual(restored.history().map(h=>h.resolution),['rejected','saved']);
+});
+test('C3: rejected proof is account scoped, stale bytes cannot close, and reload requires another original retry',async()=>{
+ const f=fixture(),p=legacyC3(f);const proof=await rejectedC3(f,f.api,p);const before=f.values.get(slotKey(target));
+ // Revoked account scopes fail synchronously before scheduling a Web Lock.
+ const writesBeforeSwitch=writes(f);
+ f.accounts.bind(B);assert.throws(()=>f.api.keepRejected(proof),/stopped/);assert.equal(f.make().list().length,0);
+ assert.equal(f.values.get(slotKey(target)),before);assert.equal(writes(f),writesBeforeSwitch);
+ f.accounts.bind(A);assert.deepEqual(f.make().list(),[p]);
+ const reopened=f.make();await assert.rejects(reopened.keepRejected(proof),/confirmation/);
+ const fresh=await rejectedC3(f,reopened,p);f.values.set(slotKey(target),before+' ');
+ await assert.rejects(reopened.keepRejected(fresh),/draft changed/);assert.equal(f.values.get(slotKey(target)),before+' ');
+ const final=await rejectedC3(f,reopened,p);await reopened.keepRejected(final);assert.deepEqual(reopened.list(),[]);assert.deepEqual(reopened.history(),[{intent:p,resolution:'rejected'}]);
+});
+test('C3: even the exact error cannot unlock a valid draft; lost and delayed account replies preserve retry',async()=>{
+ const f=fixture(),p=await prepared(f,'valid'),before=f.values.get(slotKey(target));f.mode('bounds');
+ await assert.rejects(f.api.run(p),e=>!(e instanceof SharedInputRejection)&&/not confirmed/.test(e.message));assert.equal(f.values.get(slotKey(target)),before);
+ const g=fixture(),old=legacyC3(g),raw=g.values.get(slotKey(target));g.mode('hold-reject');const flight=g.api.run(old);await new Promise(setImmediate);
+ g.accounts.bind(B);g.accounts.bind(A);g.finish();await assert.rejects(flight,/stopped/);assert.equal(g.values.get(slotKey(target)),raw);
 });

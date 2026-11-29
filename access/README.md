@@ -707,3 +707,31 @@ failure in the review. New runtime acceptance is recorded by CI on the final
 PR head; no hosted/device clearance is claimed. C3 (client/server JSON size
 parity and definitive rejection recovery) remains separate. G0, hosted
 installation and learner enrollment remain on hold; restoration deferred.
+
+
+## G0 correction C3 — Input bounds and rejected drafts
+
+Paired with the Commonplace candidate 23 input-bounds correction. New and
+rebased drafts use the existing 32,768-byte PostgreSQL JSONB text policy:
+UTF-8, separator spaces, expanded exponent notation and valid Unicode.
+The maximum change depth is 20 including scalar children. Legacy stored
+intents retain the original parser so a draft prepared under the old compact
+JSON limit is still readable and retryable.
+
+Only the paired server's exact `22023 / shared input bounds rejected` response,
+after checking original receipts, and a locally out-of-bounds original,
+produce an in-memory rejection proof. The proof is tied to owner, exact
+retained slot bytes and the controller lifetime; reload requires another
+original retry. Generic 22023, uncertain transport errors, changed bytes and
+old account responses never authorize correction. A committed exact receipt
+still follows ordinary acknowledgement.
+
+The copied recovery panel offers explicit current-value review and editing
+of the rejected JSON. Preparing a corrected draft archives the original
+as rejected and atomically persists a new UUID against the reviewed version;
+the user explicitly retries to send it. Keeping the rejected draft in history
+sends nothing. Capacity and quota rules from C2 still apply; no history pruning,
+key migration or production caller changes. Invalid Unicode in new drafts is
+refused before sending. A legacy transport-level invalid JSON error is not a
+receipt-checked rejection and remains pending for separate review, not silently
+discarded. Hosted installation/enrollment remain held and restoration deferred.
