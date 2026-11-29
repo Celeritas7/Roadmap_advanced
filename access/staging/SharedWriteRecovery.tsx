@@ -1,24 +1,55 @@
 import {useEffect,useState} from 'react'
 import {flushSync} from 'react-dom'
 import {preparedHubClient,hubAccounts,subscribeHubQueue} from './hub-account-sync.ts'
-import type {SharedIntent,SharedResult,SharedSnapshot} from './shared-writer-contract.ts'
+import {SharedInputRejection,type SharedIntent,type SharedResult,type SharedSnapshot} from './shared-writer-contract.ts'
 export function SharedWriteRecovery(){
  const [,tick]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const [review,setReview]=useState<{result:SharedResult;latest:SharedSnapshot}|null>(null)
  const [shown,setShown]=useState<SharedSnapshot|null>(null)
- useEffect(()=>{const changed=()=>{setReview(null);setShown(null);setMessage('');tick(n=>n+1)}
+ const [rejected,setRejected]=useState<{proof:SharedInputRejection;intent:SharedIntent;latest:SharedSnapshot|null}|null>(null)
+ const [corrected,setCorrected]=useState('')
+ useEffect(()=>{const changed=()=>{setReview(null);setRejected(null);setCorrected('');setShown(null);setMessage('');tick(n=>n+1)}
   const off=hubAccounts.subscribe(changed),notify=subscribeHubQueue(()=>tick(n=>n+1));window.addEventListener('storage',changed)
   return ()=>{off();notify();window.removeEventListener('storage',changed)}
  },[])
  let rows:SharedIntent[]=[],history:{intent:SharedIntent;resolution:string}[]=[],storageError=''
  try{const writer=preparedHubClient().__hubAccount.shared;rows=writer.list();history=writer.history()}catch(e){if(hubAccounts.context().owner)storageError=e instanceof Error?e.message:'Saved shared history needs review.'}
  if(!rows.length&&!history.length&&!message&&!shown&&!storageError)return null
- async function retry(p:SharedIntent){setBusy(true);setMessage('');setReview(null)
+ async function retry(p:SharedIntent){setBusy(true);setMessage('');setReview(null);setRejected(null);setCorrected('')
+  const epoch=hubAccounts.context().epoch
   try{const writer=preparedHubClient().__hubAccount.shared,r=await writer.run(p)
    flushSync(()=>setShown(r.current))
    if(r.status==='conflict'){setReview({result:r,latest:r.current});setMessage('A newer shared value was kept. Compare it with your saved draft before deciding.')}
    else{await writer.acknowledge(r);setMessage('Saved change confirmed. The latest shared value is shown.')}
-  }catch(e){setMessage(e instanceof Error?e.message:'Your shared draft remains saved.')}finally{setBusy(false);tick(n=>n+1)}
+  }catch(e){
+   if(e instanceof SharedInputRejection&&epoch===hubAccounts.context().epoch){
+    setShown(null);setRejected({proof:e,intent:p,latest:null});setCorrected(JSON.stringify(p.change,null,2))
+   }
+   setMessage(e instanceof Error?e.message:'Your shared draft remains saved.')
+  }finally{setBusy(false);tick(n=>n+1)}
+ }
+ async function readForCorrection(){
+  if(!rejected)return;const original=rejected,epoch=hubAccounts.context().epoch;setBusy(true)
+  try{
+   const latest=await preparedHubClient().__hubAccount.shared.read(original.intent.target)
+   if(epoch===hubAccounts.context().epoch){setShown(latest);setRejected({...original,latest})}
+  }catch(e){if(epoch===hubAccounts.context().epoch)setMessage(e instanceof Error?e.message:'Could not read the shared value.')}
+  finally{setBusy(false)}
+ }
+ async function closeRejected(replace:boolean){
+  if(!rejected)return;const original=rejected,epoch=hubAccounts.context().epoch;setBusy(true)
+  try{
+   const writer=preparedHubClient().__hubAccount.shared
+   if(replace){
+    if(!original.latest)throw Error('Read and review the latest shared value first.')
+    await writer.correctRejected(original.proof,original.latest,JSON.parse(corrected))
+   }else await writer.keepRejected(original.proof)
+   if(epoch===hubAccounts.context().epoch){
+    setRejected(null);setCorrected('')
+    setMessage(replace?'Corrected draft prepared. Original rejected draft kept in history; retry when ready.':'Rejected draft retained in history. No new change was sent.')
+   }
+  }catch(e){if(epoch===hubAccounts.context().epoch)setMessage(e instanceof Error?e.message:'Your shared draft remains saved.')}
+  finally{setBusy(false);tick(n=>n+1)}
  }
  async function refresh(){if(!review)return;setBusy(true)
   try{const latest=await preparedHubClient().__hubAccount.shared.read(review.result.target);setShown(latest);setReview({...review,latest})}
@@ -37,6 +68,13 @@ export function SharedWriteRecovery(){
    <button disabled={busy} onClick={()=>void refresh()}>Refresh latest value</button>
    <button disabled={busy} onClick={()=>void resolve(true)}>Save draft against reviewed version</button>
    <button disabled={busy} onClick={()=>void resolve(false)}>Keep latest value</button></div>}
+  {rejected&&<div><h3>Correct rejected shared draft</h3>
+   <p>The server confirmed the original input exceeded its bounds. Your original draft is still saved.</p>
+   <button disabled={busy} onClick={()=>void readForCorrection()}>Read current value for correction</button>
+   <label>Corrected change (JSON)<textarea aria-label="Corrected change (JSON)" rows={6} disabled={busy} value={corrected} onChange={e=>setCorrected(e.target.value)}/></label>
+   <button disabled={busy||!rejected.latest} onClick={()=>void closeRejected(true)}>Prepare corrected draft</button>
+   <button disabled={busy} onClick={()=>void closeRejected(false)}>Keep rejected draft in history</button>
+  </div>}
   {history.length>0&&<details><summary>Saved draft history ({history.length})</summary><pre>{JSON.stringify(history,null,2)}</pre></details>}
  </section>
 }
