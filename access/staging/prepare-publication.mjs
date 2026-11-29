@@ -5,15 +5,44 @@ export async function preparePublication(stage){
  for(const f of ['publication-contract.ts','publication-sync.ts','PublicationRecovery.tsx'])
   await cp(new URL('./'+f,import.meta.url),join(stage,'src/store',f))
  const path=join(stage,'src/lib/suggester.ts');let source=await readFile(path,'utf8')
- source="import {publicationReady} from '../store/publication-sync.ts'\nimport {hubAccounts} from '../store/hub-account-sync.ts'\nimport type {PublicationChange,PublicationSnapshot} from '../store/publication-contract.ts'\nimport {sharedCanonical} from '../store/shared-writer-contract.ts'\n"+source
+ source="import {publicationReady} from '../store/publication-sync.ts'\nimport {hubAccounts} from '../store/hub-account-sync.ts'\nimport type {PublicationChange,PublicationSnapshot} from '../store/publication-contract.ts'\nimport {sharedCanonical} from '../store/shared-writer-contract.ts'\nimport {manualTagTarget} from '../store/manual-tag-contract.ts'\n"+source
  source=replace(source,"import { STALE_TAG, staleIds } from './stale.ts'\n",'')
  source=replace(source,"AkBanner, Device, Energy, PlaceSource, RmHubInstance, SuggestCtx","Device, Energy, PlaceSource, SuggestCtx")
  source=replace(source,'const TICK_MS = 60_000\n','')
  source=replace(source,'let hub: RmHubInstance | null = null\nlet banner: AkBanner | null = null\nlet timer: number | undefined\nlet busy = false\n','')
- const stale=source.indexOf('async function latestRow()'),history=source.indexOf('// Fair-rotation input:',stale)
+ const stale=source.indexOf('// Stale recall, once per logical day:'),history=source.indexOf('// Fair-rotation input:',stale)
  if(stale<0||history<0)throw Error('Publication history source drift')
  source=source.slice(0,stale)+source.slice(history)
  source=replace(source,"async function servedHistory(): Promise<Served[]> {\n  const { data, error } = await supabase\n    .from('roadmap_suggestions')\n    .select('task, answered_at, done_at')","async function servedHistory(client:ReturnType<typeof publicationReady>): Promise<Served[]> {\n  const { data, error } = await client\n    .from('roadmap_suggestions')\n    .select('task, answered_at, done_at').eq('user_id',client.__hubAccount.scope.owner)")
+ // A joined source tuple need not include the opaque fields in the original
+ // checked mirror pair. Never reconstruct that address from the slash key.
+ source=replace(source,'rmIdOf, tagAddr','rmIdOf')
+ const candidates=source.indexOf('function candidates(): SuggestTask[]'),ranked=source.indexOf('// Everything doable here and now',candidates)
+ if(candidates<0||ranked<0)throw Error('Publication candidate source drift')
+ source=source.slice(0,candidates)+`function candidates():SuggestTask[]{
+ const tree=store!.getState().tree,owner=hubAccounts.context().owner,out:SuggestTask[]=[]
+ const rows=hubTags(),pairs=new Map<string,{row:TaskRow;addr:WfAddr}[]>()
+ for(const row of tree){
+  const addr=hubAddrOf(row.id)
+  if(!addr||row.kind!=='task'||!row.tags.includes(MIRROR_TAG)||rmIdOf(addr)!==row.id)continue
+  try{const t=manualTagTarget(addr);if(t.kind!=='document')continue;const list=pairs.get(t.key)??[];list.push({row,addr});pairs.set(t.key,list)}catch{/* ambiguous address stays unselected */}
+ }
+ for(const r of rows){
+  if(!owner||r.user_id!==owner||typeof r.addr_key!=='string'||r.done!==false||r.parked!==false||r.deleted!==false||
+   rows.filter(x=>x.addr_key===r.addr_key).length!==1||!(r.ctx===null||Array.isArray(r.ctx)&&r.ctx.every(c=>typeof c==='string')))continue
+  const match=pairs.get(r.addr_key)
+  if(match?.length!==1)continue
+  const {row,addr}=match[0]
+  if(row.done||row.title!==r.title||row.tags.includes('parked')||row.tags.includes('orphaned')||
+   r.board_id!==addr.board_id||r.item_key!==addr.item_key||r.sub_id!==addr.sub_id||
+   r.addr&&sharedCanonical(r.addr)!==sharedCanonical(addr))continue
+  out.push({addr,rmId:row.id,title:row.title,done:false,parked:false,deleted:false,ctx:r.ctx??[],urg:r.urg,dl:r.dl,
+   type:r.type,effort:r.effort,place_class:r.place_class??null,level:r.level??levelOfProject(projectOfRow(row,addr))})
+ }
+ return [...out,...nativeCandidates(tree)]
+}
+
+`+source.slice(ranked)
  const begin=source.indexOf('// ── The loop'),end=source.indexOf('/** suggestion.answered',begin)
  if(begin<0||end<0)throw Error('Publication loop source drift')
  source=source.slice(0,begin)+`// Explicit staged review only. Existing check-in/answer callbacks must not
@@ -72,12 +101,9 @@ export function validatePublicationReview(r:PublicationReview){
 }
 export function showLatestPublication(s:PublicationSnapshot){if(store&&hubInstance()){latest=s.suggestion;bump()}}
 `+source.slice(end)
- const done=source.indexOf('/** WF confirmed a done.'),review=source.indexOf('// ── Friday review',done)
- if(done<0||review<0)throw Error('Publication completion source drift')
- source=source.slice(0,done)+`// Completion is handled by its checked candidate 19 path. Legacy direct
-// suggestion completion and timer startup are deliberately unavailable.
-export function attach(s:Store){store=s}
-`+source.slice(review)
+ const start=source.indexOf('export function start(h: RmHubInstance'),review=source.indexOf('// ── Friday review',start)
+ if(start<0||review<0)throw Error('Publication timer source drift')
+ source=source.slice(0,start)+source.slice(review)
  const old=source.indexOf('async function publishSavedSuggestion('),after=source.indexOf('registerAnswerView(',old)
  if(old<0||after<0)throw Error('Old publication caller source drift')
  source=source.slice(0,old)+source.slice(after)

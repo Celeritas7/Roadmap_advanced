@@ -844,14 +844,18 @@ versus checked mirror selection and existing two context replacement reasons
 are retained. Expired misses and replacement transitions happen only inside
 the server operation, not a separate client update. The stored proposal
 includes the selected task's original timestamp, address and full context.
-Changes to captured local inputs require another review. Candidate 26 checks
+Changes to captured local inputs require another review, including inside
+the prepare/write lock. External candidates must match a unique current
+owned WF projection and exact checked mirror pair; opaque address fields
+are retained rather than reconstructed from a slash key. Candidate 26 checks
 both current suggestion/banner revision and selected task under its locks.
 This is not an atomic ranking-input assertion over every external source.
 
 Only the copied loopback fixture can explicitly review a suggestion after
-hub initialization. The legacy tick, timer startup, direct private-row
-insert/update, and uncoupled banner publication path are not used. Checked
-completion and answer handlers stay intact. Legacy automatic stale-task recall
+hub initialization. The legacy tick, timer startup, generation's direct private-row
+insert/update, and uncoupled banner publication path are not used. Existing
+native completion marking, checked completion and answer handlers stay intact;
+a subsequent combined review observes their changed private revision. Legacy automatic stale-task recall
 is not re-enabled here. The server derives the banner from the committed row.
 The copied preview shows both returned values before acknowledging the result.
 
