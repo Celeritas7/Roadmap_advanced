@@ -32,6 +32,9 @@ test('isolated staging pins inputs and preserves original app files and authenti
   assert.doesNotMatch(await readFile(join(stage,'index.html'),'utf8'),/<script src="(?:https:|akatsuki)/);
   const hub=await readFile(join(stage,'src/lib/rmHub.ts'),'utf8'),client=await readFile(join(stage,'public/akatsuki/akatsuki-client.js'),'utf8');
   assert.match(hub,/export \{reviewCurrentTag,correctTag\}/);
+  assert.match(hub,/await runAutoTagPass\(/);assert.match(hub,/captureAutoTagInput\(/);
+  assert.doesNotMatch(hub,/hub!?\.tag\(/);
+  assert.match(await readFile(join(stage,'src/App.tsx'),'utf8'),/<AutomaticTagResults \/>/);
   const now=await readFile(join(stage,'src/features/home/NowStrip.tsx'),'utf8');
   assert.match(now,/<ManualTagCorrection/);assert.doesNotMatch(now,/void correctTag\(live\.task/);
   assert.equal(await readFile(join(temp,'src/features/home/NowStrip.tsx'),'utf8'),await readFile(join(root,'src/features/home/NowStrip.tsx'),'utf8'));

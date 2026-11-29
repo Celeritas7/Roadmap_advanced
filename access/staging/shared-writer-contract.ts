@@ -122,6 +122,26 @@ function snapshot(value:unknown,owner:string,t:SharedTarget):asserts value is Sh
 // One atomic localStorage value per full target identity, serialized across tabs.
 // History retains the original draft when the user rebases or keeps current data.
 // Only an exact checked result can close recovery; account scopes never revive.
+// A generated full-document draft must never be rebased or corrected onto a
+// new revision through generic recovery. Its original CAS retry is still safe.
+export function isGeneratedTagChange(t:SharedTarget,c:Json){
+ return t.kind==='document'&&t.doc==='task_tags'&&t.path==='rm'&&c.op==='put'&&object(c.value)&&c.value.guessed===true
+}
+function assertGeneratedTagChange(s:SharedSnapshot,c:Json){
+ if(!isGeneratedTagChange(s.target,c))return
+ const before=s.record?.value
+ if(s.record&&(s.record.deleted_at!==null||!object(before)||before.guessed!==true))throw Error('Existing manual, removed or unreviewed tag was kept.')
+ const base=object(before)?before:{},value=c.value as Json,expected={...base,guessed:true} as Json
+ let changed=false
+ for(const field of ['type','effort','level']){
+  if(base[field]!==null&&base[field]!==undefined)continue
+  if(Object.hasOwn(value,field)&&value[field]!==null&&value[field]!==undefined){
+   if(typeof value[field]!=='string'||!(value[field] as string).length)throw Error('Invalid generated tag field.')
+   expected[field]=value[field];changed=true
+  }
+ }
+ if(!changed||!same(value,expected))throw Error('Automatic guesses may only fill missing tag fields.')
+}
 export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto.randomUUID(),notify=()=>{}}:{scope:AccountScope;client:RpcClient;storage:Storage;locks:Locks|undefined;newId?:()=>string;notify?:()=>void}){
  const prefix='rm-shared-write-v1:'+scope.owner+':',reads=new WeakMap<SharedSnapshot,string>()
  const results=new WeakMap<SharedResult,{raw:string;intent:SharedIntent;encoded:string}>(),flights=new Map<string,Promise<SharedResult>>()
@@ -200,17 +220,18 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   history(){scope.assert();const all:Slot['history']=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;const t=JSON.parse(k.slice(prefix.length));target(t);all.push(...parse(storage.getItem(k)!,t).history)}return clone(all)},
   async read(t:SharedTarget){scope.assert();target(t);const original=clone(t),{data,error}=await client.rpc('ga_roadmap_shared_read',{p_target:original});scope.assert();if(error)throw Error('Current shared value is unavailable. Your draft was kept.');snapshot(data,scope.owner,original);return remember(clone(data))},
   prepare(s:SharedSnapshot,c:Json){return lock(async()=>{
-   reviewed(s,s.target);change(c,s.target);const raw=storage.getItem(key(s.target)),slot:Slot=raw?parse(raw,s.target):{version:1,owner:scope.owner,target:clone(s.target),active:null,history:[]}
-   if(slot.active){if(slot.active.expectedRevision===s.revision&&same(slot.active.change,c))return clone(slot.active);throw Error('Resolve the saved shared draft before preparing another.')}
+   reviewed(s,s.target);change(c,s.target);assertGeneratedTagChange(s,c);const raw=storage.getItem(key(s.target)),slot:Slot=raw?parse(raw,s.target):{version:1,owner:scope.owner,target:clone(s.target),active:null,history:[]}
+   if(slot.active){if(!isGeneratedTagChange(s.target,c)&&slot.active.expectedRevision===s.revision&&same(slot.active.change,c))return clone(slot.active);throw Error('Resolve the saved shared draft before preparing another.')}
    const p=next(s.target,s.revision,c);save(s.target,{...slot,active:p});return clone(p)
   })},
-  run(p:SharedIntent):Promise<SharedResult>{
+  run(p:SharedIntent,beforeSend?:()=>Promise<void>):Promise<SharedResult>{
    exact(p);const running=flights.get(p.requestId);if(running)return running
    const work=lock(async()=>{
     const raw=exact(p),original=clone(p)
     // Verify that a saved or kept-current outcome is representable before
     // sending, including a retained intent from the old capacity contract.
     reservedSize(parse(raw,original.target),raw)
+    if(beforeSend){await beforeSend();exact(original,raw)}
     const {data,error}=await client.rpc('ga_roadmap_shared_write',{p_target:original.target,p_expected_revision:original.expectedRevision,p_change:original.change,p_request_id:original.requestId});exact(original,raw)
     if(error){
      // Only the exact paired server rejection after receipt lookup, for a
@@ -233,6 +254,7 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   },
   correctRejected(e:SharedRejection,s:SharedSnapshot,c:Json){return lock(async()=>{
    const p=rejectedProof(e);reviewed(s,p.intent.target)
+   if(isGeneratedTagChange(p.intent.target,p.intent.change))throw Error('Do not correct a stale automatic guess. Keep the original in history and review fresh inputs.')
    const replacement=next(p.intent.target,s.revision,c)
    if(replacement.requestId===p.intent.requestId)throw Error('A new shared request identity is required.')
    save(p.intent.target,{...archive(parse(p.raw,p.intent.target),p.intent,'rejected'),active:replacement})
@@ -247,6 +269,7 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
    if(s.revision===p.intent.expectedRevision)throw Error('The original version is current. Retry the original request first.')
    const slot=parse(p.raw,p.intent.target)
    if(!reapply){finish(slot,p.intent,'kept-current',p.raw);return null}
+   if(isGeneratedTagChange(p.intent.target,p.intent.change))throw Error('Do not rebase an automatic guess. Keep the latest value and review fresh inputs.')
    const replacement=next(p.intent.target,s.revision,p.intent.change)
    save(p.intent.target,{...archive(slot,p.intent,'rebased'),active:replacement});return clone(replacement)
   })}

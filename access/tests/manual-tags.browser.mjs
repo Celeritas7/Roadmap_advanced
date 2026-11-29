@@ -53,7 +53,7 @@ async function fixture(work){
  supabase.auth.getSession=async()=>({data:{session:{user:{id:window.owner,email:'fixture@example.invalid'},access_token:'synthetic:'+window.owner}},error:null});
  supabase.from=table=>builder(()=>{
   if(table!=='akatsuki_vocab')throw Error('Unexpected table '+table);
-  return {data:[{id:'type',schema:{values:['study','admin']}},{id:'effort',schema:{values:['low','high']}}],error:null};
+  return {data:[{id:'task_type',schema:{values:['study','admin']}},{id:'effort',schema:{values:['low','high']}}],error:null};
  });
  supabase.rpc=(name,args)=>builder(()=>respond(name,args));
  hubAccounts.bind(window.owner);

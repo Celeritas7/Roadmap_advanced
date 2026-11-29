@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {flushSync} from 'react-dom'
 import {preparedHubClient,hubAccounts,subscribeHubQueue} from './hub-account-sync.ts'
-import {SharedInputRejection,SharedPlaceNameCollision,type SharedRejection,type SharedIntent,type SharedResult,type SharedSnapshot} from './shared-writer-contract.ts'
+import {SharedInputRejection,SharedPlaceNameCollision,isGeneratedTagChange,type SharedRejection,type SharedIntent,type SharedResult,type SharedSnapshot} from './shared-writer-contract.ts'
 export function SharedWriteRecovery(){
  const [,tick]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const [review,setReview]=useState<{result:SharedResult;latest:SharedSnapshot}|null>(null)
@@ -62,17 +62,18 @@ export function SharedWriteRecovery(){
  }
  return <section aria-label="Shared change recovery"><h2>Shared changes</h2><p role="status">{storageError||message}</p>
   <ul>{rows.map(p=><li key={p.requestId}>{p.target.kind==='place'?'Place: '+p.target.id:'Shared document: '+p.target.doc}
+   {isGeneratedTagChange(p.target,p.change)&&<p>Automatic guess: retry only the original version and payload; it may reflect earlier source inputs.</p>}
    <button disabled={busy} onClick={()=>void retry(p)}>Retry original shared draft</button></li>)}</ul>
   {shown&&<div><h3>Latest shared value</h3><pre aria-label="Latest shared value">{JSON.stringify(shown.record,null,2)}</pre></div>}
   {review&&<div><h3>Your saved draft</h3><pre aria-label="Your saved draft">{JSON.stringify(review.result.change,null,2)}</pre>
    <button disabled={busy} onClick={()=>void refresh()}>Refresh latest value</button>
-   <button disabled={busy} onClick={()=>void resolve(true)}>Save draft against reviewed version</button>
+   {isGeneratedTagChange(review.result.target,review.result.change)?<p>Automatic guesses cannot be rebased. Keep the latest value; future generation must review fresh inputs.</p>:<button disabled={busy} onClick={()=>void resolve(true)}>Save draft against reviewed version</button>}
    <button disabled={busy} onClick={()=>void resolve(false)}>Keep latest value</button></div>}
   {rejected&&<div><h3>Correct rejected shared draft</h3>
    <p>{rejected.proof instanceof SharedPlaceNameCollision?'The server refused the duplicate place name. Your original draft is still saved.':'The server confirmed the original input exceeded its bounds. Your original draft is still saved.'}</p>
    <button disabled={busy} onClick={()=>void readForCorrection()}>Read current value for correction</button>
    <label>Corrected change (JSON)<textarea aria-label="Corrected change (JSON)" rows={6} disabled={busy} value={corrected} onChange={e=>setCorrected(e.target.value)}/></label>
-   <button disabled={busy||!rejected.latest} onClick={()=>void closeRejected(true)}>Prepare corrected draft</button>
+   {!isGeneratedTagChange(rejected.intent.target,rejected.intent.change)&&<button disabled={busy||!rejected.latest} onClick={()=>void closeRejected(true)}>Prepare corrected draft</button>}
    <button disabled={busy} onClick={()=>void closeRejected(false)}>Keep rejected draft in history</button>
   </div>}
   {history.length>0&&<details><summary>Saved draft history ({history.length})</summary><pre>{JSON.stringify(history,null,2)}</pre></details>}
