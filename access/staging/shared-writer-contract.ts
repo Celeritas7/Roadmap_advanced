@@ -4,6 +4,10 @@ type Json=Record<string,unknown>
 export type SharedTarget={kind:'document';doc:string;path:string;key:string}|{kind:'place';id:string}
 export type SharedSnapshot={protocol:'roadmap.shared.v1';owner:string;target:SharedTarget;revision:string|null;record:Json|null}
 export type SharedIntent={owner:string;target:SharedTarget;requestId:string;expectedRevision:string|null;change:Json}
+// An instance alone is not proof; only this controller's WeakMap can authorize correction.
+export class SharedInputRejection extends Error {
+ constructor(){super('Shared input bounds rejected. Review the latest value and correct the saved draft.');this.name='SharedInputRejection'}
+}
 export type SharedResult={protocol:'roadmap.shared.v1';owner:string;target:SharedTarget;request_id:string;expected_revision:string|null;change:Json;status:'saved'|'conflict';replayed:boolean;applied_revision?:string;current:SharedSnapshot}
 type Slot={version:1;owner:string;target:SharedTarget;active:SharedIntent|null;history:{intent:SharedIntent;resolution:string}[]}
 type Locks={request<T>(name:string,options:{signal:AbortSignal},work:()=>Promise<T>):Promise<T>}
@@ -29,6 +33,49 @@ function canonical(x:unknown,maxDepth:number):string{
  return JSON.stringify(normalize(x))
 }
 export const sharedCanonical=(x:unknown)=>canonical(x,VALUE_DEPTH)
+// The wire is JSON.stringify. PostgreSQL jsonb adds one space after each
+// comma/colon and expands exponent notation to decimal. Key order has no
+// effect on UTF-8 length. Reject strings that jsonb cannot represent.
+function pgStringBytes(value:string):number{
+ for(let i=0;i<value.length;i++){
+  const c=value.charCodeAt(i)
+  if(c===0)throw Error('Shared values cannot contain a NUL character.')
+  if(c>=0xd800&&c<=0xdbff){
+   const next=value.charCodeAt(++i);if(!(next>=0xdc00&&next<=0xdfff))throw Error('Shared values must contain valid Unicode.')
+  }else if(c>=0xdc00&&c<=0xdfff)throw Error('Shared values must contain valid Unicode.')
+ }
+ return bytes(JSON.stringify(value))
+}
+function pgNumberBytes(value:number):number{
+ const raw=JSON.stringify(value)
+ if(!Number.isFinite(value))throw Error('Shared values must be plain JSON.')
+ if(!raw.includes('e'))return raw.length
+ const [mantissa,power]=raw.split('e'),negative=mantissa.startsWith('-')
+ const unsigned=negative?mantissa.slice(1):mantissa
+ const [whole,fraction='']=unsigned.split('.'),digits=whole+fraction,point=whole.length+Number(power)
+ const length=point<=0?2-point+digits.length:point>=digits.length?point:digits.length+1
+ return length+(negative?1:0)
+}
+export function sharedInputBytes(value:unknown):number{
+ // Canonical validation retains the original depth and plain JSON contract.
+ sharedCanonical(value)
+ function count(v:unknown):number{
+  if(v===null)return 4
+  if(typeof v==='string')return pgStringBytes(v)
+  if(typeof v==='number')return pgNumberBytes(v)
+  if(typeof v==='boolean')return v?4:5
+  if(Array.isArray(v))return 2+Math.max(0,v.length-1)*2+v.reduce((n,item)=>n+count(item),0)
+  if(object(v)){const keys=Object.keys(v);return 2+Math.max(0,keys.length-1)*2+keys.reduce((n,k)=>n+pgStringBytes(k)+2+count(v[k]),0)}
+  throw Error('Shared values must be plain JSON.')
+ }
+ return count(value)
+}
+function inputBounds(value:unknown){
+ if(sharedInputBytes(value)>32768)throw Error('Shared draft exceeds the 32,768-byte JSONB input limit.')
+}
+function exceedsInputBounds(value:unknown){
+ try{inputBounds(value);return false}catch{return true}
+}
 const envelope=(x:unknown)=>canonical(x,ENVELOPE_DEPTH)
 const same=(a:unknown,b:unknown)=>envelope(a)===envelope(b)
 const clone=<T>(x:T):T=>JSON.parse(envelope(x))
@@ -72,6 +119,7 @@ function snapshot(value:unknown,owner:string,t:SharedTarget):asserts value is Sh
 export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto.randomUUID(),notify=()=>{}}:{scope:AccountScope;client:RpcClient;storage:Storage;locks:Locks|undefined;newId?:()=>string;notify?:()=>void}){
  const prefix='rm-shared-write-v1:'+scope.owner+':',reads=new WeakMap<SharedSnapshot,string>()
  const results=new WeakMap<SharedResult,{raw:string;intent:SharedIntent;encoded:string}>(),flights=new Map<string,Promise<SharedResult>>()
+ const rejections=new WeakMap<SharedInputRejection,{raw:string;intent:SharedIntent}>()
  const key=(t:SharedTarget)=>prefix+sharedCanonical(t)
  function intent(p:unknown):asserts p is SharedIntent{
   if(!object(p)||p.owner!==scope.owner||!uuid(p.requestId)||!(p.expectedRevision===null||hash(p.expectedRevision)))throw Error('Saved shared draft needs review.')
@@ -82,7 +130,7 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   const s=JSON.parse(raw) as Slot
   if(!s||s.version!==1||s.owner!==scope.owner||!same(s.target,t)||!Array.isArray(s.history)||
    s.history.length>HISTORY_LIMIT+1||s.active!==null&&(s.history.length>HISTORY_LIMIT||bytes(raw)>SLOT_LIMIT)||
-   s.history.some(h=>!object(h)||!['saved','rebased','kept-current'].includes(h.resolution)||!object(h.intent)))throw Error('Saved shared history needs review.')
+   s.history.some(h=>!object(h)||!['saved','rebased','kept-current','rejected'].includes(h.resolution)||!object(h.intent)))throw Error('Saved shared history needs review.')
   for(const p of [s.active,...s.history.map(h=>h.intent)])if(p!==null){intent(p);if(!same(p.target,t))throw Error('Saved shared target changed.')}
   return s
  }
@@ -131,7 +179,16 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
  function remember(s:SharedSnapshot){reads.set(s,envelope(s));return s}
  function reviewed(s:SharedSnapshot,t:SharedTarget){scope.assert();if(reads.get(s)!==envelope(s))throw Error('Read and review the current shared value first.');snapshot(s,scope.owner,t)}
  function proof(r:SharedResult){scope.assert();const p=results.get(r);if(!p||p.encoded!==envelope(r))throw Error('Original shared confirmation required.');exact(p.intent,p.raw);return p}
- function next(t:SharedTarget,revision:string|null,c:Json):SharedIntent{const p={owner:scope.owner,target:clone(t),requestId:newId(),expectedRevision:revision,change:clone(c)};intent(p);return p}
+ function next(t:SharedTarget,revision:string|null,c:Json):SharedIntent{
+  change(c,t);inputBounds(c)
+  if(sharedInputBytes(t)>4096)throw Error('Invalid shared target.')
+  const p={owner:scope.owner,target:clone(t),requestId:newId(),expectedRevision:revision,change:clone(c)};intent(p);return p
+ }
+ function rejectedProof(e:SharedInputRejection){
+  scope.assert();const p=rejections.get(e)
+  if(!p)throw Error('Original shared rejection confirmation required.')
+  exact(p.intent,p.raw);return p
+ }
  return {
   list(){scope.assert();const all:SharedIntent[]=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;const t=JSON.parse(k.slice(prefix.length));target(t);const row=parse(storage.getItem(k)!,t);if(row.active)all.push(clone(row.active))}return all},
   history(){scope.assert();const all:Slot['history']=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;const t=JSON.parse(k.slice(prefix.length));target(t);all.push(...parse(storage.getItem(k)!,t).history)}return clone(all)},
@@ -149,13 +206,31 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
     // sending, including a retained intent from the old capacity contract.
     reservedSize(parse(raw,original.target),raw)
     const {data,error}=await client.rpc('ga_roadmap_shared_write',{p_target:original.target,p_expected_revision:original.expectedRevision,p_change:original.change,p_request_id:original.requestId});exact(original,raw)
-    if(error)throw Object.assign(Error('Shared save was not confirmed. Retry the original saved draft.'),{code:error.code})
+    if(error){
+     // Only the exact paired server rejection after receipt lookup, for a
+     // locally out-of-bounds original, establishes non-application. Never
+     // infer rejection from generic 22023, transport or ambiguous errors.
+     if(error.code==='22023'&&error.message==='shared input bounds rejected'&&exceedsInputBounds(original.change)){
+      const rejected=new SharedInputRejection();rejections.set(rejected,{raw,intent:original});throw rejected
+     }
+     throw Object.assign(Error('Shared save was not confirmed. Retry the original saved draft.'),{code:error.code})
+    }
     if(!object(data)||data.protocol!=='roadmap.shared.v1'||data.owner!==scope.owner||data.request_id!==original.requestId||!same(data.target,original.target)||data.expected_revision!==original.expectedRevision||!same(data.change,original.change)||typeof data.replayed!=='boolean'||!['saved','conflict'].includes(String(data.status)))throw Error('Shared save was not confirmed.')
     snapshot(data.current,scope.owner,original.target)
     if(data.status==='saved'?(!hash(data.applied_revision)||!data.replayed&&data.applied_revision!==data.current.revision):(data.replayed||data.current.revision===original.expectedRevision))throw Error('Shared result was not confirmed.')
     const r=clone(data) as SharedResult;results.set(r,{raw,intent:original,encoded:envelope(r)});remember(r.current);return r
    });flights.set(p.requestId,work);void work.finally(()=>{if(flights.get(p.requestId)===work)flights.delete(p.requestId)}).catch(()=>{});return work
   },
+  correctRejected(e:SharedInputRejection,s:SharedSnapshot,c:Json){return lock(async()=>{
+   const p=rejectedProof(e);reviewed(s,p.intent.target)
+   const replacement=next(p.intent.target,s.revision,c)
+   if(replacement.requestId===p.intent.requestId)throw Error('A new shared request identity is required.')
+   save(p.intent.target,{...archive(parse(p.raw,p.intent.target),p.intent,'rejected'),active:replacement})
+   return clone(replacement)
+  })},
+  keepRejected(e:SharedInputRejection){return lock(async()=>{
+   const p=rejectedProof(e);finish(parse(p.raw,p.intent.target),p.intent,'rejected',p.raw)
+  })},
   acknowledge(r:SharedResult){return lock(async()=>{const p=proof(r);if(r.status!=='saved')throw Error('Review the shared conflict before resolving it.');finish(parse(p.raw,p.intent.target),p.intent,'saved',p.raw)})},
   resolve(r:SharedResult,s:SharedSnapshot,reapply:boolean){return lock(async()=>{
    const p=proof(r);if(r.status!=='conflict')throw Error('Only a confirmed conflict can be resolved.');reviewed(s,p.intent.target)
