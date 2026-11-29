@@ -58,7 +58,7 @@ function pgNumberBytes(value:number):number{
 }
 export function sharedInputBytes(value:unknown):number{
  // Canonical validation retains the original depth and plain JSON contract.
- sharedCanonical(value)
+ const normalized:unknown=JSON.parse(sharedCanonical(value))
  function count(v:unknown):number{
   if(v===null)return 4
   if(typeof v==='string')return pgStringBytes(v)
@@ -68,7 +68,7 @@ export function sharedInputBytes(value:unknown):number{
   if(object(v)){const keys=Object.keys(v);return 2+Math.max(0,keys.length-1)*2+keys.reduce((n,k)=>n+pgStringBytes(k)+2+count(v[k]),0)}
   throw Error('Shared values must be plain JSON.')
  }
- return count(value)
+ return count(normalized)
 }
 function inputBounds(value:unknown){
  if(sharedInputBytes(value)>32768)throw Error('Shared draft exceeds the 32,768-byte JSONB input limit.')
