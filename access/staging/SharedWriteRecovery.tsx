@@ -1,12 +1,12 @@
 import {useEffect,useState} from 'react'
 import {flushSync} from 'react-dom'
 import {preparedHubClient,hubAccounts,subscribeHubQueue} from './hub-account-sync.ts'
-import {SharedInputRejection,type SharedIntent,type SharedResult,type SharedSnapshot} from './shared-writer-contract.ts'
+import {SharedInputRejection,SharedPlaceNameCollision,type SharedRejection,type SharedIntent,type SharedResult,type SharedSnapshot} from './shared-writer-contract.ts'
 export function SharedWriteRecovery(){
  const [,tick]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const [review,setReview]=useState<{result:SharedResult;latest:SharedSnapshot}|null>(null)
  const [shown,setShown]=useState<SharedSnapshot|null>(null)
- const [rejected,setRejected]=useState<{proof:SharedInputRejection;intent:SharedIntent;latest:SharedSnapshot|null}|null>(null)
+ const [rejected,setRejected]=useState<{proof:SharedRejection;intent:SharedIntent;latest:SharedSnapshot|null}|null>(null)
  const [corrected,setCorrected]=useState('')
  useEffect(()=>{const changed=()=>{setReview(null);setRejected(null);setCorrected('');setShown(null);setMessage('');tick(n=>n+1)}
   const off=hubAccounts.subscribe(changed),notify=subscribeHubQueue(()=>tick(n=>n+1));window.addEventListener('storage',changed)
@@ -22,7 +22,7 @@ export function SharedWriteRecovery(){
    if(r.status==='conflict'){setReview({result:r,latest:r.current});setMessage('A newer shared value was kept. Compare it with your saved draft before deciding.')}
    else{await writer.acknowledge(r);setMessage('Saved change confirmed. The latest shared value is shown.')}
   }catch(e){
-   if(e instanceof SharedInputRejection&&epoch===hubAccounts.context().epoch){
+   if((e instanceof SharedInputRejection||e instanceof SharedPlaceNameCollision)&&epoch===hubAccounts.context().epoch){
     setShown(null);setRejected({proof:e,intent:p,latest:null});setCorrected(JSON.stringify(p.change,null,2))
    }
    setMessage(e instanceof Error?e.message:'Your shared draft remains saved.')
@@ -69,7 +69,7 @@ export function SharedWriteRecovery(){
    <button disabled={busy} onClick={()=>void resolve(true)}>Save draft against reviewed version</button>
    <button disabled={busy} onClick={()=>void resolve(false)}>Keep latest value</button></div>}
   {rejected&&<div><h3>Correct rejected shared draft</h3>
-   <p>The server confirmed the original input exceeded its bounds. Your original draft is still saved.</p>
+   <p>{rejected.proof instanceof SharedPlaceNameCollision?'The server refused the duplicate place name. Your original draft is still saved.':'The server confirmed the original input exceeded its bounds. Your original draft is still saved.'}</p>
    <button disabled={busy} onClick={()=>void readForCorrection()}>Read current value for correction</button>
    <label>Corrected change (JSON)<textarea aria-label="Corrected change (JSON)" rows={6} disabled={busy} value={corrected} onChange={e=>setCorrected(e.target.value)}/></label>
    <button disabled={busy||!rejected.latest} onClick={()=>void closeRejected(true)}>Prepare corrected draft</button>

@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {createHubAccounts} from '../staging/hub-account.ts';import {createSharedWriters,sharedCanonical,sharedInputBytes,SharedInputRejection} from '../staging/shared-writer-contract.ts';
+import {createHubAccounts} from '../staging/hub-account.ts';import {createSharedWriters,sharedCanonical,sharedInputBytes,SharedInputRejection,SharedPlaceNameCollision} from '../staging/shared-writer-contract.ts';
 const A='23000000-0000-4000-8000-000000000001',B='23000000-0000-4000-8000-000000000002',target={kind:'document',doc:'task_tags',path:'rm',key:'one/日本語'};
 const rev=n=>String(n).padStart(32,'0'),intentId=n=>'23000000-0000-4000-8000-'+String(n+10).padStart(12,'0');
 function fixture(){
@@ -241,4 +241,27 @@ test('C3: even the exact error cannot unlock a valid draft; lost and delayed acc
  await assert.rejects(f.api.run(p),e=>!(e instanceof SharedInputRejection)&&/not confirmed/.test(e.message));assert.equal(f.values.get(slotKey(target)),before);
  const g=fixture(),old=legacyC3(g),raw=g.values.get(slotKey(target));g.mode('hold-reject');const flight=g.api.run(old);await new Promise(setImmediate);
  g.accounts.bind(B);g.accounts.bind(A);g.finish();await assert.rejects(flight,/stopped/);assert.equal(g.values.get(slotKey(target)),raw);
+});
+
+test('N1: exact receipt-checked name collision permits correction, not arbitrary uniqueness errors or forged proof',async()=>{
+ const f=fixture(),place={kind:'place',id:'rm-example'},snap={protocol:'roadmap.shared.v1',owner:A,target:place,revision:null,record:null};
+ let mode='generic',counter=0;
+ const client={rpc:async(name,args)=>{
+  if(name==='ga_roadmap_shared_read')return {error:null,data:structuredClone(snap)};
+  assert.equal(name,'ga_roadmap_shared_write');assert.deepEqual(args.p_target,place);
+  return {data:null,error:{code:'23505',message:mode==='generic'?'duplicate key value violates unique constraint':'place name matches another saved place; review places'}}
+ }};
+ const make=()=>createSharedWriters({scope:f.accounts.scope(),client,storage:f.storage,locks:f.locks,newId:()=>intentId(++counter)});
+ const api=make(),p=await api.prepare(await api.read(place),{op:'create',label:'Cafe',class:'cafe',aliases:[],ord:10});
+ const raw=f.values.get(slotKey(place));
+ await assert.rejects(api.run(p),e=>!(e instanceof SharedPlaceNameCollision)&&/not confirmed/.test(e.message));
+ assert.equal(f.values.get(slotKey(place)),raw);
+ mode='exact';let proof;
+ await assert.rejects(api.run(p),e=>{proof=e;return e instanceof SharedPlaceNameCollision});
+ await assert.rejects(api.keepRejected(new SharedPlaceNameCollision()),/confirmation/);
+ await assert.rejects(make().keepRejected(proof),/confirmation/);
+ assert.equal(f.values.get(slotKey(place)),raw);
+ const next=await api.correctRejected(proof,await api.read(place),{...p.change,label:'Other cafe'});
+ assert.notEqual(next.requestId,p.requestId);assert.deepEqual(next.target,p.target);assert.equal(next.expectedRevision,null);
+ assert.deepEqual(api.history(),[{intent:p,resolution:'rejected'}]);assert.deepEqual(api.list(),[next]);
 });

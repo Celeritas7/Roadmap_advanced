@@ -735,3 +735,36 @@ key migration or production caller changes. Invalid Unicode in new drafts is
 refused before sending. A legacy transport-level invalid JSON error is not a
 receipt-checked rejection and remains pending for separate review, not silently
 discarded. Hosted installation/enrollment remain held and restoration deferred.
+
+
+## G0 N1 — Copied place settings
+
+The ignored staging copy replaces only its settings hook, Places tab and
+settings modal. It discovers owned place IDs through the account-bound read
+client and renders the actual candidate 23 reviewed snapshots. Each edited
+row retains that original version until the user saves; no fresh-version
+shim is used for an old draft. Reorder sends explicit per-row order edits.
+Retirement and restoration are separate operations. No coordinate/visit,
+tag, suggestion, calendar or other caller cutover is included.
+
+Each row is independently prepared in the existing owner-bound shared
+controller before sending. A preparation failure keeps unsaved form edits;
+once prepared, a lost/malformed reply or conflict keeps the original durable
+slot. Successful/current rows are rendered in the open settings modal before
+acknowledging the exact result. Partial saves are not atomic. Pending rows
+cannot be edited again; close settings to use Shared changes for explicit
+retry/review/reapply/keep-current, then reopen to review the latest values.
+New places use a stable explicit ID in their persisted intent; an uncertain
+create blocks minting another ID until recovery. The server decides name/alias
+collisions. Only its exact receipt-checked collision refusal permits explicit
+correction or keeping the rejected draft in history; other uniqueness errors
+retain the original pending intent. Existing coordinates, aliases, retirement history and role links
+are not replaced by browser metadata edits. Unsaved form-only edits remain
+local to the open modal; cancellation is explicit, and account transitions
+clear that view without adopting another owner's durable slot.
+
+No production source, generic legacy place mutations, automatic hub startup,
+SQL candidates, permissions, hosted database or enrollment are changed.
+Candidate 23's reviewed gates must still be installed/enabled only in the
+later approved cutover. The staging/browser tests are synthetic, not hosted
+or physical-device acceptance. N2 manual tag correction remains separate.
