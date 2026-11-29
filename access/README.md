@@ -660,3 +660,16 @@ or physical-device acceptance. See
 Next: inventory live writers and define sender authority before coordinated
 caller cutovers. Existing global writer grants/RPCs are not revoked by this
 phase. G0 and learner enrollment remain held; restoration remains deferred.
+
+## Writer inventory and authority — 2026-11-29
+
+After merged Commonplace #155 / Roadmap #34, [the caller cutover map](SHARED-WRITER-CUTOVER.md)
+identifies the exact place-settings, manual-tag, automatic-guess and suggestion
+callbacks that still use legacy writes. The chosen interactive policy is explicit
+account-owner authorization; app names/headers do not independently identify a
+sender. No runtime caller is switched in this inventory phase.
+
+The paired read-only catalog review found excess whole-table privileges. Next is
+their drift-guarded containment preparation, followed by explicit copied-app UI
+callers and coordinated cross-app retirement. Existing prepared gates remain
+empty; G0, hosted activation and enrollment stay on hold, restoration deferred.
