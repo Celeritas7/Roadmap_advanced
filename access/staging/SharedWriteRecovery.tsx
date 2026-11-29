@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react'
 import {flushSync} from 'react-dom'
 import {preparedHubClient,hubAccounts,subscribeHubQueue} from './hub-account-sync.ts'
+import {isPublicationTarget} from './publication-contract.ts'
 import {SharedInputRejection,SharedPlaceNameCollision,isGeneratedTagChange,type SharedRejection,type SharedIntent,type SharedResult,type SharedSnapshot} from './shared-writer-contract.ts'
 export function SharedWriteRecovery(){
  const [,tick]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
@@ -63,7 +64,7 @@ export function SharedWriteRecovery(){
  return <section aria-label="Shared change recovery"><h2>Shared changes</h2><p role="status">{storageError||message}</p>
   <ul>{rows.map(p=><li key={p.requestId}>{p.target.kind==='place'?'Place: '+p.target.id:'Shared document: '+p.target.doc}
    {isGeneratedTagChange(p.target,p.change)&&<p>Automatic guess: retry only the original version and payload; it may reflect earlier source inputs.</p>}
-   <button disabled={busy} onClick={()=>void retry(p)}>Retry original shared draft</button></li>)}</ul>
+   {isPublicationTarget(p.target)?<p>Legacy banner draft requires reconciliation. Original bytes were kept.</p>:<button disabled={busy} onClick={()=>void retry(p)}>Retry original shared draft</button>}</li>)}</ul>
   {shown&&<div><h3>Latest shared value</h3><pre aria-label="Latest shared value">{JSON.stringify(shown.record,null,2)}</pre></div>}
   {review&&<div><h3>Your saved draft</h3><pre aria-label="Your saved draft">{JSON.stringify(review.result.change,null,2)}</pre>
    <button disabled={busy} onClick={()=>void refresh()}>Refresh latest value</button>
