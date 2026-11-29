@@ -104,9 +104,10 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   // accepting a new or rebased intent. Padding is JSON whitespace: existing
   // readers can still parse it, and closing a new intent needs no extra bytes.
   if(!s.active||s.history.length+1>HISTORY_LIMIT)full()
-  const encoded=envelope(s),size=reservedSize(s,encoded)
+  const encoded=envelope(s),closed=envelope(archive(s,s.active,'kept-current'))
+  const size=Math.max(bytes(encoded),bytes(closed))
   if(size>SLOT_LIMIT)full()
-  const raw=encoded+' '.repeat(size-bytes(encoded));parse(raw,t)
+  const raw=encoded+' '.repeat(size-bytes(encoded));parse(raw,t);parse(closed,t)
   let total=size,count=1
   for(let i=0;i<storage.length;i++){
    const k=storage.key(i);if(!k?.startsWith(prefix)||k===key(t))continue
