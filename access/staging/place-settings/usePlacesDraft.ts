@@ -69,7 +69,7 @@ export function usePlacesDraft(){
   if(status==='ready')pendingIds=new Set(preparedHubClient().__hubAccount.shared.list().filter(p=>p.target.kind==='place').map(p=>(p.target as {id:string}).id))
  }catch(e){pendingError=hubErrText(e)}
  const byId=useMemo(()=>new Map(all.map(p=>[p.id,p])),[all])
- const patch=(id:string)=>{const d=drafts.get(id);return d?.op==='edit'?d.patch:{}}
+ const patch=(id:string):Patch=>{const d=drafts.get(id);return d?.op==='edit'?d.patch:{}}
  const labelOf=(p:HubPlace)=>patch(p.id).label??p.label
  const classOf=(p:HubPlace)=>patch(p.id).class??p.class
  const live=all.filter(p=>!p.retired_at).sort((a,b)=>(patch(a.id).ord??a.ord??Number.MAX_SAFE_INTEGER)-(patch(b.id).ord??b.ord??Number.MAX_SAFE_INTEGER)||a.label.localeCompare(b.label)||a.id.localeCompare(b.id))

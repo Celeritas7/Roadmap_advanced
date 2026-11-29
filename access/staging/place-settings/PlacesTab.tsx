@@ -52,7 +52,7 @@ export function PlacesTab({ draft }: { draft: PlacesDraft }) {
 
   if (draft.status === 'loading') return <p className="st-empty">Loading places from the hub…</p>
   if (draft.status === 'nohub')
-    return <p className="st-empty">The hub isn't connected yet. Places are read from Akatsuki — try again once the header shows 🌑 hub.</p>
+    return <div className="st-empty">{draft.error || 'Sign in to the original hub account to review places.'} <button type="button" onClick={()=>draft.reload()}>Retry</button></div>
   if (draft.status === 'error')
     return (
       <div className="st-notice error">
