@@ -27,12 +27,12 @@ export async function reviewCurrentTag():Promise<ManualTagReview>{
   vocab[field]=values.slice()
  }
  const result={title:value.title,address,snapshot,vocab}
- reviews.set(result,{scope,encoded:sharedCanonical(result)})
+ reviews.set(result,{scope,encoded:JSON.stringify(result)})
  return result
 }
 export async function correctTag(review:ManualTagReview,patch:ManualTagPatch,render:(r:SharedResult)=>void,assertView:()=>void){
  const proof=reviews.get(review)
- if(!proof||proof.encoded!==sharedCanonical(review))throw Error('Review the original tag before saving.')
+ if(!proof||proof.encoded!==JSON.stringify(review))throw Error('Review the original tag before saving.')
  const {scope,shared}=preparedHubClient().__hubAccount
  const check=()=>{proof.scope.assert();scope.assert();if(scope!==proof.scope||scope!==hubAccounts.scope())throw Error('Account changed. Original draft was kept.');assertView()}
  check()

@@ -25,31 +25,28 @@ export function ManualTagCorrection(){
   running.current=true;setBusy(true);setMessage('')
   return {version,check}
  }
- async function run(action:()=>Promise<void>){
+ async function run(action:(work:ReturnType<typeof start>)=>Promise<void>){
   if(running.current)return
   let work:ReturnType<typeof start>
   try{work=start()}catch(e){setMessage(e instanceof Error?e.message:'Tag review unavailable.');return}
-  try{await action();work.check()}
+  try{await action(work);work.check()}
   catch(e){if(work.version===generation.current)setMessage(e instanceof Error?e.message:'Original tag draft was kept.')}
   finally{if(work.version===generation.current){running.current=false;setBusy(false);tick(n=>n+1)}}
  }
  function read(){
-  const version=generation.current
-  void run(async()=>{
-   const next=await reviewCurrentTag()
-   if(version!==generation.current)return
+  if(Object.keys(patch).length&&!pending&&!latest&&!window.confirm('Discard the unsaved form edits and review again?'))return
+  void run(async work=>{
+   const next=await reviewCurrentTag();work.check()
    setReview(next);setPatch({});setLatest(null);setMessage('Review the original tag, then save your correction.')
   })
  }
  function save(){
   if(!review||pending||storageError)return
-  const version=generation.current,scope=hubAccounts.scope()
-  const check=()=>{scope.assert();if(version!==generation.current)throw Error('Tag view changed. Original draft was kept.')}
-  void run(async()=>{
+  void run(async work=>{
    await correctTag(review,patch,r=>{
-    check();flushSync(()=>setLatest(r.current));check()
-   },check)
-   check();setReview(null);setPatch({});setMessage('Manual tag correction confirmed. Latest shared tag shown.')
+    work.check();flushSync(()=>setLatest(r.current));work.check()
+   },work.check)
+   work.check();setReview(null);setPatch({});setMessage('Manual tag correction confirmed. Latest shared tag shown.')
   })
  }
  const base=review?manualTagValue(review.snapshot):null
