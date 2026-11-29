@@ -52,8 +52,16 @@ for(const kind of ['document','place'])test(kind+': copied hub retains lost save
 }));
 test('shared conflict compares both values; reviewed rebase cannot overwrite a later edit and keeping current preserves draft history',async()=>fixture(async page=>{
  const original=await page.evaluate(()=>window.prepare());await page.evaluate(()=>window.newer('Someone else'));await page.getByRole('button',{name:'Retry original shared draft',exact:true}).click();await page.getByText(/A newer shared value was kept/).waitFor();
- assert.match(await page.getByLabel('Your saved draft').textContent(),/My original draft/);await page.evaluate(()=>window.newer('Later shared value'));await page.getByRole('button',{name:'Save draft against reviewed version',exact:true}).click();await page.getByText(/A newer shared value was kept/).waitFor();
- const pending=await page.evaluate(()=>window.pending());assert.equal(pending.length,1);assert.notEqual(pending[0].requestId,original.requestId);await page.getByRole('button',{name:'Keep latest value',exact:true}).click();await page.waitForFunction(()=>window.pending().length===0);
+ assert.match(await page.getByLabel('Your saved draft').textContent(),/My original draft/);await page.evaluate(()=>{window.newer('Later shared value');window.mode='hold'});await page.getByRole('button',{name:'Save draft against reviewed version',exact:true}).click();
+ // The first conflict message may still be rendered while resolve waits for its
+ // Web Lock. Hold the second RPC so this test observes the new persisted intent
+ // and then its response, instead of treating the old message as completion.
+ await page.waitForFunction(()=>typeof window.finish==='function'&&window.calls.filter(c=>c.name==='ga_roadmap_shared_write').length===2);
+ const pending=await page.evaluate(()=>window.pending());assert.equal(pending.length,1);assert.notEqual(pending[0].requestId,original.requestId);
+ const second=await page.evaluate(()=>window.calls.filter(c=>c.name==='ga_roadmap_shared_write')[1]);assert.equal(second.args.p_request_id,pending[0].requestId);assert.notEqual(second.args.p_expected_revision,original.expectedRevision);
+ assert.doesNotMatch(await page.getByLabel('Latest shared value',{exact:true}).textContent(),/Later shared value/);
+ await page.evaluate(()=>window.finish());await page.waitForFunction(()=>document.querySelector('[aria-label="Latest shared value"]')?.textContent.includes('Later shared value'));await page.getByText(/A newer shared value was kept/).waitFor();
+ await page.getByRole('button',{name:'Keep latest value',exact:true}).click();await page.waitForFunction(()=>window.pending().length===0);
  assert.deepEqual((await page.evaluate(()=>window.savedHistory())).map(h=>h.resolution),['rebased','kept-current']);assert.equal((await page.evaluate(()=>window.savedHistory()))[0].intent.requestId,original.requestId);
 }));
 test('delayed A–B–A and malformed shared replies retain the original recovery without showing stale account data',async()=>fixture(async page=>{
