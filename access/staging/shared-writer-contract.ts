@@ -11,9 +11,16 @@ const object=(x:unknown):x is Json=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const hash=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x)
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x)
 const bytes=(x:string)=>new TextEncoder().encode(x).length
-export function sharedCanonical(x:unknown):string{
+// Input depth is unchanged. Protocol/slot/history envelopes need their own
+// bounded depth allowance instead of consuming the user's JSON depth budget.
+const VALUE_DEPTH=20,ENVELOPE_DEPTH=28
+const HISTORY_LIMIT=200,SLOT_LIMIT=512000,OWNER_LIMIT=2000000,TARGET_LIMIT=100
+// Closing an already persisted v1 active intent adds at most 44 ASCII bytes
+// and one history record. Allow bounded legacy completion, not new overflow.
+const LEGACY_COMPLETION_SLACK=64
+function canonical(x:unknown,maxDepth:number):string{
  function normalize(v:unknown,depth=0):unknown{
-  if(depth>20)throw Error('Shared value is too deeply nested.')
+  if(depth>maxDepth)throw Error('Shared value is too deeply nested.')
   if(v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))return v
   if(Array.isArray(v))return v.map(a=>normalize(a,depth+1))
   if(object(v)&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.keys(v).sort().map(k=>[k,normalize(v[k],depth+1)]))
@@ -21,8 +28,10 @@ export function sharedCanonical(x:unknown):string{
  }
  return JSON.stringify(normalize(x))
 }
-const same=(a:unknown,b:unknown)=>sharedCanonical(a)===sharedCanonical(b)
-const clone=<T>(x:T):T=>JSON.parse(sharedCanonical(x))
+export const sharedCanonical=(x:unknown)=>canonical(x,VALUE_DEPTH)
+const envelope=(x:unknown)=>canonical(x,ENVELOPE_DEPTH)
+const same=(a:unknown,b:unknown)=>envelope(a)===envelope(b)
+const clone=<T>(x:T):T=>JSON.parse(envelope(x))
 function target(value:unknown):asserts value is SharedTarget{
  if(!object(value)||bytes(sharedCanonical(value))>4096)throw Error('Invalid shared target.')
  if(value.kind==='document'&&Object.keys(value).length===4&&typeof value.key==='string'&&bytes(value.key)<=1024&&
@@ -69,24 +78,60 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   target(p.target);change(p.change,p.target)
  }
  function parse(raw:string,t:SharedTarget):Slot{
-  if(bytes(raw)>512000)throw Error('Saved shared history is too large. Original data was kept.')
+  if(bytes(raw)>SLOT_LIMIT+LEGACY_COMPLETION_SLACK)throw Error('Saved shared history is too large. Original data was kept.')
   const s=JSON.parse(raw) as Slot
-  if(!s||s.version!==1||s.owner!==scope.owner||!same(s.target,t)||!Array.isArray(s.history)||s.history.length>200)throw Error('Saved shared history needs review.')
+  if(!s||s.version!==1||s.owner!==scope.owner||!same(s.target,t)||!Array.isArray(s.history)||
+   s.history.length>HISTORY_LIMIT+1||s.active!==null&&(s.history.length>HISTORY_LIMIT||bytes(raw)>SLOT_LIMIT)||
+   s.history.some(h=>!object(h)||!['saved','rebased','kept-current'].includes(h.resolution)||!object(h.intent)))throw Error('Saved shared history needs review.')
   for(const p of [s.active,...s.history.map(h=>h.intent)])if(p!==null){intent(p);if(!same(p.target,t))throw Error('Saved shared target changed.')}
   return s
  }
  function exact(p:SharedIntent,raw?:string){scope.assert();intent(p);const found=storage.getItem(key(p.target));if(!found||raw!==undefined&&found!==raw||!same(parse(found,p.target).active,p))throw Error('Saved shared draft changed. Original work was kept.');return found}
- function save(t:SharedTarget,s:Slot){scope.assert();const raw=sharedCanonical(s);parse(raw,t);let size=bytes(raw),count=0
-  for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k?.startsWith(prefix)&&k!==key(t)){size+=bytes(storage.getItem(k)??'');count++}}
-  if(size>2000000||count>=100)throw Error('Shared history storage is full. Existing work was kept.')
+ function archive(s:Slot,p:SharedIntent,resolution:string):Slot{return {...s,history:[...s.history,{intent:clone(p),resolution}],active:null}}
+ function terminal(s:Slot,p:SharedIntent,resolution:string){
+  const raw=envelope(archive(s,p,resolution));parse(raw,p.target);return raw
+ }
+ function reservedSize(s:Slot,raw:string){
+  if(!s.active)return bytes(raw)
+  const final=bytes(terminal(s,s.active,'kept-current'))
+  if(final>bytes(raw)+LEGACY_COMPLETION_SLACK)throw Error('Saved shared history needs review. Original work was kept.')
+  return Math.max(bytes(raw),final)
+ }
+ function full():never{throw Error('Shared history storage is full. Existing work was kept. Resolve existing drafts; review retention before starting more.')}
+ function save(t:SharedTarget,s:Slot){
+  scope.assert()
+  // Reserve the longest terminal state, including its history record, before
+  // accepting a new or rebased intent. Padding is JSON whitespace: existing
+  // readers can still parse it, and closing a new intent needs no extra bytes.
+  if(!s.active||s.history.length+1>HISTORY_LIMIT)full()
+  const encoded=envelope(s),closed=envelope(archive(s,s.active,'kept-current'))
+  const size=Math.max(bytes(encoded),bytes(closed))
+  if(size>SLOT_LIMIT)full()
+  const raw=encoded+' '.repeat(size-bytes(encoded));parse(raw,t);parse(closed,t)
+  let total=size,count=1
+  for(let i=0;i<storage.length;i++){
+   const k=storage.key(i);if(!k?.startsWith(prefix)||k===key(t))continue
+   const other=JSON.parse(k.slice(prefix.length));target(other)
+   const existing=storage.getItem(k);if(existing===null)throw Error('Saved shared history changed.')
+   total+=reservedSize(parse(existing,other),existing);count++
+  }
+  if(total>OWNER_LIMIT||count>TARGET_LIMIT)full()
   storage.setItem(key(t),raw);notify()
  }
+ function finish(s:Slot,p:SharedIntent,resolution:string,previous:string){
+  scope.assert()
+  const raw=terminal(s,p,resolution)
+  // Existing pending v1 work must be closable even when it was prepared
+  // before terminal reservation existed. No new key/intent or pruning;
+  // at most one archived record and bounded overhead per existing slot.
+  if(bytes(raw)>reservedSize(s,previous))throw Error('Saved shared history needs review. Original work was kept.')
+  storage.setItem(key(p.target),raw);notify()
+ }
  function lock<T>(work:()=>Promise<T>){scope.assert();if(!locks)throw Error('Shared saves paused: Web Locks support is required.');return locks.request(prefix,{signal:scope.signal},async()=>{scope.assert();return work()})}
- function remember(s:SharedSnapshot){reads.set(s,sharedCanonical(s));return s}
- function reviewed(s:SharedSnapshot,t:SharedTarget){scope.assert();if(reads.get(s)!==sharedCanonical(s))throw Error('Read and review the current shared value first.');snapshot(s,scope.owner,t)}
- function proof(r:SharedResult){scope.assert();const p=results.get(r);if(!p||p.encoded!==sharedCanonical(r))throw Error('Original shared confirmation required.');exact(p.intent,p.raw);return p}
+ function remember(s:SharedSnapshot){reads.set(s,envelope(s));return s}
+ function reviewed(s:SharedSnapshot,t:SharedTarget){scope.assert();if(reads.get(s)!==envelope(s))throw Error('Read and review the current shared value first.');snapshot(s,scope.owner,t)}
+ function proof(r:SharedResult){scope.assert();const p=results.get(r);if(!p||p.encoded!==envelope(r))throw Error('Original shared confirmation required.');exact(p.intent,p.raw);return p}
  function next(t:SharedTarget,revision:string|null,c:Json):SharedIntent{const p={owner:scope.owner,target:clone(t),requestId:newId(),expectedRevision:revision,change:clone(c)};intent(p);return p}
- function archive(s:Slot,p:SharedIntent,resolution:string){return {...s,history:[...s.history,{intent:clone(p),resolution}],active:null}}
  return {
   list(){scope.assert();const all:SharedIntent[]=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;const t=JSON.parse(k.slice(prefix.length));target(t);const row=parse(storage.getItem(k)!,t);if(row.active)all.push(clone(row.active))}return all},
   history(){scope.assert();const all:Slot['history']=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;const t=JSON.parse(k.slice(prefix.length));target(t);all.push(...parse(storage.getItem(k)!,t).history)}return clone(all)},
@@ -99,20 +144,26 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   run(p:SharedIntent):Promise<SharedResult>{
    exact(p);const running=flights.get(p.requestId);if(running)return running
    const work=lock(async()=>{
-    const raw=exact(p),original=clone(p),{data,error}=await client.rpc('ga_roadmap_shared_write',{p_target:original.target,p_expected_revision:original.expectedRevision,p_change:original.change,p_request_id:original.requestId});exact(original,raw)
+    const raw=exact(p),original=clone(p)
+    // Verify that a saved or kept-current outcome is representable before
+    // sending, including a retained intent from the old capacity contract.
+    reservedSize(parse(raw,original.target),raw)
+    const {data,error}=await client.rpc('ga_roadmap_shared_write',{p_target:original.target,p_expected_revision:original.expectedRevision,p_change:original.change,p_request_id:original.requestId});exact(original,raw)
     if(error)throw Object.assign(Error('Shared save was not confirmed. Retry the original saved draft.'),{code:error.code})
     if(!object(data)||data.protocol!=='roadmap.shared.v1'||data.owner!==scope.owner||data.request_id!==original.requestId||!same(data.target,original.target)||data.expected_revision!==original.expectedRevision||!same(data.change,original.change)||typeof data.replayed!=='boolean'||!['saved','conflict'].includes(String(data.status)))throw Error('Shared save was not confirmed.')
     snapshot(data.current,scope.owner,original.target)
     if(data.status==='saved'?(!hash(data.applied_revision)||!data.replayed&&data.applied_revision!==data.current.revision):(data.replayed||data.current.revision===original.expectedRevision))throw Error('Shared result was not confirmed.')
-    const r=clone(data) as SharedResult;results.set(r,{raw,intent:original,encoded:sharedCanonical(r)});remember(r.current);return r
+    const r=clone(data) as SharedResult;results.set(r,{raw,intent:original,encoded:envelope(r)});remember(r.current);return r
    });flights.set(p.requestId,work);void work.finally(()=>{if(flights.get(p.requestId)===work)flights.delete(p.requestId)}).catch(()=>{});return work
   },
-  acknowledge(r:SharedResult){return lock(async()=>{const p=proof(r);if(r.status!=='saved')throw Error('Review the shared conflict before resolving it.');save(p.intent.target,archive(parse(p.raw,p.intent.target),p.intent,'saved'))})},
+  acknowledge(r:SharedResult){return lock(async()=>{const p=proof(r);if(r.status!=='saved')throw Error('Review the shared conflict before resolving it.');finish(parse(p.raw,p.intent.target),p.intent,'saved',p.raw)})},
   resolve(r:SharedResult,s:SharedSnapshot,reapply:boolean){return lock(async()=>{
    const p=proof(r);if(r.status!=='conflict')throw Error('Only a confirmed conflict can be resolved.');reviewed(s,p.intent.target)
    if(s.revision===p.intent.expectedRevision)throw Error('The original version is current. Retry the original request first.')
-   const slot=archive(parse(p.raw,p.intent.target),p.intent,reapply?'rebased':'kept-current'),replacement=reapply?next(p.intent.target,s.revision,p.intent.change):null
-   save(p.intent.target,{...slot,active:replacement});return replacement&&clone(replacement)
+   const slot=parse(p.raw,p.intent.target)
+   if(!reapply){finish(slot,p.intent,'kept-current',p.raw);return null}
+   const replacement=next(p.intent.target,s.revision,p.intent.change)
+   save(p.intent.target,{...archive(slot,p.intent,'rebased'),active:replacement});return clone(replacement)
   })}
  }
 }

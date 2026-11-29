@@ -673,3 +673,37 @@ The paired read-only catalog review found excess whole-table privileges. Next is
 their drift-guarded containment preparation, followed by explicit copied-app UI
 callers and coordinated cross-app retirement. Existing prepared gates remain
 empty; G0, hosted activation and enrollment stay on hold, restoration deferred.
+
+
+## G0 correction C2 — Shared recovery capacity
+
+Follows Commonplace #162 (C1) and the 29 November review. This correction is
+limited to the copied shared writer controller; no SQL, production callers or
+deployment changes. New and rebased intents reserve the longest terminal
+history representation before persisting or sending. The existing limits are
+200 records per target (active plus history), 512,000 UTF-8 bytes per target,
+2,000,000 reserved bytes across an owner's targets and 100 targets. A reserved
+active value includes trailing JSON whitespace so its terminal replacement fits
+without increasing the value's stored size. The input depth check stays at 20;
+bounded protocol/storage envelopes use 28 so history and result wrappers do not
+consume the user's input budget.
+
+An old v1 active intent with 200 historical records or a nearly full byte
+budget may still be retried and closed. At most one additional history record
+and 64 bytes of legacy completion overhead per existing target are permitted
+for that closure; aggregate completion may cross the ordinary admission cap
+by the reserved legacy overhead. New work cannot extend an over-limit slot or
+owner. The original key, owner, request UUID, change and proof remain intact.
+If a conflict cannot fit a rebase, the existing keep-latest action still records
+the original draft; no history is deleted. Quota errors from actual browser
+storage retain the active bytes. A legacy slot without prior physical reservation
+may need storage space freed through a separately reviewed retention process;
+this correction does not automatically prune or adopt other saved work.
+
+Tests cover the 200th/201st boundary, lost replies and old pending slots, nested
+values, per-slot and owner-wide reservations, exact quota, blocked rebase,
+reload and A–B–A isolation. The prior source reproduced the count and depth
+failure in the review. New runtime acceptance is recorded by CI on the final
+PR head; no hosted/device clearance is claimed. C3 (client/server JSON size
+parity and definitive rejection recovery) remains separate. G0, hosted
+installation and learner enrollment remain on hold; restoration deferred.
