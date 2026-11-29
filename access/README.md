@@ -768,3 +768,31 @@ SQL candidates, permissions, hosted database or enrollment are changed.
 Candidate 23's reviewed gates must still be installed/enabled only in the
 later approved cutover. The staging/browser tests are synthetic, not hosted
 or physical-device acceptance. N2 manual tag correction remains separate.
+
+
+## G0 N2 — Explicit manual tag correction
+
+The copied NowStrip offers an explicit read-only review of the existing live
+published suggestion, its original task address, current Roadmap-owned tag
+document and current owner vocabulary. It does not generate suggestions or
+start the banner/consumer automatically. Both reviewed document read gates
+are required; without them the operation fails closed.
+
+The correction retains the exact reviewed tag revision and full JSON value,
+changing only explicitly selected type/effort and setting `guessed:false`.
+Unknown nested fields, existing level and other untouched values are retained.
+A missing Roadmap tag can be created from an explicitly reviewed absent row;
+a tombstone or unsupported value is not silently restored/replaced. The
+original suggestion's opaque address stays fixed while editing, even if a
+different suggestion is published. The R022 tuple key retains Unicode and
+slashes inside the item key.
+
+The existing shared-writer controller saves the original intent before
+sending. Current result is flushed into the NowStrip before exact receipt
+acknowledgement. Stale versions, lost/malformed replies, account switches
+and view removal retain recovery. Shared changes offers explicit review
+and retry/resolve; no automatic rebase of a full tag document is performed.
+Reapply from generic recovery is an explicit full-document decision; keeping
+latest and opening a new manual review preserves newer untouched fields.
+No automatic tag guesses (N3), suggestion publication/clearing (N4),
+root runtime, SQL, hosted permissions, activation or enrollment changes.
