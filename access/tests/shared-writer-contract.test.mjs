@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {createHubAccounts} from '../staging/hub-account.ts';import {createSharedWriters} from '../staging/shared-writer-contract.ts';
+import {createHubAccounts} from '../staging/hub-account.ts';import {createSharedWriters,sharedCanonical} from '../staging/shared-writer-contract.ts';
 const A='23000000-0000-4000-8000-000000000001',B='23000000-0000-4000-8000-000000000002',target={kind:'document',doc:'task_tags',path:'rm',key:'one/日本語'};
 const rev=n=>String(n).padStart(32,'0'),intentId=n=>'23000000-0000-4000-8000-'+String(n+10).padStart(12,'0');
 function fixture(){
@@ -64,4 +64,91 @@ test('invalid and non-JSON drafts are rejected before persistence or RPC; legacy
  const f=fixture(),s=await f.api.read(target);f.storage.setItem('offline-pack','keep');f.storage.setItem('akatsuki_outbox_rm','legacy');
  for(const value of [{op:'put',value:undefined},{op:'put',value:NaN},{op:'put',value:'日'.repeat(12000)},{op:'remove',value:'extra'}])await assert.rejects(f.api.prepare(s,value));
  assert.equal(f.storage.getItem('offline-pack'),'keep');assert.equal(f.storage.getItem('akatsuki_outbox_rm'),'legacy');assert.equal(f.calls.length,1);
+});
+
+const slotKey=t=>'rm-shared-write-v1:'+A+':'+sharedCanonical(t);
+const draft=(t,n,value='retained')=>({owner:A,target:t,requestId:intentId(n),expectedRevision:null,change:{op:'put',value}});
+const slot=(t,history=[],active=null)=>({version:1,owner:A,target:t,history,active});
+const archived=p=>({intent:p,resolution:'saved'});
+const size=x=>Buffer.byteLength(x,'utf8');
+const writes=f=>f.calls.filter(c=>c.name==='ga_roadmap_shared_write').length;
+const historyOf=(t,n)=>Array.from({length:n},(_,i)=>archived(draft(t,1000+i)));
+const nested=n=>{let v='leaf';for(let i=0;i<n;i++)v={next:v};return v};
+// Build valid compact legacy JSON at a requested byte size using real
+// <=32 KiB changes, rather than whitespace or an invalid oversized draft.
+function sizedSlot(t,limit,active=null){
+ const h=[];let i=0;
+ while(true){
+  const before=sharedCanonical(slot(t,h,active)),entry=archived(draft(t,5000+i,'x'.repeat(30000)));
+  const after=sharedCanonical(slot(t,[...h,entry],active));
+  if(size(after)<=limit){h.push(entry);i++;continue}
+  const remaining=limit-size(before);
+  const blank=archived(draft(t,5000+i,''));
+  const overhead=size(sharedCanonical(slot(t,[...h,blank],active)))-size(before);
+  if(remaining<overhead)return before+' '.repeat(remaining);
+  h.push(archived(draft(t,5000+i,'x'.repeat(remaining-overhead))));
+  const raw=sharedCanonical(slot(t,h,active));assert.equal(size(raw),limit);return raw;
+ }
+}
+test('C2: 200th completion succeeds; new 201st intent is blocked before any write or history loss',async()=>{
+ const f=fixture(),k=slotKey(target);f.values.set(k,sharedCanonical(slot(target,historyOf(target,199))));
+ const p=await prepared(f,'200th'),r=await f.api.run(p);await f.api.acknowledge(r);
+ assert.equal(f.api.history().length,200);assert.equal(f.api.list().length,0);const before=f.values.get(k),n=writes(f);
+ await assert.rejects(prepared(f,'201st'),/history storage is full/);assert.equal(writes(f),n);assert.equal(f.values.get(k),before);
+ assert.equal(f.make().history().length,200);
+});
+test('C2: old 200-history active slot can retry a committed lost reply and close as entry 201',async()=>{
+ const f=fixture(),k=slotKey(target),p=draft(target,201,'original'),h=historyOf(target,200);
+ f.values.set(k,sharedCanonical(slot(target,h,p)));f.mode('lost');await assert.rejects(f.api.run(p),/not confirmed/);
+ const retained=f.values.get(k);f.accounts.bind(B);assert.equal(f.make().list().length,0);assert.equal(f.make().history().length,0);
+ f.accounts.bind(A);assert.equal(f.values.get(k),retained);f.mode('ok');const reopened=f.make(),r=await reopened.run(reopened.list()[0]);assert.equal(r.replayed,true);
+ await reopened.acknowledge(r);assert.deepEqual(reopened.history(),[...h,archived(p)]);assert.deepEqual(reopened.list(),[]);
+ assert.equal(f.make().history().length,201);const before=f.values.get(k);await assert.rejects(reopened.prepare(await reopened.read(target),{op:'put',value:'new'}),/history storage is full/);assert.equal(f.values.get(k),before);
+});
+test('C2: full legacy conflict cannot rebase into another active intent but keeping latest still archives it',async()=>{
+ const f=fixture(),k=slotKey(target),p=draft(target,202,'original'),h=historyOf(target,200);
+ f.values.set(k,sharedCanonical(slot(target,h,p)));f.setValue('newer');const r=await f.api.run(p);assert.equal(r.status,'conflict');
+ const before=f.values.get(k),n=writes(f);await assert.rejects(f.api.resolve(r,r.current,true),/history storage is full/);assert.equal(f.values.get(k),before);assert.equal(writes(f),n);
+ await f.api.resolve(r,r.current,false);assert.deepEqual(f.make().history(),[...h,{intent:p,resolution:'kept-current'}]);assert.deepEqual(f.make().list(),[]);assert.equal(writes(f),n);
+});
+test('C2: nested drafts fit every protocol envelope; original input depth cap still rejects before sending',async()=>{
+ const f=fixture();
+ for(const depth of [14,15,16,17,18,19]){
+  const p=await prepared(f,nested(depth));const r=await f.api.run(p);assert.equal(r.status,'saved');await f.api.acknowledge(r);
+  assert.deepEqual(f.make().history().at(-1).intent,p);assert.equal(f.make().list().length,0);
+ }
+ const n=writes(f),before=f.values.get(slotKey(target));await assert.rejects(prepared(f,nested(20)),/deeply nested/);assert.equal(writes(f),n);assert.equal(f.values.get(slotKey(target)),before);
+});
+test('C2: slot byte reservation blocks a new intent before sending; legacy boundary still drains',async()=>{
+ const f=fixture(),k=slotKey(target),p=draft(target,204,'a'),old=sizedSlot(target,512000,p);
+ f.values.set(k,old);const original=JSON.parse(old).history;
+ const r=await f.api.run(p);await f.api.acknowledge(r);
+ assert.deepEqual(f.make().history(),[...original,archived(p)]);assert.ok(size(f.values.get(k))>512000&&size(f.values.get(k))<=512064);
+ const before=f.values.get(k),n=writes(f);await assert.rejects(prepared(f,'next'),/full|too large/);assert.equal(f.values.get(k),before);assert.equal(writes(f),n);
+ const g=fixture(),closed=sizedSlot(target,511650);g.values.set(k,closed);
+ await assert.rejects(prepared(g,'x'.repeat(1000)),/full|too large/);assert.equal(writes(g),0);assert.equal(g.values.get(k),closed);
+});
+test('C2: owner-wide budget includes every other target reservation, and old pending work can still close',async()=>{
+ const f=fixture(),k=slotKey(target),p=draft(target,205,'old'),otherTargets=[1,2,3].map(n=>({...target,key:'other-'+n}));
+ for(const t of otherTargets)f.values.set(slotKey(t),sizedSlot(t,500000));
+ const old=sizedSlot(target,500000,p);f.values.set(k,old);
+ const originals=new Map(f.values),s=await f.api.read({...target}); // reviewed target remains original
+ assert.equal(f.api.list().length,1);
+ // Another new target would cross the reserved owner budget. The fixture read
+ // returns its fixed target, so use an existing different slot with a matching
+ // synthetic read, while keeping the same controller, lock and storage.
+ const t=otherTargets[0],client={rpc:async(name,args)=>name==='ga_roadmap_shared_read'?{data:{protocol:'roadmap.shared.v1',owner:A,target:args.p_target,revision:null,record:null},error:null}:f.client.rpc(name,args)};
+ const other=createSharedWriters({scope:f.accounts.scope(),client,storage:f.storage,locks:f.locks,newId:()=>intentId(900)});
+ await assert.rejects(other.prepare(await other.read(t),{op:'put',value:'x'}),/full/);
+ assert.deepEqual(f.values,originals);assert.equal(writes(f),0);
+ const r=await f.api.run(p);await f.api.acknowledge(r);assert.deepEqual(f.make().list(),[]);assert.ok([...f.values.values()].reduce((n,v)=>n+size(v),0)>2000000);
+ for(const t of otherTargets)assert.equal(f.values.get(slotKey(t)),originals.get(slotKey(t)));
+ await assert.rejects(f.api.prepare(s,{op:'put',value:'new'}),/full|too large/);
+});
+test('C2: reserved bytes make terminal closure fit the same physical quota; a failed rebase retains exact work',async()=>{
+ const f=fixture(),k=slotKey(target),p=await prepared(f,'日'.repeat(1000)),limit=size(f.values.get(k));
+ const put=f.storage.setItem;f.storage.setItem=(key,value)=>{if(size(value)>limit)throw Error('quota');put(key,value)};
+ f.setValue('newer');const r=await f.api.run(p),before=f.values.get(k);
+ await assert.rejects(f.api.resolve(r,r.current,true),/quota/);assert.equal(f.values.get(k),before);
+ await f.api.resolve(r,r.current,false);assert.equal(f.api.list().length,0);assert.deepEqual(f.make().history(),[{intent:p,resolution:'kept-current'}]);assert.ok(size(f.values.get(k))<=limit);
 });
