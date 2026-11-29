@@ -8,6 +8,12 @@ export type SharedIntent={owner:string;target:SharedTarget;requestId:string;expe
 export class SharedInputRejection extends Error {
  constructor(){super('Shared input bounds rejected. Review the latest value and correct the saved draft.');this.name='SharedInputRejection'}
 }
+// Only the exact candidate 23 refusal, after original receipt lookup, permits
+// retiring or correcting an unsuccessful place draft. Other 23505 errors do not.
+export class SharedPlaceNameCollision extends Error {
+ constructor(){super('Place name matches another saved place. Review places and correct the saved draft or retain it in history.');this.name='SharedPlaceNameCollision'}
+}
+export type SharedRejection=SharedInputRejection|SharedPlaceNameCollision
 export type SharedResult={protocol:'roadmap.shared.v1';owner:string;target:SharedTarget;request_id:string;expected_revision:string|null;change:Json;status:'saved'|'conflict';replayed:boolean;applied_revision?:string;current:SharedSnapshot}
 type Slot={version:1;owner:string;target:SharedTarget;active:SharedIntent|null;history:{intent:SharedIntent;resolution:string}[]}
 type Locks={request<T>(name:string,options:{signal:AbortSignal},work:()=>Promise<T>):Promise<T>}
@@ -119,7 +125,7 @@ function snapshot(value:unknown,owner:string,t:SharedTarget):asserts value is Sh
 export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto.randomUUID(),notify=()=>{}}:{scope:AccountScope;client:RpcClient;storage:Storage;locks:Locks|undefined;newId?:()=>string;notify?:()=>void}){
  const prefix='rm-shared-write-v1:'+scope.owner+':',reads=new WeakMap<SharedSnapshot,string>()
  const results=new WeakMap<SharedResult,{raw:string;intent:SharedIntent;encoded:string}>(),flights=new Map<string,Promise<SharedResult>>()
- const rejections=new WeakMap<SharedInputRejection,{raw:string;intent:SharedIntent}>()
+ const rejections=new WeakMap<SharedRejection,{raw:string;intent:SharedIntent}>()
  const key=(t:SharedTarget)=>prefix+sharedCanonical(t)
  function intent(p:unknown):asserts p is SharedIntent{
   if(!object(p)||p.owner!==scope.owner||!uuid(p.requestId)||!(p.expectedRevision===null||hash(p.expectedRevision)))throw Error('Saved shared draft needs review.')
@@ -184,7 +190,7 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   if(sharedInputBytes(t)>4096)throw Error('Invalid shared target.')
   const p={owner:scope.owner,target:clone(t),requestId:newId(),expectedRevision:revision,change:clone(c)};intent(p);return p
  }
- function rejectedProof(e:SharedInputRejection){
+ function rejectedProof(e:SharedRejection){
   scope.assert();const p=rejections.get(e)
   if(!p)throw Error('Original shared rejection confirmation required.')
   exact(p.intent,p.raw);return p
@@ -213,6 +219,10 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
      if(error.code==='22023'&&error.message==='shared input bounds rejected'&&exceedsInputBounds(original.change)){
       const rejected=new SharedInputRejection();rejections.set(rejected,{raw,intent:original});throw rejected
      }
+     if(error.code==='23505'&&error.message==='place name matches another saved place; review places'&&
+      original.target.kind==='place'&&['create','edit','restore'].includes(String(original.change.op))){
+      const rejected=new SharedPlaceNameCollision();rejections.set(rejected,{raw,intent:original});throw rejected
+     }
      throw Object.assign(Error('Shared save was not confirmed. Retry the original saved draft.'),{code:error.code})
     }
     if(!object(data)||data.protocol!=='roadmap.shared.v1'||data.owner!==scope.owner||data.request_id!==original.requestId||!same(data.target,original.target)||data.expected_revision!==original.expectedRevision||!same(data.change,original.change)||typeof data.replayed!=='boolean'||!['saved','conflict'].includes(String(data.status)))throw Error('Shared save was not confirmed.')
@@ -221,14 +231,14 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
     const r=clone(data) as SharedResult;results.set(r,{raw,intent:original,encoded:envelope(r)});remember(r.current);return r
    });flights.set(p.requestId,work);void work.finally(()=>{if(flights.get(p.requestId)===work)flights.delete(p.requestId)}).catch(()=>{});return work
   },
-  correctRejected(e:SharedInputRejection,s:SharedSnapshot,c:Json){return lock(async()=>{
+  correctRejected(e:SharedRejection,s:SharedSnapshot,c:Json){return lock(async()=>{
    const p=rejectedProof(e);reviewed(s,p.intent.target)
    const replacement=next(p.intent.target,s.revision,c)
    if(replacement.requestId===p.intent.requestId)throw Error('A new shared request identity is required.')
    save(p.intent.target,{...archive(parse(p.raw,p.intent.target),p.intent,'rejected'),active:replacement})
    return clone(replacement)
   })},
-  keepRejected(e:SharedInputRejection){return lock(async()=>{
+  keepRejected(e:SharedRejection){return lock(async()=>{
    const p=rejectedProof(e);finish(parse(p.raw,p.intent.target),p.intent,'rejected',p.raw)
   })},
   acknowledge(r:SharedResult){return lock(async()=>{const p=proof(r);if(r.status!=='saved')throw Error('Review the shared conflict before resolving it.');finish(parse(p.raw,p.intent.target),p.intent,'saved',p.raw)})},

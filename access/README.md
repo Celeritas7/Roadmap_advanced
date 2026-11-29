@@ -756,7 +756,9 @@ cannot be edited again; close settings to use Shared changes for explicit
 retry/review/reapply/keep-current, then reopen to review the latest values.
 New places use a stable explicit ID in their persisted intent; an uncertain
 create blocks minting another ID until recovery. The server decides name/alias
-collisions. Existing coordinates, aliases, retirement history and role links
+collisions. Only its exact receipt-checked collision refusal permits explicit
+correction or keeping the rejected draft in history; other uniqueness errors
+retain the original pending intent. Existing coordinates, aliases, retirement history and role links
 are not replaced by browser metadata edits. Unsaved form-only edits remain
 local to the open modal; cancellation is explicit, and account transitions
 clear that view without adopting another owner's durable slot.

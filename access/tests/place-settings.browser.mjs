@@ -125,6 +125,17 @@ test('N1: concurrent same-label creation does not mint another ID after refusal'
  assert.deepEqual(await page.evaluate(()=>window.pending()),p);
  assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.name==='ga_roadmap_shared_write').length),1);
  assert.equal(await page.evaluate(()=>Object.values(window.server().rows).filter(p=>p.label==='New cafe').length),1);
+ await close(page);
+ await page.getByRole('button',{name:'Retry original shared draft',exact:true}).click();
+ await page.getByText(/The server refused the duplicate place name/).waitFor();
+ await page.getByRole('button',{name:'Keep rejected draft in history',exact:true}).click();
+ await page.waitForFunction(()=>window.pending().length===0);
+ assert.ok((await page.evaluate(()=>window.historyRows())).some(x=>x.intent.requestId===p[0].requestId&&x.resolution==='rejected'));
+ await open(page);
+ await page.getByPlaceholder('New place — e.g. Café Veloce').fill('Different cafe');
+ await page.getByRole('button',{name:'+ Add',exact:true}).click();
+ await page.getByLabel('Label for Different cafe',{exact:true}).waitFor();
+ await page.waitForFunction(()=>window.pending().length===0);
 }));
 test('N1: explicit restore is distinct and delayed A–B–A result cannot clear an original place draft',async()=>fixture(async page=>{
  await page.evaluate(()=>window.external('b',{retired_at:'2026-11-29T01:00:00Z'}));await open(page);
