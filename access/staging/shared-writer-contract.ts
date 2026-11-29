@@ -220,12 +220,12 @@ export function createSharedWriters({scope,client,storage,locks,newId=()=>crypto
   history(){scope.assert();const all:Slot['history']=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;const t=JSON.parse(k.slice(prefix.length));target(t);all.push(...parse(storage.getItem(k)!,t).history)}return clone(all)},
   async read(t:SharedTarget){scope.assert();target(t);const original=clone(t),{data,error}=await client.rpc('ga_roadmap_shared_read',{p_target:original});scope.assert();if(error)throw Error('Current shared value is unavailable. Your draft was kept.');snapshot(data,scope.owner,original);return remember(clone(data))},
   prepare(s:SharedSnapshot,c:Json){return lock(async()=>{
-   reviewed(s,s.target);change(c,s.target);assertGeneratedTagChange(s,c);const raw=storage.getItem(key(s.target)),slot:Slot=raw?parse(raw,s.target):{version:1,owner:scope.owner,target:clone(s.target),active:null,history:[]}
+   reviewed(s,s.target);if(s.target.kind==='document'&&s.target.doc==='roadmap_now')throw Error('Use coupled suggestion publication.');change(c,s.target);assertGeneratedTagChange(s,c);const raw=storage.getItem(key(s.target)),slot:Slot=raw?parse(raw,s.target):{version:1,owner:scope.owner,target:clone(s.target),active:null,history:[]}
    if(slot.active){if(!isGeneratedTagChange(s.target,c)&&slot.active.expectedRevision===s.revision&&same(slot.active.change,c))return clone(slot.active);throw Error('Resolve the saved shared draft before preparing another.')}
    const p=next(s.target,s.revision,c);save(s.target,{...slot,active:p});return clone(p)
   })},
   run(p:SharedIntent,beforeSend?:()=>Promise<void>):Promise<SharedResult>{
-   exact(p);const running=flights.get(p.requestId);if(running)return running
+   exact(p);if(p.target.kind==='document'&&p.target.doc==='roadmap_now')throw Error('Legacy banner draft requires reconciliation. Original bytes were kept.');const running=flights.get(p.requestId);if(running)return running
    const work=lock(async()=>{
     const raw=exact(p),original=clone(p)
     // Verify that a saved or kept-current outcome is representable before

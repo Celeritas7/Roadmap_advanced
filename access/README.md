@@ -834,3 +834,36 @@ WF/task/vocabulary changes after that final read are still possible. The
 server CAS protects the target tag, not those other inputs. This remains
 staging preparation, not hosted approval. No SQL, root runtime, deployment,
 permissions, activation, enrollment or restoration changes. N4 is separate.
+
+
+## G0 N4B — Coupled suggestion caller and durable recovery
+
+The copied suggester uses candidate 26's combined snapshot and an explicit
+review/save action. The original ranking, rotation, tone, expiry, native
+versus checked mirror selection and existing two context replacement reasons
+are retained. Expired misses and replacement transitions happen only inside
+the server operation, not a separate client update. The stored proposal
+includes the selected task's original timestamp, address and full context.
+Changes to captured local inputs require another review. Candidate 26 checks
+both current suggestion/banner revision and selected task under its locks.
+This is not an atomic ranking-input assertion over every external source.
+
+Only the copied loopback fixture can explicitly review a suggestion after
+hub initialization. The legacy tick, timer startup, direct private-row
+insert/update, and uncoupled banner publication path are not used. Checked
+completion and answer handlers stay intact. Legacy automatic stale-task recall
+is not re-enabled here. The server derives the banner from the committed row.
+The copied preview shows both returned values before acknowledging the result.
+
+One atomic owner-specific publication slot uses the same Web Lock as shared
+writes. Exact original version, UUID, payload and reviewed snapshot survive
+reload, quota refusal, account changes and ambiguous/malformed replies.
+No automatic retry, rebase or pruning. A confirmed conflict may only keep
+current and archive the original. Selected exact pre-mutation candidate 26
+refusals after receipt lookup allow explicit rejected-history archival;
+other errors retain the original pending request. Legacy generic banner drafts
+remain readable and block new coupled preparation until separately reconciled.
+Neither generic shared writes nor the old suggestion loop can bypass this.
+No production source, deployment, SQL, hosted gates, activation, enrollment
+or restoration changes. C4 acknowledgement mismatch remains an activation
+blocker, and N5 contracts stay separate.

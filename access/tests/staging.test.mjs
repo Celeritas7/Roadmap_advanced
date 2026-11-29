@@ -35,6 +35,12 @@ test('isolated staging pins inputs and preserves original app files and authenti
   assert.match(hub,/await runAutoTagPass\(/);assert.match(hub,/captureAutoTagInput\(/);
   assert.doesNotMatch(hub,/hub!?\.tag\(/);
   assert.match(await readFile(join(stage,'src/App.tsx'),'utf8'),/<AutomaticTagResults \/>/);
+  assert.match(await readFile(join(stage,'src/App.tsx'),'utf8'),/<PublicationRecovery \/>/);
+  const suggester=await readFile(join(stage,'src/lib/suggester.ts'),'utf8');
+  assert.match(suggester,/await publication\.read\(\)/);
+  assert.match(suggester,/export async function tick\(\):Promise<void>\{\}/);
+  assert.doesNotMatch(suggester,/hub\.suggest\(|hub\.clearSuggestion\(|publishSavedSuggestion|from\('roadmap_suggestions'\)\s*\.insert\(/);
+  assert.equal(await readFile(join(temp,'src/lib/suggester.ts'),'utf8'),await readFile(join(root,'src/lib/suggester.ts'),'utf8'));
   const now=await readFile(join(stage,'src/features/home/NowStrip.tsx'),'utf8');
   assert.match(now,/<ManualTagCorrection/);assert.doesNotMatch(now,/void correctTag\(live\.task/);
   assert.equal(await readFile(join(temp,'src/features/home/NowStrip.tsx'),'utf8'),await readFile(join(root,'src/features/home/NowStrip.tsx'),'utf8'));

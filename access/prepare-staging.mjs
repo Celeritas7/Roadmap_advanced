@@ -2,6 +2,7 @@ import {prepareHubLifecycle} from './staging/prepare-hub-lifecycle.mjs';
 import {preparePlaceSettings} from './staging/prepare-place-settings.mjs';
 import {prepareManualTags} from './staging/prepare-manual-tags.mjs';
 import {prepareAutomaticTags} from './staging/prepare-automatic-tags.mjs';
+import {preparePublication} from './staging/prepare-publication.mjs';
 import {prepareStudyReports} from './staging/prepare-study-reports.mjs';
 import {prepareStudyCaller} from './staging/prepare-study-caller.mjs';
 import {prepareCompletions} from './staging/prepare-completions.mjs';
@@ -299,6 +300,7 @@ ${hook}`);
  await preparePlaceSettings(stage);
  await prepareManualTags(stage);
  await prepareAutomaticTags(stage);
+ await preparePublication(stage);
  await writeFile(join(stage,'SESSION-STAGING.json'),JSON.stringify({source:baseline.commit,synthetic:true,deploy:false},null,2)+'\n');
  return stage;
 }

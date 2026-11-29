@@ -39,8 +39,6 @@ async function fixture(work){
  supabase.from=table=>{const q={select(){return q},eq(){return q},order(){return q},or(){return q},gte(){return q},limit(){return table==='roadmap_study_sessions'?Promise.resolve(window.readFail?{error:{message:'Read failed'}}:{error:null,data:history.sessions}):q},
   maybeSingle:async()=>({error:null,data:window.suggestion}),then(resolve){return Promise.resolve({error:null,data:[]}).then(resolve)}};return q};
  window.answer=action=>{window.input={suggestion_id:'sg-synthetic',action,reason:action==='skip'?'Keep 日本語 <script>text<'+'/script>':null,at:'2026-11-27T01:00:00Z'};return suggest.onAnswer(window.input,'wf',25).then(()=>'',e=>e.message)};
- window.startLoop=()=>{const hub={tags:async()=>[],suggest:async row=>{window.docs.push(row);if(window.docs.length===1)throw Error('Lost publication');return true},clearSuggestion:async()=>{}};
-  suggest.start(hub,{refresh:async()=>{}})};
  window.tick=()=>suggest.tick();
  function Scene(){const rev=useStore(s=>s.hubRev);return React.createElement(React.Fragment,{},React.createElement('button',{onClick:()=>void window.answer('skip')},'Skip suggestion'),React.createElement('output',{},'Revision '+rev),React.createElement(SuggestionRecovery))}
  createRoot(document.getElementById('root')).render(React.createElement(Scene));window.ready=true;
@@ -69,8 +67,7 @@ test('session view failure keeps acknowledgement pending, and a late account res
  await page.evaluate(()=>{window.switchAccount();window.finish()});assert.match(await page.evaluate(()=>window.flight),/Account changed/);assert.equal(await page.evaluate(()=>window.state().hubRev),revision);assert.equal(await page.evaluate(()=>window.pending().length),0);
  assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('rm-suggestion-answer-v1:')).length),1);
 }));
-test('saved live suggestions retry publication with the same timestamp and address after a failed send',async()=>fixture(async page=>{
- await page.evaluate(()=>window.startLoop());await page.waitForFunction(()=>window.docs.length===1);await page.evaluate(()=>window.tick());await page.waitForFunction(()=>window.docs.length===2);
- assert.deepEqual(await page.evaluate(()=>window.docs[0]),await page.evaluate(()=>window.docs[1]));assert.equal(await page.evaluate(()=>window.docs[1].madeAt),'2026-11-27T01:00:00Z');
+test('legacy suggestion tick does not restart an unapproved publisher',async()=>fixture(async page=>{
+ await page.evaluate(()=>window.tick());assert.deepEqual(await page.evaluate(()=>window.docs),[]);
  assert.equal(await page.evaluate(()=>window.calls.length),0);
 }));
