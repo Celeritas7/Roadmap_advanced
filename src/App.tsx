@@ -19,6 +19,7 @@ import { LoginPage } from './features/auth/LoginPage.tsx'
 import { DebugTimeSlider } from './features/debug/DebugTimeSlider.tsx'
 import { onWfAuthChange, wfAuthState, type WfAuthState } from './lib/wfAuth.ts'
 import { bootHub } from './lib/rmHub.ts'
+import { startTaskBroadcasts } from './lib/taskReminders.ts'
 import { NowStrip } from './features/home/NowStrip.tsx'
 import { InboxView } from './features/inbox/InboxView.tsx'
 import { CaptureSheet } from './features/capture/CaptureSheet.tsx'
@@ -49,6 +50,11 @@ export default function App() {
       live = false
       off()
     }
+  }, [])
+
+  // A single optional reminder lifecycle; the dedicated login page has none.
+  useEffect(() => {
+    if (!loginParam) return startTaskBroadcasts()
   }, [])
 
   // init() only once there is a session to read with. Under RLS an anon fetch

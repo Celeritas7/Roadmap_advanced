@@ -165,7 +165,9 @@ ${hook}`);
  }
  store=store.replace('editTaskMetadata,isMetadata,hasMetadata','editTaskMetadata,isMetadata').replace(/import \{ subtreeIds \}[^\n]+\n/,'');
  await writeFile(join(stage,'src/store/useStore.ts'),store);
- let app=original['src/App.tsx'].replace("import { bootHub } from './lib/rmHub.ts'\n",'');
+ let app=original['src/App.tsx'].replace("import { bootHub } from './lib/rmHub.ts'\n",'')
+  .replace("import { startTaskBroadcasts } from './lib/taskReminders.ts'\n",'')
+  .replace("  // A single optional reminder lifecycle; the dedicated login page has none.\n  useEffect(() => {\n    if (!loginParam) return startTaskBroadcasts()\n  }, [])\n\n",'');
  app="import { StudyReportRecovery } from './store/StudyReportRecovery.tsx'\nimport { CompletionRecovery } from './store/CompletionRecovery.tsx'\nimport { MirrorRecovery } from './store/MirrorRecovery.tsx'\nimport { SuggestionRecovery } from './store/SuggestionRecovery.tsx'\nimport { StructureRecovery } from './store/StructureRecovery.tsx'\nimport { TaskCreationRecovery } from './store/TaskCreationRecovery.tsx'\nimport { DailyLogRecovery } from './store/DailyLogRecovery.tsx'\nimport { TaskEditRecovery } from './store/TaskEditRecovery.tsx'\nimport { DailyResetRecovery } from './store/DailyResetRecovery.tsx'\nimport { ComparisonImport } from './store/ComparisonImport.tsx'\nimport { ComparisonRecovery } from './store/ComparisonRecovery.tsx'\nimport { SessionRecovery } from './store/SessionRecovery.tsx'\n"+app
   .replace("    if (auth === 'signed-in' && !loading && !error) void bootHub(useStore)","    // Hub consumption stays off in this isolated fixture preview.")
   .replace('<Header />','<Header /><StudyReportRecovery /><CompletionRecovery /><MirrorRecovery /><SuggestionRecovery /><StructureRecovery /><TaskCreationRecovery /><DailyLogRecovery /><TaskEditRecovery /><DailyResetRecovery /><SessionRecovery /><ComparisonRecovery /><ComparisonImport />')
