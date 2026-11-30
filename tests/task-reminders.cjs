@@ -56,7 +56,7 @@ async function fixture({assets=true}={}){
     else if(name==='akatsuki_broadcast_done'){alarms[owner]=alarms[owner].filter(x=>x.id!==c.args.p_id);data=null;}
     else if(name==='akatsuki_broadcast_shown')data=null;
     else if(name==='akatsuki_app_task_save')data='fixture-occurrence';
-    else if(['akatsuki_task_status','akatsuki_broadcasts','akatsuki_task_conditions','akatsuki_places','akatsuki_areas'].includes(name))data=[];
+    else if(['akatsuki_task_status','akatsuki_broadcasts','akatsuki_task_conditions','akatsuki_places','akatsuki_areas','akatsuki_task_events','akatsuki_reminder_settings','akatsuki_push_subscriptions'].includes(name))data=[];
     else throw Error('Unexpected route '+name);
     if(override?.name===name)data=override.data;
     const response=new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});
@@ -152,10 +152,13 @@ test('SEC1-D delayed task/link reads and a superseded same-account editor cannot
     f.emit(B);row.release.resolve();await opening;assert.equal(panel(f.w),undefined);
     f.emit(A,3);
     const pair=f.hold('akatsuki_links'),opening2=f.api.openTaskReminder(mirror);await until(()=>pair.call,'held link');
-    await f.api.openTaskReminder(native);const p=panel(f.w);assert.equal(p.querySelector('input[placeholder="What needs doing"]').value,'Current native title');
+    await f.api.openTaskReminder(native);const p=panel(f.w);
+    await until(()=>button(p,'Add task'),'superseding native editor');
+    assert.equal(p.querySelector('input[placeholder="What needs doing"]').value,'Current native title');
     pair.release.resolve();await opening2;assert.equal(panel(f.w),p);
     const stale=button(p,'Add task'),old=f.clients.at(-1);
     await f.api.openTaskReminder(mirror);assert.notEqual(panel(f.w),p);
+    await until(()=>button(panel(f.w),'Add task'),'replacement mirror editor');
     const n=f.calls.length;stale.click();await assert.rejects(old.options.accessToken(),/changed/);await sleep(25);assert.equal(f.calls.length,n);
     assert.equal(saves(f).length,0);
   }finally{await f.close();}
@@ -182,8 +185,9 @@ test('SEC1-D subscription disposal, old initial reads, optional asset arrival an
   const f=await fixture({assets:false});
   try{
     const stop=f.start();f.emit(A);await sleep(30);assert.equal(f.clients.length,0);
-    f.loadAssets();const script=f.w.document.createElement('script');script.src='https://celeritas7.github.io/Akatsuki/js/akatsuki-broadcast.js?v=test';
-    script.dispatchEvent(new f.w.Event('load')); // detached script cannot bubble; dispatch from real document below
+    f.loadAssets();const script=f.w.document.createElement('script');
+    // Simulate the asset event without initiating any external script download.
+    Object.defineProperty(script,'src',{value:'https://fixture.invalid/Akatsuki/js/akatsuki-broadcast.js?v=test'});
     f.w.document.head.append(script);script.dispatchEvent(new f.w.Event('load'));
     await until(()=>f.calls.some(c=>c.name==='akatsuki_broadcast_feed'),'late optional asset');
     const sub=f.subscriptions[0];stop();assert(sub.unsubscribed);assert.equal(panel(f.w),undefined);
@@ -192,7 +196,9 @@ test('SEC1-D subscription disposal, old initial reads, optional asset arrival an
     assert.equal(f.calls.filter(c=>c.owner===A&&c.name==='akatsuki_broadcast_feed').length,1);
     f.rows[B]=[task(B,nativeId,'B live title')];f.setOnline(false);const before=f.calls.length;
     await assert.rejects(f.api.openTaskReminder(native),/live connection|fetch/i);assert.equal(f.calls.length,before);
-    f.setOnline(true);await f.api.openTaskReminder(native);assert.equal(panel(f.w).querySelector('input[placeholder="What needs doing"]').value,'B live title');
+    f.setOnline(true);await f.api.openTaskReminder(native);
+    await until(()=>button(panel(f.w),'Add task'),'B editor after reconnect');
+    assert.equal(panel(f.w).querySelector('input[placeholder="What needs doing"]').value,'B live title');
     stop2();assert.equal(panel(f.w),undefined);assert.equal(alarm(f.w),undefined);
   }finally{await f.close();}
 });
