@@ -1,7 +1,7 @@
 name: Roadmap session staging
 on:
   pull_request:
-    paths: ['access/**', '.github/workflows/session-access.yml', '.github/workflows/deploy.yml', 'src/**']
+    paths: ['access/**', '.github/workflows/session-access.yml', '.github/workflows/deploy.yml', 'src/**', 'index.html', 'tests/**', '.github/fixtures/sec1/**']
   push:
     branches: [main]
     paths: ['access/**', '.github/workflows/session-access.yml', '.github/workflows/deploy.yml']
@@ -17,9 +17,17 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Build production source with isolated configuration
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://fixture.invalid
+          VITE_SUPABASE_ANON_KEY: synthetic-publishable-key-not-a-credential
       - run: node --experimental-strip-types --test access/tests/*.test.mjs
       - run: node access/prepare-staging.mjs --fixture
       - run: npx tsc --noEmit --project .staging/session-fixture/tsconfig.json
       - run: npx vite build .staging/session-fixture --config .staging/session-fixture/vite.config.ts
       - run: npx playwright install --with-deps chromium
       - run: node --experimental-strip-types --test access/tests/*.browser.mjs
+      - name: Install isolated reminder DOM test dependency
+        run: npm install --no-save --package-lock=false --ignore-scripts happy-dom@20.8.4
+      - run: node --test tests/task-reminders.cjs

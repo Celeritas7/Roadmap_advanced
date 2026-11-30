@@ -25,10 +25,20 @@ export const supabase = createClient(url, anonKey, {
   global: { headers: { 'x-akatsuki-app': 'rm' } },
 })
 
-// Akatsuki broadcast overlay: load the hub script once, start it with this client.
-if (typeof document !== 'undefined') {
-  const s = document.createElement('script')
-  s.src = 'https://celeritas7.github.io/Akatsuki/js/akatsuki-broadcast.js'
-  s.onload = () => (window as any).AkatsukiBroadcast?.(supabase, 'rm').start()
-  document.head.appendChild(s)
+// Reminder-only transport: reuse the signed-in owner's token, but never
+// let a lazy SDK operation look up a replacement account on the native client.
+export function createReminderClient(accessToken:()=>Promise<string>,isCurrent:()=>boolean) {
+  return createClient(url,anonKey,{
+    accessToken,
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+    global:{headers:{'x-akatsuki-app':'rm'},fetch:async(input,init)=>{
+      if(!isCurrent())throw Error('Reminder account or editor changed. Reopen after signing in.')
+      if(navigator.onLine===false)throw Error('Reminders need a live connection. Reconnect and try again.')
+      const response=await fetch(input,{...init,cache:'no-store'})
+      if(!isCurrent())throw Error('Reminder account or editor changed. Reopen after signing in.')
+      return response
+    }}
+  })
 }
+
+// Akatsuki broadcast overlay: started and retired by App's reminder effect.
