@@ -18,7 +18,7 @@ async function fixture(work){
  window.receipts=JSON.parse(localStorage.getItem('fixture-answer-receipts')||'{}');
  const commit=args=>{
   let r=window.receipts[args.p_request_id];if(!r){const p=args.p_payload??{...window.input,from_app:'wf',seq:args.p_seq,day_key:args.p_day_key};window.suggestion={...window.suggestion,answer:p.action,answered_at:'2026-11-27T02:00:00Z',answer_app:p.from_app};
-   r={seq:p.seq,kind:'suggestion.answered',from_app:'wf',to_app:'rm',answer:p,request_id:args.p_request_id,receipt_id:args.p_request_id,replayed:false,outcome:'applied',suggestion:window.suggestion,effect:p.action==='skip'?{
+   r={seq:p.seq,kind:'suggestion.answered',from_app:'wf',to_app:'rm',normalized:p,request_id:args.p_request_id,receipt_id:args.p_request_id,replayed:false,outcome:'applied',suggestion:window.suggestion,effect:p.action==='skip'?{
     from_app:'rm',to_app:'wf',kind:'task.skipped',src_clock:null,src_addr:window.suggestion.task,idempotency_key:'rm:answer:'+args.p_request_id,
     payload:{...window.suggestion.task,reason:p.reason.trim(),at:'2026-11-27T02:00:00Z',suggestion_id:p.suggestion_id}}:null};
    window.receipts[args.p_request_id]=r;localStorage.setItem('fixture-suggestion',JSON.stringify(window.suggestion));localStorage.setItem('fixture-answer-receipts',JSON.stringify(window.receipts));
@@ -30,7 +30,7 @@ async function fixture(work){
    if(window.mode==='hold')return new Promise(resolve=>window.finish=()=>resolve(commit(args)));
    const r=commit(args);return window.mode==='lost'?{error:{code:'504'},data:null}:r;
   }
-  if(name==='ga_roadmap_ack_consumer_event')return {error:null,data:{seq:args.p_seq,kind:'suggestion.answered',status:'delivered',replayed:false,reply_seq:100,reply:{protocol:'roadmap.consumer.v1',request_seq:args.p_seq,kind:'suggestion.answered',status:'applied'}}};
+  if(name==='ga_roadmap_ack_consumer_event')return {error:null,data:{seq:args.p_seq,kind:'suggestion.answered',status:'delivered',outcome:'applied',replayed:false}};
   if(name==='akatsuki_publish')return window.publishMode==='contract'?{error:{code:'AK103'},data:null}:window.publishMode==='lost'?{error:{code:'504'},data:null}:{error:null,data:[{seq:99,status:'pending'}]};
   throw Error('Unexpected RPC '+name);
  };

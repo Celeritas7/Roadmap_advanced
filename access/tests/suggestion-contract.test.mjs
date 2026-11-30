@@ -6,7 +6,7 @@ const payload={suggestion_id:'sg-synthetic',action:'skip',reason:' Keep 日本�
 const address={board_id:'board',item_key:'study:Japanese/Elite',sub_id:'task',extra:{keep:'exact'}};
 const memory=()=>{const m=new Map();return {get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
 function setup(rpc,storage=memory()) {let n=10;const answers=createSuggestionAnswers({client:{rpc:async(name,args)=>{if(name==='ga_roadmap_ack_consumer_event')return consumerAck(args.p_seq,'suggestion.answered','applied');return rpc(name,args)}},storage,uuid:()=>id(n++)});answers.bind(id(1));return {answers,storage,make:(p=payload)=>answers.prepare(p)}}
-const response=p=>({error:null,data:{seq:p.payload.seq,kind:'suggestion.answered',from_app:p.payload.from_app,to_app:'rm',answer:p.payload,request_id:p.requestId,receipt_id:p.requestId,replayed:false,outcome:'applied',
+const response=p=>({error:null,data:{seq:p.payload.seq,kind:'suggestion.answered',from_app:p.payload.from_app,to_app:'rm',normalized:p.payload,request_id:p.requestId,receipt_id:p.requestId,replayed:false,outcome:'applied',
  suggestion:{id:p.payload.suggestion_id,user_id:p.owner,task:address,title:'Keep task',rm_task_id:id(3),made_at:payload.at,until:'2026-11-28T00:00:00Z',answer:p.payload.action,answered_at:payload.at,answer_app:p.payload.from_app},
  effect:{from_app:'rm',to_app:'wf',kind:'task.skipped',src_addr:address,src_clock:null,idempotency_key:'rm:answer:'+p.requestId,
  payload:{...address,reason:p.payload.reason.trim(),at:payload.at,suggestion_id:p.payload.suggestion_id}}}});
@@ -71,4 +71,35 @@ test('malformed actions, field and UTF-8 boundaries fail before persistence',()=
 
 test('reason whitespace is normalized before saving so multiline reasons have consistent delivery bytes',()=>{
  const s=setup(async()=>{throw Error('must not send')});const p=s.make({...payload,reason:'\n\t Keep 日本語 \n'});assert.equal(p.payload.reason,'Keep 日本語');assert.deepEqual(s.answers.list(),[p]);
+});
+
+test('another device retains the first committed logical day and skip receipt without rewriting its saved retry',async()=>{
+ let p;const calls=[],receipt=id(98),s=setup(async(name,args)=>{
+  calls.push({name,args:structuredClone(args)});if(name==='akatsuki_publish')return delivered;
+  const r=structuredClone(response(p));r.data.replayed=true;r.data.receipt_id=receipt;r.data.normalized.day_key='2026-11-26';r.data.effect.idempotency_key='rm:answer:'+receipt;return r;
+ });p=s.make();const before=s.storage.getItem(s.storage.key(0)),r=await s.answers.run(p);
+ assert.equal(r.normalized.day_key,'2026-11-26');assert.equal(p.payload.day_key,'2026-11-27');assert.equal(s.storage.getItem(s.storage.key(0)),before);
+ assert.deepEqual(calls[0],{name:'ga_roadmap_receive_suggestion_event',args:{p_seq:25,p_request_id:p.requestId,p_day_key:'2026-11-27'}});
+ assert.equal(calls[1].args.p.idempotency_key,'rm:answer:'+receipt);assert.deepEqual(calls[1].args.p.src_addr,address);
+ await s.answers.confirm(r);s.answers.acknowledge(r);assert.equal(s.answers.list().length,0);
+});
+
+test('legacy echoes, malformed normalized days and changed original event evidence retain journal bytes before any follow-up',async()=>{
+ const changes=[
+  d=>{d.answer=d.normalized;delete d.normalized},d=>{d.normalized.day_key='2026-02-30'},d=>{delete d.normalized.day_key},
+  d=>{d.normalized.extra=true},d=>{d.normalized.reason=' '+d.normalized.reason},d=>{d.normalized.seq++},
+  d=>{d.normalized.from_app='cost'},d=>{d.normalized.at='2026-11-27T02:00:00Z'},d=>{d.normalized.action='dismiss'},
+  d=>{d.normalized.suggestion_id='other'},d=>{d.seq++},d=>{d.kind='session.completed'},d=>{d.from_app='cost'},d=>{d.to_app='wf'},
+  d=>{d.replayed=false;d.normalized.day_key='2026-11-26'},
+ ];
+ for(const change of changes){
+  let p;const calls=[],s=setup(async(name)=>{calls.push(name);const r=structuredClone(response(p));r.data.replayed=true;change(r.data);return r});p=s.make();
+  const before=s.storage.getItem(s.storage.key(0));await assert.rejects(()=>s.answers.run(p),/Original suggestion event was not confirmed/);
+  assert.deepEqual(calls,['ga_roadmap_receive_suggestion_event']);assert.equal(s.storage.getItem(s.storage.key(0)),before);assert.deepEqual(s.answers.list(),[p]);
+ }
+});
+
+test('committed normalized evidence cannot be altered between rendering and acknowledgement',async()=>{
+ let p;const s=setup(async name=>name==='akatsuki_publish'?delivered:response(p));p=s.make();const r=await s.answers.run(p);
+ r.normalized.day_key='2026-11-26';await assert.rejects(()=>s.answers.confirm(r),/Saved answer changed/);assert.deepEqual(s.answers.list(),[p]);
 });

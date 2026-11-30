@@ -4,7 +4,7 @@ import type {SuggestionRow} from '../lib/suggester.ts'
 export type AnswerPayload={suggestion_id:string;action:'start'|'skip'|'dismiss';reason:string|null;from_app:string;seq:number|null;day_key:string;at:string|null}
 export type AnswerIntent={version:1;owner:string;requestId:string;payload:AnswerPayload;blocked?:string}
 export type AnswerContext={owner:string|null;epoch:number}
-export type AnswerResult={context:AnswerContext;requestId:string;seq:number|null;row:SuggestionRow|null;outcome:'applied'|'already_answered'|'unknown'}
+export type AnswerResult={context:AnswerContext;requestId:string;seq:number|null;normalized:AnswerPayload|null;row:SuggestionRow|null;outcome:'applied'|'already_answered'|'unknown'}
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x)
 const bytes=(x:string)=>new TextEncoder().encode(x).length
@@ -69,7 +69,13 @@ export function createSuggestionAnswers({client,storage,uuid:makeId}:{client:Rpc
    if(error)throw Object.assign(Error(error.code==='42501'?'Access denied or saving paused. The answer stays saved.':error.code==='40001'?'Existing answer needs reconciliation. The answer stays saved.':'Answer was not confirmed. The original stays saved.'),{code:error.code})
    if(!object(data)||data.request_id!==p.requestId||!uuid(data.receipt_id)||typeof data.replayed!=='boolean'||(!data.replayed||p.payload.seq===null)&&data.receipt_id!==p.requestId||
     !['applied','already_answered','unknown'].includes(String(data.outcome)))throw Error('Answer acknowledgement was not confirmed.')
-   if(p.payload.seq!==null&&(data.seq!==p.payload.seq||data.kind!=='suggestion.answered'||data.to_app!=='rm'||data.from_app!==p.payload.from_app||!same(data.answer,p.payload)))throw Error('Original suggestion event was not confirmed.')
+   let normalized:AnswerPayload|null=null
+   if(p.payload.seq!==null){
+    try{normalized=normalizeAnswer(data.normalized)}catch{throw Error('Original suggestion event was not confirmed.')}
+    if(data.seq!==p.payload.seq||data.kind!=='suggestion.answered'||data.to_app!=='rm'||data.from_app!==p.payload.from_app||
+     !same(normalized,data.normalized)||!same({...normalized,day_key:p.payload.day_key},p.payload)||
+     !data.replayed&&normalized.day_key!==p.payload.day_key)throw Error('Original suggestion event was not confirmed.')
+   }
    const row=data.suggestion
    if(row!==null&&(!object(row)||row.id!==p.payload.suggestion_id||row.user_id!==p.owner||!object(row.task)||typeof row.title!=='string'||
     !stamp(row.made_at)||!stamp(row.until)||row.rm_task_id!==null&&!uuid(row.rm_task_id)||row.answered_at!==null&&!stamp(row.answered_at)||
@@ -91,7 +97,7 @@ export function createSuggestionAnswers({client,storage,uuid:makeId}:{client:Rpc
     if(blocked||closed){storage.setItem(key(p),JSON.stringify({...p,blocked:blocked??'AK202'}));notify();throw Error('Hub contract requires review ('+(blocked??'AK202')+'). The saved answer is retained.')}
     if(sent.error||!object(result)||!integer(result.seq)||!['pending','skipped','closed'].includes(String(result.status)))throw Error('Hub delivery is not confirmed. Retry the original saved answer.')
    }
-   current();const result:AnswerResult={context:actor,requestId:p.requestId,seq:p.payload.seq,row:row as SuggestionRow|null,outcome:data.outcome as AnswerResult['outcome']}
+   current();const result:AnswerResult={context:actor,requestId:p.requestId,seq:p.payload.seq,normalized,row:row as SuggestionRow|null,outcome:data.outcome as AnswerResult['outcome']}
    receipts.set(result,{raw,result:JSON.stringify(result)});return result
   })()
   running={key:flight,promise:work};notify();void work.finally(()=>{if(running?.promise===work)running=null;notify()}).catch(()=>{});return work

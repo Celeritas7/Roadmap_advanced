@@ -1,5 +1,6 @@
 // Isolated caller preparation. No credentials, login, automatic retry or hosted configuration.
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const fields=(x,keys)=>object(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(x,k));
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 const exact=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
@@ -38,13 +39,14 @@ export function createStudyCaller({client,storage,clock=()=>Date.now(),notify=()
   const check=()=>{current(a);if(storage.getItem(key(p))!==raw)throw Error('Newer study report kept.');};
   const {data,error}=await client.auth.getSession();check();if(error||data.session?.user?.id!==a.owner||!data.session.access_token)throw Error('Sign in to the original hub account.');
   const token=data.session.access_token;
-  const reply=await client.from('akatsuki_requests').select('seq,user_id,from_app,to_app,kind,src_addr,src_clock,payload,idempotency_key,status').eq('user_id',a.owner).eq('idempotency_key',p.effect.idempotency_key).maybeSingle().setHeader('Authorization','Bearer '+token);check();
+  const reply=await client.from('akatsuki_requests').select('seq,user_id,from_app,to_app,kind,src_addr,src_clock,payload,idempotency_key,status,reply,reply_seq').eq('user_id',a.owner).eq('idempotency_key',p.effect.idempotency_key).maybeSingle().setHeader('Authorization','Bearer '+token);check();
   if(reply.error)throw Error('Report status unavailable. Original retry remains saved.');
-  if(reply.data){const r=reply.data;if(r.user_id!==a.owner||!Number.isSafeInteger(r.seq)||r.seq<1||!exact(p.effect,Object.fromEntries(Object.entries(r).filter(([k])=>!['user_id','seq','status'].includes(k)))))throw Error('Stored hub report differs. Review required.');
+  if(reply.data){const r=reply.data;if(r.user_id!==a.owner||!Number.isSafeInteger(r.seq)||r.seq<1||!['pending','delivered'].includes(r.status)||r.reply!==null||r.reply_seq!==null||!exact(p.effect,Object.fromEntries(Object.entries(r).filter(([k])=>!['user_id','seq','status','reply','reply_seq'].includes(k)))))throw Error('Stored hub report differs. Review required.');
    const checked=await client.rpc('ga_roadmap_consumer_status',{p_seq:r.seq}).setHeader('Authorization','Bearer '+token);check();const status=checked.data;
-   if(checked.error||!object(status)||status.seq!==r.seq||status.kind!=='session.completed'||!['pending','delivered'].includes(status.status)||
-    status.status==='delivered'&&(!object(status.reply)||status.reply.protocol!=='roadmap.consumer.v1'||status.reply.request_seq!==r.seq||status.reply.kind!=='session.completed'||
-     !['reported','preserved','superseded'].includes(status.reply.status)||!Number.isSafeInteger(status.reply_seq)||status.reply_seq<1||typeof status.replayed!=='boolean'))throw Error('Roadmap acknowledgement is not confirmed. Original study report remains saved.');
+   const pending=fields(status,['seq','kind','status'])&&status.status==='pending';
+   const delivered=fields(status,['seq','kind','status','outcome','replayed'])&&status.status==='delivered'&&
+    ['reported','preserved','superseded'].includes(status.outcome)&&typeof status.replayed==='boolean';
+   if(checked.error||!object(status)||status.seq!==r.seq||status.kind!=='session.completed'||!pending&&!delivered)throw Error('Roadmap acknowledgement is not confirmed. Original study report remains saved.');
    if(status.status==='delivered'){save({...p,confirmed:true});notify('Study report confirmed by Roadmap.');return true}
    if(r.status!=='pending')throw Error('Hub report needs review ('+r.status+').');notify('Sent to Roadmap; confirmation is pending.');return false;
   }

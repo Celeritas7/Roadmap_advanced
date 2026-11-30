@@ -591,6 +591,11 @@ policy/caller cutovers. Hosted changes and learner enrollment remain on hold.
 
 ## Exact suggestion and study acknowledgements (G0 preparation)
 
+This section records the original candidate-22 preparation. The subsequent
+[C4-R-B caller reconciliation](EXACT-CONSUMER-CALLERS.md) updates the prepared
+consumer and study sender for candidate 37's exact no-reply evidence while
+preserving their existing journals, owner checks and stronger outcome checks.
+
 Commonplace #148 and Roadmap #31 are merged. This bounded continuation pairs with
 Commonplace candidate `22_roadmap_consumer_acknowledgements.sql` and
 [consumer readiness](https://github.com/Celeritas7/Commonplace/blob/fix/g0-consumer-receipts-review/platform/acceptance/ROADMAP-CONSUMER-READINESS.md).

@@ -13,10 +13,10 @@ async function fixture(work){const path=root+'study-report-test.html';await writ
  window.state=()=>useStore.getState();window.pending=()=>studyReports.list();window.switchAccount=()=>studyReports.bind(id(2));
  const committed=()=>({error:null,data:{kind:'session.completed',from_app:'jlpt',to_app:'rm',receipt_outcome:'reported',seq:20,task_id:id(3),day_key:'2026-11-26',replayed:false,outcome:'reported',session:{id:id(4),task_id:id(3),day_key:'2026-11-26',source:'japanese-study-app-advanced',started_at:'2026-11-26T18:50:00Z',completed_at:'2026-11-26T19:10:00Z',duration_min:20,feedback:{words:4,mode:'goi'},verification:'app',created_at:'2026-11-26T18:50:00Z'}}});
  const rpc=async(name,args)=>{window.calls.push({name,args:structuredClone(args)});
-  if(name==='akatsuki_publish'){window.hubRow={...args.p,user_id:id(1),seq:20,status:'pending'};saveHub();return {data:{seq:20,status:'pending'},error:null}}
+  if(name==='akatsuki_publish'){window.hubRow={...args.p,user_id:id(1),seq:20,status:'pending',reply:null,reply_seq:null};saveHub();return {data:{seq:20,status:'pending'},error:null}}
   if(name==='ga_roadmap_ack_consumer_event'||name==='ga_roadmap_consumer_status'){
    if(name==='ga_roadmap_ack_consumer_event'){if(document.querySelector('output')?.textContent!=='App-reported completion')throw Error('Ack before rendered report');if(window.hubRow){window.hubRow.status='delivered';saveHub()}}
-   return window.hubRow?.status==='pending'?{data:{seq:args.p_seq,kind:'session.completed',status:'pending'},error:null}:{error:null,data:{seq:args.p_seq,kind:'session.completed',status:'delivered',replayed:false,reply_seq:100,reply:{protocol:'roadmap.consumer.v1',request_seq:args.p_seq,kind:'session.completed',status:'reported'}}};
+   return window.hubRow?.status==='pending'?{data:{seq:args.p_seq,kind:'session.completed',status:'pending'},error:null}:{error:null,data:{seq:args.p_seq,kind:'session.completed',status:'delivered',outcome:'reported',replayed:false}};
   }
   if(name!=='ga_roadmap_receive_study_event')throw Error('Unexpected RPC '+name);
   if(window.mode==='hold')return new Promise(resolve=>window.resolveReport=()=>resolve(committed()));
