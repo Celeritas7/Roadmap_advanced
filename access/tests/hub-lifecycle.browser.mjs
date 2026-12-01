@@ -100,3 +100,75 @@ test('record-count, UTF-8 size and damaged storage limits refuse safely without 
  // One damaged row blocks reads/sends; recovery never silently replaces it.
  await page.evaluate(async()=>{await new Promise(resolve=>{const r=indexedDB.open('rm-hub-outbox-v1',1);r.onsuccess=()=>{const db=r.result,tx=db.transaction('requests','readwrite'),s=tx.objectStore('requests'),q=s.get(1);q.onsuccess=()=>s.put({...q.result,state:'sent',receipt:{seq:1,status:'unknown'}});tx.oncomplete=()=>{db.close();resolve()}}})});assert.match(await page.evaluate(async()=>{try{await window.flush()}catch(e){return e.message}}),/review/);assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.kind==='akatsuki_publish').length),0);
 }));
+
+// Build a source-shaped historical queue close to the real byte ceiling.
+// Only synthetic IndexedDB rows are inserted; no production keys or bytes.
+async function seedCapacity(page,{sent=false,headroom}){
+ return page.evaluate(async({sent,headroom})=>{
+  const {canonical,reservedQueueBytes,OUTBOX_LIMITS,validateEffect}=await import('/src/store/hub-outbox.ts');
+  const bytes=x=>new TextEncoder().encode(canonical(x)).length;
+  const target=OUTBOX_LIMITS.bytes-headroom,rows=[];
+  let used=2,i=1;
+  const make=(length)=>{
+   const key='historical-capacity-'+i,effect={from_app:'rm',to_app:'wf',kind:'task.done',src_addr:{id:key},src_clock:null,payload:{notes:'x'.repeat(length)},idempotency_key:key};
+   validateEffect(effect,'rm');
+   return {order:i,identity:JSON.stringify([window.A,'rm',key]),owner:window.A,app:'rm',effect,state:sent?'sent':'pending',reason:null,receipt:sent?{seq:i,status:'rejected'}:null};
+  };
+  for(;;i++){
+   const row=make(40000),length=bytes(row)+(rows.length?1:0);
+   if(used+length>target){
+    const tail=make(0),remaining=target-used-bytes(tail)-(rows.length?1:0);
+    if(remaining>=0){tail.effect.payload.notes='x'.repeat(remaining);rows.push(tail)}
+    else rows.at(-1).effect.payload.notes+='x'.repeat(target-used);
+    break;
+   }
+   rows.push(row);used+=length;
+  }
+  for(const row of rows)validateEffect(row.effect,'rm');
+  if(bytes(rows)!==target)throw Error('Synthetic capacity boundary not exact');
+  await new Promise((resolve,reject)=>{const r=indexedDB.open('rm-hub-outbox-v1',1);r.onsuccess=()=>{const db=r.result,tx=db.transaction('requests','readwrite'),s=tx.objectStore('requests');for(const row of rows)s.add(row);tx.oncomplete=()=>{db.close();resolve()};tx.onabort=()=>{db.close();reject(tx.error)}}});
+  window.capacityEvidence=async()=>{
+   const current=await window.list(),raw=canonical(current),buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+   return {count:current.length,bytes:new TextEncoder().encode(raw).length,reserved:reservedQueueBytes(current),digest:Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('')};
+  };
+  return window.capacityEvidence();
+ },{sent,headroom});
+}
+
+test('real IndexedDB historical queue stays readable and blocks sending and new admission before metadata overflow',async()=>fixture(async page=>{
+ const before=await seedCapacity(page,{headroom:2048});
+ assert.equal(before.bytes,8*1024*1024-2048);assert.ok(before.reserved>8*1024*1024);
+ // There is raw space for a small new request, but not its reserved status
+ // or the already retained pending confirmations.
+ assert.match(await page.evaluate(async()=>{try{await window.enqueue('new-at-capacity')}catch(e){return e.message}}),/full.*confirmation space/);
+ assert.deepEqual(await page.evaluate(()=>window.capacityEvidence()),before);
+ await page.evaluate(()=>window.refreshQueue());
+ await page.getByRole('button',{name:'Retry saved hub requests'}).click();
+ await page.getByText(/lacks room for confirmation metadata/).waitFor();
+ assert.equal(await page.evaluate(()=>window.calls.filter(c=>c.kind==='akatsuki_publish'||c.kind==='akatsuki_requests').length),0);
+ assert.deepEqual(await page.evaluate(()=>window.capacityEvidence()),before);
+ await page.getByRole('button',{name:'Refresh hub queue'}).click();
+ assert.ok((await page.getByRole('region',{name:'Hub queue recovery'}).getByRole('listitem').count())===before.count);
+}));
+
+test('real IndexedDB reserves confirmation space, refuses a growing status atomically and retains sent/rejected evidence',async()=>fixture(async page=>{
+ const before=await seedCapacity(page,{sent:true,headroom:1024});
+ assert.equal(before.reserved,before.bytes);
+ await page.evaluate(()=>window.enqueue('fits'));
+ const queued=await page.evaluate(()=>window.capacityEvidence());
+ assert.equal(queued.count,before.count+1);assert.ok(queued.reserved<=8*1024*1024);
+ // The bounded direct update cannot make an originally valid queue unreadable.
+ const refused=await page.evaluate(async()=>{
+  const original=(await window.list()).find(r=>r.effect.idempotency_key==='fits');
+  try{await window.database.update(window.scope,original,{state:'pending',reason:'\u0000'.repeat(1024),receipt:null});return 'accepted'}
+  catch(e){return e.message}
+ });
+ assert.match(refused,/lacks room for confirmation metadata/);
+ assert.deepEqual(await page.evaluate(()=>window.capacityEvidence()),queued);
+ await page.evaluate(async()=>{window.mode='queued';await window.flush()});
+ const retry=await page.evaluate(()=>window.capacityEvidence());assert.equal(retry.count,queued.count);assert.ok(retry.reserved<=queued.reserved);
+ await page.evaluate(async()=>{window.mode='ok';await window.flush()});
+ const confirmed=await page.evaluate(async()=>{const rows=await window.list();return {last:rows.at(-1),originalRejected:rows.slice(0,-1).every(r=>r.state==='sent'&&r.receipt.status==='rejected'),evidence:await window.capacityEvidence()}});
+ assert.equal(confirmed.last.state,'sent');assert.equal(confirmed.last.receipt.status,'pending');assert.ok(confirmed.originalRejected);
+ assert.equal(confirmed.evidence.count,queued.count);assert.ok(confirmed.evidence.bytes<=8*1024*1024);
+}));

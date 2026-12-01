@@ -14,6 +14,24 @@ export function canonical(value:unknown,depth=0):string{
 }
 const identity=(owner:string,app:string,key:string)=>JSON.stringify([owner,app,key])
 const hubStatuses=['pending','delivered','rejected','skipped']
+const unconfirmedReason='Send is unconfirmed. Reconnect or sign in to the original account before retrying.'
+const contractReason=(code:string)=>'Hub contract requires review ('+code+').'
+const capacityHold='Saved hub queue lacks room for confirmation metadata. Existing requests remain saved and readable; review capacity before sending.'
+const statusBytes=(r:Pick<OutboxRow,'state'|'reason'|'receipt'>)=>bytes(canonical({state:r.state,reason:r.reason,receipt:r.receipt}))
+// Reserve the largest status written by flush, not a second copy of the
+// original effect. Every other field and key stays identical across updates.
+// EFFECT_MISMATCH is the longest permanent code accepted below.
+const maxPendingStatus=Math.max(
+ statusBytes({state:'pending',reason:unconfirmedReason,receipt:null}),
+ statusBytes({state:'blocked',reason:contractReason('EFFECT_MISMATCH'),receipt:null}),
+ ...hubStatuses.map(status=>statusBytes({state:'sent',reason:null,receipt:{seq:Number.MAX_SAFE_INTEGER,status}})),
+)
+// Canonical JSON measures serialized UTF-8, including escaped characters and
+// array separators. The delta is exact because these three keys are retained.
+export function reservedQueueBytes(rows:OutboxRow[]){
+ return bytes(canonical(rows))+rows.reduce((n,row)=>n+(row.state==='pending'?Math.max(0,maxPendingStatus-statusBytes(row)):0),0)
+}
+
 export function validateEffect(effect:Effect,app:string){
  const text=canonical(effect)
  if(!/^[a-z][a-z0-9_-]{0,63}$/.test(app)||!object(effect)||effect.from_app!==app||typeof effect.to_app!=='string'||!/^[a-z][a-z0-9_-]{0,63}$/.test(effect.to_app)||
@@ -64,18 +82,28 @@ export function openHubOutbox(factory:IDBFactory=indexedDB){
     rows.forEach(r=>validateRow(r,scope,app));const old=rows.find(r=>r.identity===id)
     if(old){if(canonical(old.effect)!==canonical(effect))throw Error('This request key already belongs to different saved data. Original work kept.');done(old);return}
     const row:OutboxRow={identity:id,owner:scope.owner,app,effect,state:'pending',reason:null,receipt:null}
-    if(rows.length>=OUTBOX_LIMITS.records||bytes(canonical([...rows,row]))>OUTBOX_LIMITS.bytes)throw Error('Hub queue is full. Existing work was kept; nothing new was sent.')
-    read(s,s.add(row),order=>{const saved={...row,order:Number(order)}
-     if(bytes(canonical([...rows,saved]))>OUTBOX_LIMITS.bytes)throw Error('Hub queue is full. Existing work was kept; nothing new was sent.')
+    // Reserve the largest safe generated order as well as status growth
+    // before writing. Recheck with the actual key in the same transaction.
+    const full=()=>Error('Hub queue is full (including confirmation space). Existing work was kept; nothing new was sent.')
+    if(rows.length>=OUTBOX_LIMITS.records||reservedQueueBytes([...rows,{...row,order:Number.MAX_SAFE_INTEGER}])>OUTBOX_LIMITS.bytes)throw full()
+    read(s,s.add(row),order=>{const saved=validateRow({...row,order:Number(order)},scope,app)
+     if(reservedQueueBytes([...rows,saved])>OUTBOX_LIMITS.bytes)throw full()
      done(saved)
     })
    }))
   },
   update(scope:AccountScope,original:OutboxRow,patch:Pick<OutboxRow,'state'|'reason'|'receipt'>){
-   return transaction<OutboxRow>(scope,'readwrite',(s,done)=>read(s,s.index('identity').get(original.identity),saved=>{
-    validateRow(saved,scope,original.app)
-    if(canonical(saved)!==canonical(original))throw Error('Saved request changed in another tab. Original work kept.')
-    const next=validateRow({...saved,...patch},scope,original.app);read(s,s.put(next),()=>done(next))
+   // Check the whole owner/app projection in the same readwrite transaction
+   // as the exact original-row comparison. Concurrent additions cannot make
+   // a successful status update overflow the read boundary.
+   return transaction<OutboxRow>(scope,'readwrite',(s,done)=>read(s,s.index('account').getAll([scope.owner,original.app]),rows=>{
+    rows.forEach(r=>validateRow(r,scope,original.app))
+    const saved=rows.find(r=>r.identity===original.identity)
+    if(!saved||canonical(saved)!==canonical(original))throw Error('Saved request changed in another tab. Original work kept.')
+    const next=validateRow({...saved,...patch},scope,original.app)
+    const projected=rows.map(r=>r.identity===original.identity?next:r)
+    if(projected.length>OUTBOX_LIMITS.records||reservedQueueBytes(projected)>OUTBOX_LIMITS.bytes)throw Error(capacityHold)
+    read(s,s.put(next),()=>done(next))
    }))
   },close:async()=>{(await ready).close()},
  }
@@ -96,7 +124,12 @@ export function createHubOutbox(scope:AccountScope,app:string,store:OutboxStore,
   if(!locks)throw Error('Hub sending paused: Web Locks support is required.')
   return locks.request('rm-hub-outbox-v1:'+scope.owner+':'+app,{signal:lease.signal},async()=>{
    let count=0
-   for(const row of await list()){
+   const rows=await list()
+   // Older queues were admitted using only current bytes. Hold before even
+   // reconciling a hub row if we cannot durably record the possible outcome.
+   // list() still exposes the original readable queue; no pruning or upgrade.
+   if(rows.find(r=>r.state!=='sent')?.state==='pending'&&reservedQueueBytes(rows)>OUTBOX_LIMITS.bytes)throw Error(capacityHold)
+   for(const row of rows){
     scope.assert();lease.assert();if(!navigator.onLine)break
     if(row.state==='sent')continue
     if(row.state==='blocked')break // preserve ordering; review before later effects
@@ -112,7 +145,7 @@ export function createHubOutbox(scope:AccountScope,app:string,store:OutboxStore,
      await store.update(scope,row,{state:'sent',reason:null,receipt});scope.assert();lease.assert();count++;notify()
     }catch(e){scope.assert();lease.assert();const code=String((e as {code?:unknown})?.code??'')
      const permanent=/^AK1\d\d$/.test(code)||code==='AK201'||code==='EFFECT_MISMATCH'
-     await store.update(scope,row,{state:permanent?'blocked':'pending',reason:permanent?'Hub contract requires review ('+code+').':'Send is unconfirmed. Reconnect or sign in to the original account before retrying.',receipt:null});notify();break
+     await store.update(scope,row,{state:permanent?'blocked':'pending',reason:permanent?contractReason(code):unconfirmedReason,receipt:null});notify();break
     }
    }return count
   })
