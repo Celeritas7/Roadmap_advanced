@@ -14,7 +14,8 @@ async function fixture(work){const path=root+'study-report-test.html';await writ
  const committed=()=>({error:null,data:{kind:'session.completed',from_app:'jlpt',to_app:'rm',receipt_outcome:'reported',seq:20,task_id:id(3),day_key:'2026-11-26',replayed:false,outcome:'reported',session:{id:id(4),task_id:id(3),day_key:'2026-11-26',source:'japanese-study-app-advanced',started_at:'2026-11-26T18:50:00Z',completed_at:'2026-11-26T19:10:00Z',duration_min:20,feedback:{words:4,mode:'goi'},verification:'app',created_at:'2026-11-26T18:50:00Z'}}});
  const rpc=async(name,args)=>{window.calls.push({name,args:structuredClone(args)});
   if(name==='akatsuki_publish'){window.hubRow={...args.p,user_id:id(1),seq:20,status:'pending',reply:null,reply_seq:null};saveHub();return {data:{seq:20,status:'pending'},error:null}}
-  if(name==='ga_roadmap_ack_consumer_event'||name==='ga_roadmap_consumer_status'){
+  if(name==='ga_roadmap_ack_consumer_event'||name==='ga_roadmap_study_status'){
+   if(name==='ga_roadmap_study_status'){const row=window.hubRow;const original=row&&Object.fromEntries(Object.entries(row).filter(([k])=>!['user_id','seq','status','reply','reply_seq'].includes(k)));if(!row||row.seq!==args.p_seq||row.user_id!==id(1)||JSON.stringify(original)!==JSON.stringify(args.p_expected))return {data:null,error:{code:'40001'}};}
    if(name==='ga_roadmap_ack_consumer_event'){if(document.querySelector('output')?.textContent!=='App-reported completion')throw Error('Ack before rendered report');if(window.hubRow){window.hubRow.status='delivered';saveHub()}}
    return window.hubRow?.status==='pending'?{data:{seq:args.p_seq,kind:'session.completed',status:'pending'},error:null}:{error:null,data:{seq:args.p_seq,kind:'session.completed',status:'delivered',outcome:'reported',replayed:false}};
   }

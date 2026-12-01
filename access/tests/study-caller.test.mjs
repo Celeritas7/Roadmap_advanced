@@ -8,7 +8,7 @@ function setup(storage=memory()){
  const request=fn=>({setHeader:(k,v)=>{s.calls.push({header:[k,v]});return fn()}});
  const client={auth:{getSession:async()=>({data:{session:{user:{id:s.owner},access_token:'synthetic-'+s.owner}},error:null})},
   from:()=>{let key;const q={select:()=>q,eq:(k,v)=>{if(k==='idempotency_key')key=v;return q},maybeSingle:()=>request(async()=>({data:s.rows.get(key)??null,error:null}))};return q},
-  rpc:(name,args)=>request(async()=>{s.calls.push({name,args:structuredClone(args)});if(name==='ga_roadmap_consumer_status'){if(s.mode==='hold-status')await new Promise(resolve=>s.finishStatus=resolve);if(s.statusError)return {error:{code:'40001'}};if(s.statusWrong)return consumerAck(args.p_seq+1,'session.completed','reported');if('statusOverride'in s)return {error:null,data:structuredClone(s.statusOverride)};const r=[...s.rows.values()].find(r=>r.seq===args.p_seq);return r.status==='delivered'?consumerAck(r.seq,'session.completed','reported'):{data:{seq:r.seq,kind:'session.completed',status:'pending'}}}if(s.mode==='contract')return {error:{code:'AK103'}};
+  rpc:(name,args)=>request(async()=>{s.calls.push({name,args:structuredClone(args)});if(name==='ga_roadmap_study_status'){if(s.mode==='hold-status')await new Promise(resolve=>s.finishStatus=resolve);if(s.statusError)return {error:{code:'40001'}};const stored=[...s.rows.values()].find(r=>r.seq===args.p_seq);const effect=stored&&Object.fromEntries(Object.entries(stored).filter(([k])=>!['user_id','seq','status','reply','reply_seq'].includes(k)));try{assert.equal(stored?.user_id,s.owner);assert.deepEqual(args.p_expected,effect)}catch{return {error:{code:'40001'}}};if(s.statusWrong)return consumerAck(args.p_seq+1,'session.completed','reported');if('statusOverride'in s)return {error:null,data:structuredClone(s.statusOverride)};const r=[...s.rows.values()].find(r=>r.seq===args.p_seq);return r.status==='delivered'?consumerAck(r.seq,'session.completed','reported'):{data:{seq:r.seq,kind:'session.completed',status:'pending'}}}if(s.mode==='contract')return {error:{code:'AK103'}};
    s.rows.set(args.p.idempotency_key,{...args.p,user_id:s.owner,seq:20,status:'pending',reply:null,reply_seq:null});if(s.mode==='hold')return new Promise(resolve=>s.finish=()=>resolve({data:{seq:20,status:'pending'}}));return s.mode==='lost'?{error:{code:'504'}}:{data:{seq:20,status:s.mode==='queued'?'queued':'pending'}}})};
  s.caller=createStudyCaller({client,storage,clock:()=>s.time,notify:m=>s.message=m});s.caller.bind({owner:id(1),ownUser:id(2)});return s;
 }
@@ -88,7 +88,7 @@ test('C4-R-B original event requires explicit null reply fields and unchanged ow
   const s=setup();s.caller.init(url());await s.caller.complete({feedback:{mode:'goi'}});const p=s.caller.list()[0],row=s.rows.get(p.effect.idempotency_key);
   row.status='delivered';change(row);const before=s.storage.getItem(s.storage.key(0));
   await assert.rejects(()=>s.caller.retry(p),/differs/);assert.deepEqual(s.caller.list(),[p]);
-  assert.equal(s.storage.getItem(s.storage.key(0)),before);assert.equal(s.calls.filter(c=>c.name==='ga_roadmap_consumer_status').length,0);
+  assert.equal(s.storage.getItem(s.storage.key(0)),before);assert.equal(s.calls.filter(c=>c.name==='ga_roadmap_study_status').length,0);
  }
 });
 
@@ -113,4 +113,16 @@ test('C4-R-B pending status cannot bless an unchecked delivered row and failed c
  await assert.rejects(()=>s.caller.retry(p),/needs review/);assert.deepEqual(s.caller.list(),[p]);
  delete s.statusOverride;const before=s.storage.getItem(s.storage.key(0));s.storage.setItem=()=>{throw Error('Quota')};
  await assert.rejects(()=>s.caller.retry(p),/Quota/);assert.equal(s.storage.getItem(s.storage.key(0)),before);assert.deepEqual(s.caller.list(),[p]);
+});
+
+test('Review 3 status binds original saved bytes across a public-read/private-status race',async()=>{
+ const s=setup();s.caller.init(url());await s.caller.complete({feedback:{mode:'goi',words:4}});const p=s.caller.list()[0],k=s.storage.key(0),before=s.storage.getItem(k);
+ s.mode='hold-status';const flight=s.caller.retry(p);while(!s.finishStatus)await new Promise(r=>setTimeout(r,0));
+ const r=s.rows.get(p.effect.idempotency_key);r.payload={...r.payload,duration:r.payload.duration+1};r.status='delivered';
+ s.finishStatus();await assert.rejects(()=>flight,/not confirmed/);
+ assert.equal(s.storage.getItem(k),before);assert.deepEqual(s.caller.list(),[p]);
+ assert.deepEqual(s.calls.filter(c=>c.name==='ga_roadmap_study_status').at(-1).args,{p_seq:20,p_expected:p.effect});
+ assert.equal(s.calls.filter(c=>c.name==='ga_roadmap_consumer_status').length,0);
+ assert.equal(s.calls.filter(c=>c.name==='akatsuki_publish').length,1);
+ s.mode='ok';r.payload=structuredClone(p.effect.payload);assert.equal(await s.caller.retry(p),true);
 });
