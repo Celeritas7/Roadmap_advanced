@@ -17,7 +17,7 @@ with input(canonical_id,candidate_id,address) as (
  where c.id<>d.id and c.user_id is not null and c.kind='task' and d.kind='task'
  and jsonb_typeof(i.address)='object'
  and i.address ?& array['board_id','item_key','sub_id']
- and not exists(select from jsonb_each(i.address) e where e.key in ('board_id','item_key','sub_id')
+ and not exists(select from jsonb_each(case when jsonb_typeof(i.address)='object' then i.address else '{}'::jsonb end) e where e.key in ('board_id','item_key','sub_id')
     and (jsonb_typeof(e.value)<>'string' or e.value#>>'{}'!~'[^[:space:]]'))
  and (select count(*) from public.akatsuki_links l where l.user_id=c.user_id and l.a_app='wf' and l.b_app='rm'
    and l.b_addr->>'id'=c.id::text)=1
@@ -48,7 +48,7 @@ with input(canonical_id,candidate_id,address) as (
   (select count(*) from public.roadmap_comparison_items x join public.roadmap_comparisons c on c.id=x.comparison_id
    where c.task_id=z.id) as comparison_items,
   (select count(*) from public.roadmap_suggestions x where x.rm_task_id=z.id) as suggestions,
-  (select count(*) from public.roadmap_suggestion_answers x join public.roadmap_suggestions s on s.id=x.suggestion_id
+  (select count(*) from public.roadmap_suggestion_answers x join public.roadmap_suggestions s on s.id=x.suggestion_id and x.user_id=s.user_id
    where s.rm_task_id=z.id) as suggestion_answers,
   (select count(*) from public.akatsuki_tasks x where x.user_id=z.owner and x.source_app='rm'
    and x.source_task_id='task:'||z.id::text) as native_reminder_identities,
