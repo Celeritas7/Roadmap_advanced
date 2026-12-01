@@ -8,8 +8,8 @@ function setup(storage=memory()){
  const request=fn=>({setHeader:(k,v)=>{s.calls.push({header:[k,v]});return fn()}});
  const client={auth:{getSession:async()=>({data:{session:{user:{id:s.owner},access_token:'synthetic-'+s.owner}},error:null})},
   from:()=>{let key;const q={select:()=>q,eq:(k,v)=>{if(k==='idempotency_key')key=v;return q},maybeSingle:()=>request(async()=>({data:s.rows.get(key)??null,error:null}))};return q},
-  rpc:(name,args)=>request(async()=>{s.calls.push({name,args:structuredClone(args)});if(name==='ga_roadmap_consumer_status'){if(s.statusError)return {error:{code:'40001'}};if(s.statusWrong)return consumerAck(args.p_seq+1,'session.completed','reported');const r=[...s.rows.values()].find(r=>r.seq===args.p_seq);return r.status==='delivered'?consumerAck(r.seq,'session.completed','reported'):{data:{seq:r.seq,kind:'session.completed',status:'pending'}}}if(s.mode==='contract')return {error:{code:'AK103'}};
-   s.rows.set(args.p.idempotency_key,{...args.p,user_id:s.owner,seq:20,status:'pending'});if(s.mode==='hold')return new Promise(resolve=>s.finish=()=>resolve({data:{seq:20,status:'pending'}}));return s.mode==='lost'?{error:{code:'504'}}:{data:{seq:20,status:s.mode==='queued'?'queued':'pending'}}})};
+  rpc:(name,args)=>request(async()=>{s.calls.push({name,args:structuredClone(args)});if(name==='ga_roadmap_consumer_status'){if(s.mode==='hold-status')await new Promise(resolve=>s.finishStatus=resolve);if(s.statusError)return {error:{code:'40001'}};if(s.statusWrong)return consumerAck(args.p_seq+1,'session.completed','reported');if('statusOverride'in s)return {error:null,data:structuredClone(s.statusOverride)};const r=[...s.rows.values()].find(r=>r.seq===args.p_seq);return r.status==='delivered'?consumerAck(r.seq,'session.completed','reported'):{data:{seq:r.seq,kind:'session.completed',status:'pending'}}}if(s.mode==='contract')return {error:{code:'AK103'}};
+   s.rows.set(args.p.idempotency_key,{...args.p,user_id:s.owner,seq:20,status:'pending',reply:null,reply_seq:null});if(s.mode==='hold')return new Promise(resolve=>s.finish=()=>resolve({data:{seq:20,status:'pending'}}));return s.mode==='lost'?{error:{code:'504'}}:{data:{seq:20,status:s.mode==='queued'?'queued':'pending'}}})};
  s.caller=createStudyCaller({client,storage,clock:()=>s.time,notify:m=>s.message=m});s.caller.bind({owner:id(1),ownUser:id(2)});return s;
 }
 test('only exact study/return routes get identifiers and the original day and start survive repeated reads',async()=>{
@@ -47,4 +47,70 @@ test('a public delivered flag and foreign private acknowledgement cannot confirm
  s.rows.get(p.effect.idempotency_key).status='delivered';s.statusError=true;await assert.rejects(()=>s.caller.retry(p),/not confirmed/);assert.equal(s.caller.list().length,1);
  s.statusError=false;s.statusWrong=true;await assert.rejects(()=>s.caller.retry(p),/not confirmed/);assert.equal(s.caller.list().length,1);
  s.statusWrong=false;assert.equal(await s.caller.retry(p),true);assert.equal(s.caller.list().length,0);assert.equal(s.calls.filter(c=>c.name==='akatsuki_publish').length,1);
+});
+
+test('C4-R-B sender accepts only the three immutable study outcomes with exact no-reply status',async()=>{
+ for(const outcome of ['reported','preserved','superseded'])for(const replayed of [false,true]){
+  const s=setup();s.caller.init(url());await s.caller.complete({feedback:{mode:'goi'}});const p=s.caller.list()[0];
+  s.statusOverride={seq:20,kind:'session.completed',status:'delivered',outcome,replayed};
+  // The original read may precede the acknowledgement in another session.
+  assert.equal(s.rows.get(p.effect.idempotency_key).status,'pending');
+  assert.equal(await s.caller.retry(p),true);assert.equal(s.caller.list().length,0);
+  assert.equal(s.calls.filter(c=>c.name==='akatsuki_publish').length,1);
+ }
+});
+
+test('C4-R-B sender holds legacy, unchecked, extra-field and malformed private statuses without changing saved bytes',async()=>{
+ const good={seq:20,kind:'session.completed',status:'delivered',outcome:'reported',replayed:true};
+ const malformed=[
+  {seq:20,kind:'session.completed',status:'delivered',replayed:true,reply_seq:900,reply:{protocol:'roadmap.consumer.v1',request_seq:20,kind:'session.completed',status:'reported'}},
+  {seq:20,kind:'session.completed',status:'delivered'},
+  {...good,reply:null},{...good,reply_seq:null},{...good,unexpected:true},{...good,receipt_outcome:'reported'},
+  {...good,outcome:'removed'},{...good,outcome:'applied'},{...good,replayed:undefined},{...good,replayed:1},
+  {...good,seq:21},{...good,seq:'20'},{...good,kind:'suggestion.answered'},
+  {seq:20,kind:'session.completed',status:'pending',outcome:'reported'},null,[],
+ ];
+ for(const status of malformed){
+  const s=setup();s.caller.init(url());await s.caller.complete({feedback:{mode:'goi'}});const p=s.caller.list()[0];
+  s.rows.get(p.effect.idempotency_key).status='delivered';s.statusOverride=status;
+  const before=s.storage.getItem(s.storage.key(0));await assert.rejects(()=>s.caller.retry(p),/not confirmed/);
+  assert.equal(s.storage.getItem(s.storage.key(0)),before);assert.deepEqual(s.caller.list(),[p]);
+  assert.equal(s.calls.filter(c=>c.name==='akatsuki_publish').length,1);
+ }
+});
+
+test('C4-R-B original event requires explicit null reply fields and unchanged owner, payload and source clock',async()=>{
+ for(const change of [
+  r=>{r.reply={status:'reported'}},r=>{r.reply_seq=900},r=>{delete r.reply},r=>{delete r.reply_seq},
+  r=>{r.src_clock='changed'},r=>{r.user_id=id(7)},r=>{r.payload={...r.payload,duration:100}},
+  r=>{r.status='rejected'},
+ ]){
+  const s=setup();s.caller.init(url());await s.caller.complete({feedback:{mode:'goi'}});const p=s.caller.list()[0],row=s.rows.get(p.effect.idempotency_key);
+  row.status='delivered';change(row);const before=s.storage.getItem(s.storage.key(0));
+  await assert.rejects(()=>s.caller.retry(p),/differs/);assert.deepEqual(s.caller.list(),[p]);
+  assert.equal(s.storage.getItem(s.storage.key(0)),before);assert.equal(s.calls.filter(c=>c.name==='ga_roadmap_consumer_status').length,0);
+ }
+});
+
+test('C4-R-B a late private status across A-B-A or a newer saved draft never confirms the original journal',async()=>{
+ for(const change of ['account','journal']){
+  const s=setup();s.caller.init(url());await s.caller.complete({feedback:{mode:'goi'}});const p=s.caller.list()[0],k=s.storage.key(0);
+  s.rows.get(p.effect.idempotency_key).status='delivered';s.mode='hold-status';const flight=s.caller.retry(p);
+  while(!s.finishStatus)await new Promise(r=>setTimeout(r,0));
+  if(change==='account'){
+   s.caller.bind({owner:id(7),ownUser:id(8)});assert.equal(s.caller.list().length,0);
+   s.caller.bind({owner:id(1),ownUser:id(2)});
+  }else s.storage.setItem(k,JSON.stringify({...p,blocked:'Keep newer review'}));
+  const before=s.storage.getItem(k);s.finishStatus();await assert.rejects(()=>flight,change==='account'?/Account changed/:/Newer study report/);
+  assert.equal(s.storage.getItem(k),before);assert.equal(s.caller.list().length,1);
+  assert.ok(s.calls.filter(c=>c.header).every(c=>c.header[1]==='Bearer synthetic-'+id(1)));
+ }
+});
+
+test('C4-R-B pending status cannot bless an unchecked delivered row and failed confirmation save keeps recovery',async()=>{
+ const s=setup();s.caller.init(url());await s.caller.complete({feedback:{mode:'goi'}});const p=s.caller.list()[0];
+ s.rows.get(p.effect.idempotency_key).status='delivered';s.statusOverride={seq:20,kind:'session.completed',status:'pending'};
+ await assert.rejects(()=>s.caller.retry(p),/needs review/);assert.deepEqual(s.caller.list(),[p]);
+ delete s.statusOverride;const before=s.storage.getItem(s.storage.key(0));s.storage.setItem=()=>{throw Error('Quota')};
+ await assert.rejects(()=>s.caller.retry(p),/Quota/);assert.equal(s.storage.getItem(s.storage.key(0)),before);assert.deepEqual(s.caller.list(),[p]);
 });
