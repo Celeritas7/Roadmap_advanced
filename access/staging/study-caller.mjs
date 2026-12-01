@@ -42,7 +42,8 @@ export function createStudyCaller({client,storage,clock=()=>Date.now(),notify=()
   const reply=await client.from('akatsuki_requests').select('seq,user_id,from_app,to_app,kind,src_addr,src_clock,payload,idempotency_key,status,reply,reply_seq').eq('user_id',a.owner).eq('idempotency_key',p.effect.idempotency_key).maybeSingle().setHeader('Authorization','Bearer '+token);check();
   if(reply.error)throw Error('Report status unavailable. Original retry remains saved.');
   if(reply.data){const r=reply.data;if(r.user_id!==a.owner||!Number.isSafeInteger(r.seq)||r.seq<1||!['pending','delivered'].includes(r.status)||r.reply!==null||r.reply_seq!==null||!exact(p.effect,Object.fromEntries(Object.entries(r).filter(([k])=>!['user_id','seq','status','reply','reply_seq'].includes(k)))))throw Error('Stored hub report differs. Review required.');
-   const checked=await client.rpc('ga_roadmap_consumer_status',{p_seq:r.seq}).setHeader('Authorization','Bearer '+token);check();const status=checked.data;
+   // Bind the original saved effect under the server's event lock; the earlier public read is only a precheck.
+   const checked=await client.rpc('ga_roadmap_study_status',{p_seq:r.seq,p_expected:p.effect}).setHeader('Authorization','Bearer '+token);check();const status=checked.data;
    const pending=fields(status,['seq','kind','status'])&&status.status==='pending';
    const delivered=fields(status,['seq','kind','status','outcome','replayed'])&&status.status==='delivered'&&
     ['reported','preserved','superseded'].includes(status.outcome)&&typeof status.replayed==='boolean';
