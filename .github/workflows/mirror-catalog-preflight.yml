@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'access/acceptance/rm-a3-catalog-preflight.sql'
+      - 'access/acceptance/rm-a3c-21b-preflight.sql'
+      - 'access/acceptance/fixtures/rm-a3c-r019.sql'
       - '.github/workflows/mirror-catalog-preflight.yml'
 permissions:
   contents: read
@@ -86,5 +88,49 @@ jobs:
           assert seq["usage"] and not seq["update"]
           assert "PRIVATE_FIXTURE_ROW_DO_NOT_PRINT" not in json.dumps(present)
           print("RM-A3 catalog-only fixture: missing objects, RLS/ACL, overloads, column grants and no row content PASS")
+          PY
+          test "$(sql -c 'select count(*) from public.roadmap_tasks')" = 1
+
+      - name: Qualify exact 21B R019 binding and reject catalog drift
+        env:
+          PG_FIXTURE: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_FIXTURE"
+          sql() { docker exec -i "$PG_FIXTURE" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d roadmap_fixture "$@"; }
+          report() { sql < access/acceptance/rm-a3c-21b-preflight.sql > "$RUNNER_TEMP/$1.json"; }
+          report absent
+          sql -c 'alter table public.akatsuki_requests add column kind text'
+          sql < access/acceptance/fixtures/rm-a3c-r019.sql
+          report exact
+          sql -c 'alter table public.akatsuki_requests disable trigger akatsuki_audio_enqueue'
+          report disabled
+          sql -c 'alter table public.akatsuki_requests enable trigger akatsuki_audio_enqueue'
+          sql -c "alter function public.akatsuki_audio_enqueue() set search_path to pg_catalog"
+          report changed_settings
+          sql -c 'alter function public.akatsuki_audio_enqueue() set search_path to public, pg_temp'
+          sql -c 'create trigger extra_audio after insert on public.akatsuki_requests for each row execute function public.akatsuki_audio_enqueue()'
+          report extra
+          sql -c 'drop trigger extra_audio on public.akatsuki_requests'
+          sql -c 'create or replace function public.akatsuki_audio_enqueue() returns trigger language plpgsql security definer set search_path=public,pg_temp as $$begin return new; end$$'
+          report changed_body
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          for name in ("absent","exact","disabled","changed_settings","extra","changed_body"):
+              r=json.loads((root/(name+".json")).read_text())
+              assert r["report"]=="RM-A3C-21B-catalog-v1"
+              assert r["transaction_read_only"]=="on"
+              assert r["ready_to_install"] is False
+              assert r["audio"]["matches_21b_audio_guard"] == (name=="exact"), (name,r["audio"])
+              assert r["audio"]["exact_binding_and_body"] == (name in ("exact","extra")), (name,r["audio"])
+              assert r["audio"]["trigger_count"] == (0 if name=="absent" else 2 if name=="extra" else 1)
+              assert len(r["candidate09_tables"])==11
+              assert not any(t["present"] for t in r["candidate09_tables"])
+              assert not any(t["present"] for t in r["routine_pins"])
+              assert "PRIVATE_FIXTURE_ROW_DO_NOT_PRINT" not in json.dumps(r)
+          print("RM-A3C exact R019 and five drift cases PASS; no installation approval")
           PY
           test "$(sql -c 'select count(*) from public.roadmap_tasks')" = 1
