@@ -876,3 +876,38 @@ Neither generic shared writes nor the old suggestion loop can bypass this.
 No production source, deployment, SQL, hosted gates, activation, enrollment
 or restoration changes. C4 acknowledgement mismatch remains an activation
 blocker, and N5 contracts stay separate.
+
+## Review 3 — outbox confirmation-space integrity (1 December 2026 JST)
+
+After Commonplace #230 (810 native, 346 browser and 203 real disposable groups
+passed), keep the application-first review in this prepared Roadmap copy.
+The original queue admitted only its currently serialized UTF-8 size. A later
+pending-error, blocked-reason or sent-receipt update could enlarge that queue
+past its 8 MiB read limit, leaving an already saved queue unavailable after a
+network operation. This is a source-derived boundary, not evidence that any
+real user's device has already hit the limit.
+
+Keep the existing database, owner/app/key/order identities, record-count cap,
+effect/key bounds and 8 MiB total serialized limit. Reserve the largest generated
+status growth for each pending record, and the maximum safe generated order
+for new admissions. Verify the exact projection again with the actual order
+inside the add transaction. Status updates compare the complete original row
+and enforce the aggregate projection inside the same owner/app readwrite
+transaction. Existing readable queues which lack room for confirmation are
+held before any hub read/publication; their records and Recovery view remain
+readable. Historical queues already over the original raw bound remain held
+as before. There is no pruning, rewrite, adoption, new storage version or
+automatic migration. Review/retention is still required to release a capacity
+hold; no deletion control is introduced.
+
+Native tests cover serialized UTF-8/escape accounting, largest generated
+metadata, retained terminal evidence and the historic near-limit no-send hold.
+Real IndexedDB/browser tests exercise the exact near-limit historic queue,
+visible Recovery hold, refused new admission, transactional oversized status
+refusal, and normal retry/confirmation within the reserved limit. Preserve the
+existing lifecycle, lost-reply, two-tab, count/byte and owner-switch witnesses.
+CI must pass on the final PR head. These are actual prepared modules/DOM with
+synthetic loopback transport, not deployed caller or physical-device adoption.
+No new server contract, hosted SQL, caller cutover, enrollment, activation or
+restoration. Existing Commonplace server/source pins remain untouched. Review 3
+remains open; N10 follows its closure. G0 remains NO-GO.

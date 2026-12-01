@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {accountScope,accountClient,createHubAccounts,ownerStorage,startAccountLeader} from '../staging/hub-account.ts';
-import {createHubOutbox,validateEffect,canonical} from '../staging/hub-outbox.ts';
+import {createHubOutbox,validateEffect,canonical,reservedQueueBytes,OUTBOX_LIMITS} from '../staging/hub-outbox.ts';
 const A='22000000-0000-4000-8000-000000000001',B='22000000-0000-4000-8000-000000000002';
 const input=(key='request-1')=>({to:'wf',kind:'task.done',addr:{nested:{id:'original'}},payload:{at:'2026-11-28T00:00:00Z',notes:'keep 日本語'},key});
 const effect=()=>({from_app:'rm',to_app:'wf',kind:'task.done',src_addr:{nested:{id:'original'}},src_clock:null,payload:{at:'2026-11-28T00:00:00Z',notes:'keep 日本語'},idempotency_key:'request-1'});
@@ -63,4 +63,46 @@ test('explicit keys, UTF-8 byte bounds, plain finite JSON and depth are enforced
 });
 test('unsupported Web Locks pauses background work explicitly without invoking a tick',()=>{
  let ticks=0,message='';const stop=startAccountLeader(accountScope(A),async()=>{ticks++},m=>{message=m});stop();assert.equal(ticks,0);assert.match(message,/paused.*Web Locks/);
+});
+
+test('outbox reservation covers all generated confirmation and error metadata without charging a second effect',async()=>{
+ const f=fixture();await f.queue.publish(input());const original=(await f.queue.list())[0],encode=x=>new TextEncoder().encode(canonical(x)).length;
+ const reserved=reservedQueueBytes([original]);
+ assert.ok(reserved>encode([original]));assert.ok(reserved-encode([original])<1024);
+ for(const patch of [
+  {state:'pending',reason:'Send is unconfirmed. Reconnect or sign in to the original account before retrying.',receipt:null},
+  {state:'blocked',reason:'Hub contract requires review (EFFECT_MISMATCH).',receipt:null},
+  ...['pending','delivered','rejected','skipped'].map(status=>({state:'sent',reason:null,receipt:{seq:Number.MAX_SAFE_INTEGER,status}}))
+ ])assert.ok(encode([{...original,...patch}])<=reserved);
+ const sent={...original,state:'sent',reason:null,receipt:{seq:1,status:'rejected'}};
+ assert.equal(reservedQueueBytes([sent]),encode([sent]));
+ assert.equal(reservedQueueBytes([]),2);
+ // Unicode and escape overhead must be measured as serialized UTF-8.
+ const special={...original,effect:{...original.effect,payload:{notes:'日\n\t"\\'}}};
+ assert.equal(reservedQueueBytes([special])-encode([special]),reserved-encode([original]));
+});
+
+test('historical readable queue without confirmation headroom holds before transport and retains every request',async()=>{
+ const f=fixture();await f.queue.publish(input());
+ const first=(await f.queue.list())[0],rows=[first],size=x=>new TextEncoder().encode(canonical(x)).length;
+ const cap=OUTBOX_LIMITS.bytes-2048;
+ let used=size(rows),i=1;
+ for(;;i++){
+  const key='legacy-capacity-'+i,e={...first.effect,idempotency_key:key,payload:{notes:'x'.repeat(40000)}};
+  const row={...first,identity:JSON.stringify([A,'rm',key]),effect:e};
+  const length=size(row)+1;
+  if(used+length>cap){
+   const last=rows.at(-1),rest=cap-used;
+   last.effect.payload.notes+='x'.repeat(rest);
+   break;
+  }
+  rows.push(row);used+=length;
+ }
+ // The historical store remains readable. Reserving status changes would
+ // exceed the original byte ceiling, without changing the record count.
+ assert.ok(size(rows)<=OUTBOX_LIMITS.bytes);assert.ok(reservedQueueBytes(rows)>OUTBOX_LIMITS.bytes);
+ for(const row of rows)f.store.rows.set(row.identity,structuredClone(row));
+ const before=canonical(await f.queue.list());
+ await assert.rejects(f.queue.flush(),/lacks room for confirmation metadata/);
+ assert.equal(f.calls.length,0);assert.equal(canonical(await f.queue.list()),before);
 });
