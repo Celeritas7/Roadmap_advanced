@@ -267,3 +267,106 @@ test('prepared correction: committed receive with lost reply can be retried in a
   assert.equal(db.rows.size, 1);
   assert.equal(reopened.list().length, 0);
 });
+
+
+// Mixed-generation cutover acceptance: the actual old callback and actual
+// checked controller share one synthetic task/link/request boundary. The
+// fixture deliberately models only the necessary receive/ack checks and
+// proposed fences. It neither installs nor proves a database fence.
+function mixedDatabase({denyInsert = false, denyAck = false} = {}) {
+  const db = legacyDatabase();
+  const first = owned(owner, event());
+  const prepared = preparedDatabase(new Map([[first.seq, first]]));
+  const originalRpc = db.rpc, originalInsert = db.sync.insertTask;
+  const checked = prepared.client(owner), attempts = [];
+  db.rpc = async (name, args) => {
+    attempts.push(name);
+    if (name === 'akatsuki_ack' && denyAck)
+      return {data:null,error:{code:'42501',message:'Synthetic legacy acknowledgment fence'}};
+    if (name === 'akatsuki_defer') return ok(null);
+    return originalRpc(name,args);
+  };
+  db.sync.insertTask = async patch => {
+    if (denyInsert && patch.tags?.includes('wf')) {
+      attempts.push('blocked legacy mirror insert');
+      throw Error('Synthetic legacy mirror insertion fence');
+    }
+    return originalInsert(patch);
+  };
+  const client = {
+    async rpc(name,args) {
+      if (name === 'ga_roadmap_receive_task_event') {
+        const reply = await checked.rpc(name,args);
+        if (reply.data) {
+          for (const current of reply.data.tasks) {
+            if (!db.rows.some(r=>r.id===current.id)) db.rows.push(structuredClone(current));
+          }
+        }
+        return reply;
+      }
+      if (name === 'ga_roadmap_ack_task_event') {
+        const pair = prepared.pairs.get(prepared.key(owner,first.src_addr));
+        if (!pair || (db.link && db.link.rmId !== pair.id) ||
+            (!db.pending && !prepared.acknowledged.has(first.seq)))
+          return {data:null,error:{code:'40001',message:'Existing legacy acknowledgment requires reconciliation'}};
+        const reply = await checked.rpc(name,args);
+        if (reply.data) {
+          db.link = {wf:structuredClone(first.src_addr),rmId:pair.id,orphaned:false};
+          db.pending = null;
+        }
+        return reply;
+      }
+      throw Error('Unexpected mixed fixture RPC '+name);
+    }
+  };
+  const controller = createMirrors({client,storage:storage()});
+  controller.bind(owner);
+  return {db,first,controller,attempts};
+}
+
+test('RM-A3 hold: an already-open legacy consumer can create a second row between checked receive and ack', async () => {
+  const {db,first,controller} = mixedDatabase();
+  const old = await legacyBrowser(db);
+  const checked = await controller.run(controller.prepare(intent(first)));
+  assert.equal(db.rows.filter(t=>t.tags.includes('wf')).length,1);
+  assert.equal(db.pending.seq,first.seq);
+  await old.consume();
+  assertLegacyDuplicate(db);
+  assert.notEqual(db.link.rmId,checked.taskId);
+  await assert.rejects(controller.confirm(checked),/acknowledgement was not confirmed/);
+  assert.equal(controller.list().length,1);
+  // No automatic deletion, adoption or retry with the wrong target.
+  assert.ok(db.rows.some(t=>t.id===checked.taskId));
+  assert.equal(db.rows.filter(t=>t.tags.includes('wf')).length,2);
+});
+
+test('RM-A3 hold: denying only the legacy ack is insufficient after its direct insert has committed', async () => {
+  const {db,first,controller} = mixedDatabase({denyAck:true});
+  const old = await legacyBrowser(db);
+  const checked = await controller.run(controller.prepare(intent(first)));
+  await assert.rejects(old.consume(),/Synthetic legacy acknowledgment fence/);
+  assert.equal(db.pending.seq,first.seq);
+  assert.equal(db.link,null);
+  await controller.confirm(checked);
+  controller.acknowledge(checked);
+  assertLegacyDuplicate(db);
+  assert.equal(db.link.rmId,checked.taskId);
+});
+
+test('RM-A3 proposed-fence acceptance model: deny the stale insert before commit and preserve the checked target', async () => {
+  const {db,first,controller,attempts} = mixedDatabase({denyInsert:true,denyAck:true});
+  const old = await legacyBrowser(db);
+  const checked = await controller.run(controller.prepare(intent(first)));
+  await old.consume();
+  assert.ok(attempts.includes('blocked legacy mirror insert'));
+  assert.ok(attempts.includes('akatsuki_defer'));
+  assert.equal(attempts.includes('akatsuki_ack'),false);
+  assert.equal(db.pending.seq,first.seq);
+  assert.equal(db.rows.filter(t=>t.tags.includes('wf')).length,1);
+  await controller.confirm(checked);
+  controller.acknowledge(checked);
+  assert.equal(db.link.rmId,checked.taskId);
+  assert.equal(db.pending,null);
+  assert.equal(controller.list().length,0);
+  assert.equal(db.rows.filter(t=>t.tags.includes('wf')).length,1);
+});
