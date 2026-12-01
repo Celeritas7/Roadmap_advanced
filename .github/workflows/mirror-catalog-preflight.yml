@@ -4,6 +4,7 @@ on:
     paths:
       - 'access/acceptance/rm-a3-catalog-preflight.sql'
       - 'access/acceptance/rm-a3c-21b-preflight.sql'
+      - 'access/acceptance/rm-a4-reconciliation-inventory.sql'
       - 'access/acceptance/fixtures/rm-a3c-r019.sql'
       - '.github/workflows/mirror-catalog-preflight.yml'
 permissions:
@@ -134,3 +135,93 @@ jobs:
           print("RM-A3C exact R019 and five drift cases PASS; no installation approval")
           PY
           test "$(sql -c 'select count(*) from public.roadmap_tasks')" = 1
+
+      - name: Exercise exact-ID reconciliation inventory without exposing other records
+        env:
+          PG_FIXTURE: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sql() { docker exec -i "$PG_FIXTURE" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d roadmap_fixture "$@"; }
+          sql <<'SQL'
+          drop trigger akatsuki_audio_enqueue on public.akatsuki_requests;
+          alter table public.roadmap_tasks
+            add column parent_id uuid references public.roadmap_tasks(id),
+            add column kind text default 'task', add column done boolean default false,
+            add column streak int default 0, add column streak_day date,
+            add column created_at timestamptz default now(), add column updated_at timestamptz default now();
+          alter table public.akatsuki_requests add column user_id uuid, add column from_app text,
+            add column to_app text, add column src_addr jsonb, add column payload jsonb,
+            add column reply jsonb, add column reply_seq bigint, add column status text;
+          alter table public.akatsuki_links add column user_id uuid, add column a_app text, add column b_app text,
+            add column a_addr jsonb, add column b_addr jsonb, add column kind text, add column seq bigint,
+            add column orphaned_at timestamptz;
+          create schema auth;
+          create table auth.users(id uuid primary key, email_confirmed_at timestamptz, is_anonymous boolean);
+          create table public.roadmap_daily_logs(task_id uuid references public.roadmap_tasks(id));
+          create table public.roadmap_study_sessions(task_id uuid references public.roadmap_tasks(id));
+          create table public.roadmap_task_resources(task_id uuid references public.roadmap_tasks(id));
+          create table public.roadmap_comparisons(id uuid primary key,task_id uuid references public.roadmap_tasks(id));
+          create table public.roadmap_comparison_items(comparison_id uuid references public.roadmap_comparisons(id));
+          create table public.roadmap_suggestions(id text primary key,user_id uuid,rm_task_id uuid references public.roadmap_tasks(id));
+          create table public.roadmap_suggestion_answers(suggestion_id text,user_id uuid);
+          create table public.akatsuki_tasks(user_id uuid,source_app text,source_task_id text);
+          insert into auth.users values ('f8000000-0000-4000-8000-000000000002',now(),false);
+          update public.roadmap_tasks set title='Private fixture mirror',tags=array['wf','dx']
+           where id='f8000000-0000-4000-8000-000000000001';
+          insert into public.roadmap_tasks(id,user_id,title,tags) values
+           ('f8000000-0000-4000-8000-000000000003','f8000000-0000-4000-8000-000000000002','Private fixture mirror',array['wf','dx']),
+           ('f8000000-0000-4000-8000-000000000004','f8000000-0000-4000-8000-000000000005','OTHER_OWNER_PRIVATE',array['wf','dx']);
+          insert into public.akatsuki_requests(seq,kind,user_id,from_app,to_app,src_addr,payload,status) values
+           (11,'task.upsert','f8000000-0000-4000-8000-000000000002','wf','rm','{"board_id":"fixture","item_key":"app:demo","sub_id":"demo"}','{"title":"Private fixture mirror"}','delivered'),
+           (12,'task.upsert','f8000000-0000-4000-8000-000000000002','wf','rm','{"board_id":"fixture","item_key":"app:demo","sub_id":"demo"}','{"title":"Private fixture mirror"}','pending');
+          insert into public.akatsuki_links(id,user_id,a_app,b_app,a_addr,b_addr,kind,seq) values
+           ('f8000000-0000-4000-8000-000000000006','f8000000-0000-4000-8000-000000000002','wf','rm','{"board_id":"fixture","item_key":"app:demo","sub_id":"demo"}','{"id":"f8000000-0000-4000-8000-000000000001"}','task.upsert',11);
+          insert into public.roadmap_task_resources values ('f8000000-0000-4000-8000-000000000003');
+          insert into public.akatsuki_tasks values
+           ('f8000000-0000-4000-8000-000000000002','wf','["fixture","app:demo","demo"]');
+          SQL
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          src=Path("access/acceptance/rm-a4-reconciliation-inventory.sql").read_text()
+          marker="values (null::uuid, null::uuid, null::jsonb) -- APPROVED_INPUTS"
+          assert src.count(marker)==1
+          a="f8000000-0000-4000-8000-000000000001"
+          b="f8000000-0000-4000-8000-000000000003"
+          other="f8000000-0000-4000-8000-000000000004"
+          address='{"board_id":"fixture","item_key":"app:demo","sub_id":"demo"}'
+          for label,target,addr in (("valid",b,address),("wrong_source",b,address.replace("demo","wrong")),("foreign",other,address),("same_id",a,address),("scalar",b,'"invalid"')):
+              query=src.replace(marker,f"values ('{a}'::uuid, '{target}'::uuid, '{addr}'::jsonb) -- APPROVED_INPUTS")
+              (root/(label+".sql")).write_text(query)
+          PY
+          sql < access/acceptance/rm-a4-reconciliation-inventory.sql > "$RUNNER_TEMP/null_inputs.json"
+          for mode in valid wrong_source foreign same_id scalar; do
+            sql < "$RUNNER_TEMP/$mode.sql" > "$RUNNER_TEMP/$mode.json"
+          done
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import json,sys
+          root=Path(sys.argv[1])
+          for mode in ("null_inputs","valid","wrong_source","foreign","same_id","scalar"):
+              raw=(root/(mode+".json")).read_text()
+              r=json.loads(raw)
+              assert r["read_only"]=="on" and not r["recovery_authorized"]
+              assert r["scope_verified"]==(mode=="valid"),(mode,r)
+              assert "OTHER_OWNER_PRIVATE" not in raw and "Private fixture mirror" not in raw
+              if mode!="valid":
+                  assert r["owner_inventory"] is None and r["two_records"]==[]
+                  continue
+              o=r["owner_inventory"]
+              assert o["owned_tasks"]==2 and o["tagged_mirrors"]==2 and o["tagged_without_wf_link"]==1
+              assert o["wf_links"]==1 and o["pending_mirror_deliveries"]==1
+              assert o["links_without_matching_delivered_event"]==0 and o["verified_nonanonymous_owner"]
+              assert o["original_wf_reminder_identities"]==1 and r["same_title"]
+              rows={x["label"]:x for x in r["two_records"]}
+              assert rows["linked"]["resources"]==0 and rows["unlinked"]["resources"]==1
+              assert r["canonical_link_event"]["matching_delivered_event"] and r["canonical_link_event"]["seq"]==11
+              assert len(r["task_foreign_key_references"])>=5
+          print("RM-A4 exact identity, unknown ownership holds, dependency counts and read-only scope PASS")
+          PY
+          test "$(sql -c 'select count(*) from public.roadmap_tasks')" = 3
