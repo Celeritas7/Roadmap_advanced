@@ -911,3 +911,14 @@ synthetic loopback transport, not deployed caller or physical-device adoption.
 No new server contract, hosted SQL, caller cutover, enrollment, activation or
 restoration. Existing Commonplace server/source pins remain untouched. Review 3
 remains open; N10 follows its closure. G0 remains NO-GO.
+
+### Browser fixture syntax correction
+
+The initial exact-head CI at `2cbcb4263034b42276a9dd7c7324d18aefd60716` passed all 187 native tests,
+including both outbox-capacity regressions, and reached the browser suite.
+The new second capacity test had an unmatched closing parenthesis at the
+outer test registration; Node rejected the entire hub lifecycle browser
+module before executing it. The other browser modules recorded 57 passes.
+Correct only the missing delimiter; retain all existing and new browser
+assertions and the application implementation unchanged. Final exact-head
+CI must pass before manual merge. This is not a browser acceptance pass yet.

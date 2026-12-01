@@ -171,4 +171,4 @@ test('real IndexedDB reserves confirmation space, refuses a growing status atomi
  const confirmed=await page.evaluate(async()=>{const rows=await window.list();return {last:rows.at(-1),originalRejected:rows.slice(0,-1).every(r=>r.state==='sent'&&r.receipt.status==='rejected'),evidence:await window.capacityEvidence()}});
  assert.equal(confirmed.last.state,'sent');assert.equal(confirmed.last.receipt.status,'pending');assert.ok(confirmed.originalRejected);
  assert.equal(confirmed.evidence.count,queued.count);assert.ok(confirmed.evidence.bytes<=8*1024*1024);
-});
+}));
