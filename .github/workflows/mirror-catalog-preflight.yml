@@ -1,0 +1,90 @@
+name: Roadmap mirror catalog preflight fixture
+on:
+  pull_request:
+    paths:
+      - 'access/acceptance/rm-a3-catalog-preflight.sql'
+      - '.github/workflows/mirror-catalog-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  catalog-only-fixture:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: roadmap_fixture
+          POSTGRES_PASSWORD: synthetic-fixture-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d roadmap_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prove read-only catalog query on missing and present synthetic objects
+        env:
+          PG_FIXTURE: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_FIXTURE"
+          sql() { docker exec -i "$PG_FIXTURE" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d roadmap_fixture "$@"; }
+          sql <<'SQL'
+          create role anon;
+          create role authenticated;
+          create role service_role;
+          SQL
+          sql < access/acceptance/rm-a3-catalog-preflight.sql > "$RUNNER_TEMP/missing.json"
+          sql <<'SQL'
+          create table public.roadmap_tasks(id uuid primary key,user_id uuid not null,title text,tags text[] not null default '{}');
+          alter table public.roadmap_tasks enable row level security;
+          create policy fixture_owner on public.roadmap_tasks for all to authenticated using(true) with check(true);
+          grant select,insert on public.roadmap_tasks to authenticated;
+          grant update(title) on public.roadmap_tasks to authenticated;
+          create function public.fixture_touch() returns trigger language plpgsql as $$begin return new; end$$;
+          create trigger fixture_touch before update on public.roadmap_tasks for each row execute function public.fixture_touch();
+          insert into public.roadmap_tasks values ('f8000000-0000-4000-8000-000000000001','f8000000-0000-4000-8000-000000000002','PRIVATE_FIXTURE_ROW_DO_NOT_PRINT','{wf}');
+          create table public.akatsuki_requests(seq bigint primary key);
+          create table public.akatsuki_links(id uuid primary key);
+          create table public.akatsuki_cursors(app text primary key);
+          create sequence public.akatsuki_seq;
+          grant usage on sequence public.akatsuki_seq to authenticated;
+          create schema ga_private;
+          revoke all on schema ga_private from public;
+          create table ga_private.roadmap_mirror_pairs(task_id uuid);
+          alter table ga_private.roadmap_mirror_pairs enable row level security;
+          create function public.akatsuki_ack(p_app text,p_seq bigint,p_b_addr jsonb,p_reply jsonb,p_status text) returns void language plpgsql as $$begin return; end$$;
+          create function public.akatsuki_ack(p_seq bigint) returns void language plpgsql security definer as $$begin return; end$$;
+          revoke all on function public.akatsuki_ack(bigint),public.akatsuki_ack(text,bigint,jsonb,jsonb,text) from public;
+          grant execute on function public.akatsuki_ack(text,bigint,jsonb,jsonb,text) to authenticated;
+          SQL
+          sql < access/acceptance/rm-a3-catalog-preflight.sql > "$RUNNER_TEMP/present.json"
+          python3 - "$RUNNER_TEMP/missing.json" "$RUNNER_TEMP/present.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          missing,present=[json.loads(Path(p).read_text()) for p in sys.argv[1:]]
+          for report in (missing,present):
+              assert report["report"]=="RM-A3-catalog-v1"
+              assert report["transaction_read_only"]=="on"
+              assert report["database"]=="roadmap_fixture"
+              assert set(report["browser_roles"])=={"anon","authenticated","service_role"}
+          assert not missing["relations"]["public.roadmap_tasks"]["present"]
+          assert not missing["sequence"]["present"]
+          assert not any(r["detail"]["present"] for r in missing["routines"] if r["name"]=="akatsuki_ack")
+          task=present["relations"]["public.roadmap_tasks"]
+          assert task["present"] and task["rls"] and len(task["columns_md5"])==32 and len(task["constraints_md5"])==32
+          assert task["policies"][0]["name"]=="fixture_owner"
+          assert task["triggers"][0]["name"]=="fixture_touch"
+          grants=next(g for g in task["effective_privileges"] if g["role"]=="authenticated")
+          assert grants["select"] and grants["insert"] and not grants["update"] and grants["column_update"]
+          assert present["relations"]["ga_private.roadmap_mirror_pairs"]["rls"]
+          assert not present["relations"]["ga_private.roadmap_hub_access"]["present"]
+          ack=[r["detail"] for r in present["routines"] if r["name"]=="akatsuki_ack"]
+          assert len(ack)==2 and all(r["present"] and len(r["body_md5"])==32 for r in ack)
+          assert {r["security_definer"] for r in ack}=={True,False}
+          assert sum(g["execute"] for r in ack for g in r["effective_execute"] if g["role"]=="authenticated")==1
+          seq=next(g for g in present["sequence"]["privileges"] if g["role"]=="authenticated")
+          assert seq["usage"] and not seq["update"]
+          assert "PRIVATE_FIXTURE_ROW_DO_NOT_PRINT" not in json.dumps(present)
+          print("RM-A3 catalog-only fixture: missing objects, RLS/ACL, overloads, column grants and no row content PASS")
+          PY
+          test "$(sql -c 'select count(*) from public.roadmap_tasks')" = 1
