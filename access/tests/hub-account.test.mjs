@@ -92,15 +92,18 @@ test('historical readable queue without confirmation headroom holds before trans
   const row={...first,identity:JSON.stringify([A,'rm',key]),effect:e};
   const length=size(row)+1;
   if(used+length>cap){
-   const last=rows.at(-1),rest=cap-used;
-   last.effect.payload.notes+='x'.repeat(rest);
+   const tail={...row,effect:{...e,payload:{notes:''}}};
+   const remaining=cap-used-size(tail)-1;
+   if(remaining>=0){tail.effect.payload.notes='x'.repeat(remaining);rows.push(tail)}
+   else rows.at(-1).effect.payload.notes+='x'.repeat(cap-used);
    break;
   }
   rows.push(row);used+=length;
  }
  // The historical store remains readable. Reserving status changes would
  // exceed the original byte ceiling, without changing the record count.
- assert.ok(size(rows)<=OUTBOX_LIMITS.bytes);assert.ok(reservedQueueBytes(rows)>OUTBOX_LIMITS.bytes);
+ for(const row of rows)validateEffect(row.effect,'rm');
+ assert.equal(size(rows),cap);assert.ok(reservedQueueBytes(rows)>OUTBOX_LIMITS.bytes);
  for(const row of rows)f.store.rows.set(row.identity,structuredClone(row));
  const before=canonical(await f.queue.list());
  await assert.rejects(f.queue.flush(),/lacks room for confirmation metadata/);
