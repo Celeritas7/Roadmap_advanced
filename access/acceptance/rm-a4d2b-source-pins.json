@@ -1,0 +1,40 @@
+{
+  "roadmap": {
+    "src/lib/rmHub.ts": "e36a8fe253aa14c62741949ae171a780c1e520b5",
+    "src/lib/suggester.ts": "9469f389589769f01cbd1d9d9df024011459f6d9",
+    "src/store/sync.ts": "4a7a9347cd9fb67ac7e2cfb906514bb75d92b497",
+    "src/store/useStore.ts": "1c9655efd1b2f64952f205137575cfb123d5f2c7",
+    "src/store/resourceSync.ts": "10e034c3429789635cd49c4c155611b11ceb0dfa",
+    "src/store/studySessions.ts": "29aa8cdb2f9bdf7ff39a9437f0b48b4ce7854c2b",
+    "src/store/compareSync.ts": "b85ac217fe2690e0b5402eb31475063bc65d8195",
+    "src/lib/taskReminders.ts": "0cda2e315760d7dae0b6cab532baf13ee6268ce3",
+    "src/lib/dailyReset.ts": "9ec1c6727c367cb62c3d28ff400df60b62fc2c37",
+    "src/lib/stale.ts": "a2aab5e7644d9ffa45fc1800403c0f5576c2a16d",
+    "access/staging/prepare-mirrors.mjs": "20ad3a79cf1624287a4f98d87687e7827a7538e0",
+    "access/staging/prepare-publication.mjs": "0cd2f709227dbef84bebf33687fc9cf4309ee839",
+    "access/acceptance/rm-a4d1-correlation.sql": "74954bd7e783c98189d44b46f3e3e19585180b6f"
+  },
+  "commonplaceCommit": "c0860c4fe075e37c9645ebde84d9efdfb338ed16",
+  "commonplace": {
+    "08_roadmap_daily_actions.sql": "4372a14e9614a604c1bb96191bba89416bcb16e5",
+    "10_roadmap_comparison_edits.sql": "2c44c7fe26b4ceb9e81368eed1217fe7859cb532",
+    "11_roadmap_comparison_imports.sql": "09dc2311a3f00e087fa43b922f9303493543a821",
+    "12_roadmap_daily_reset.sql": "648eb5a5cefc0ec2b8a3ca1cb5c36d48e8ae3faa",
+    "13_roadmap_task_edits.sql": "5e82fe9ca8b5c194c1ffadd7f498e6ac907bf6d9",
+    "14_roadmap_log_entries.sql": "5691d1a365cfdfef798d4bb3991dac654357d5df",
+    "15_roadmap_task_creation.sql": "0410dae39d445b983bb13440570047fc54a4cd46",
+    "16_roadmap_structure.sql": "e86aec021c78deb89b2169ac91a6ed4f710605a1",
+    "17_roadmap_suggestion_delivery.sql": "9a6362112b9d000fe7b7aa940d6372a5c3999042",
+    "18_roadmap_mirror_delivery.sql": "ec834d1ced81136630c3f268ccde63b9c870ce3b",
+    "19_roadmap_completion_replies.sql": "aa67457e2234a95e636bca466d5ac7eba9ade116",
+    "20_roadmap_study_reports.sql": "10aecbca5944d5049ed82dd6fa9295194698f969",
+    "21b_roadmap_mirror_audio_compatibility.sql": "7db520fbf97629ae2981243d2924e752517d8ab2",
+    "22_roadmap_consumer_acknowledgements.sql": "6078d5916603f34d5ca6c0903a339982e17447d9",
+    "23_roadmap_shared_writers.sql": "54a5f7f71dca6f3537f04c09cbbd00401f11619e",
+    "26_roadmap_suggestion_publication.sql": "d1e0a9bcb2529ae4b713a512e4da412239205473",
+    "36_legacy_writer_closure.sql": "7e6aa6397664e53cf4afb54cdb67b05e5d8bcd54",
+    "37_roadmap_exact_no_reply.sql": "50dff0aa13d92296cdde9be5ed528ec9286bdd6a",
+    "38_roadmap_study_status.sql": "b83c282f1b6e6c7cd29fc4cc9b0ec9e5e184468f",
+    "41_hub_stream_privileges.sql": "723a361ca410315f748e92a6a0e82c30ecdd58b4"
+  }
+}
