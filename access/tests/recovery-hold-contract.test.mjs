@@ -7,7 +7,7 @@ const hash=x=>createHash('sha256').update(x).digest('hex');
 const addr=n=>({board_id:'fixture',item_key:'app:synthetic',sub_id:String(n),opaque:{version:1}});
 const task=(id,tags=[],parentId=null,kind='task',owner='fixture-owner')=>({id,owner,kind,parentId,tags,rowDigest:hash(id)});
 const link=n=>({id:'link-'+n,owner:'fixture-owner',taskId:'linked-'+n,address:addr(n),seq:n,orphaned:false,eventVerified:true});
-const pair=n=>({owner:'fixture-owner',taskId:'linked-'+n',linkId:'link-'+n,address:addr(n),seq:n,evidenceVerified:true});
+const pair=n=>({owner:'fixture-owner',taskId:'linked-'+n,linkId:'link-'+n,address:addr(n),seq:n,evidenceVerified:true});
 function fixture(){
  const tasks=[task('dx',['dx'],null,'group'),task('dx-retained',[],null,'group'),task('lang',['lang'],null,'group'),task('lang-retained',[],null,'group')];
  for(let n=1;n<=241;n++)tasks.push(task('linked-'+n,['wf',n<=229?'dx':'lang'],n<=229?'dx':'lang'));
