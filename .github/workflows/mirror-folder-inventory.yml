@@ -1,0 +1,104 @@
+name: Roadmap folder reconciliation fixture
+on:
+  pull_request:
+    paths:
+      - 'access/acceptance/rm-a4c-folder-inventory.sql'
+      - 'access/acceptance/fixtures/rm-a4c-folders.sql'
+      - 'access/acceptance/RM-A4C-FOLDER-RECONCILIATION.md'
+      - '.github/workflows/mirror-folder-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  folder-inventory-fixture:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: roadmap_fixture
+          POSTGRES_PASSWORD: synthetic-fixture-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d roadmap_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify receiver predicates, identity gates, descendants and no writes
+        env:
+          PG_FIXTURE: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_FIXTURE"
+          sql() { docker exec -i "$PG_FIXTURE" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d roadmap_fixture "$@"; }
+          sql < access/acceptance/fixtures/rm-a4c-folders.sql
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          src=Path("access/acceptance/rm-a4c-folder-inventory.sql").read_text()
+          marker="values (null::uuid, null::uuid, null::uuid, null::bigint, null::jsonb) -- APPROVED_INPUTS"
+          assert src.count(marker)==1
+          def uid(s): return f"a4000000-0000-4000-8000-000000000{s:03d}"
+          addr='{"board_id":"fixture","item_key":"app:fixture","sub_id":"fixture"}'
+          for name,owner,anchor,link,seq,address in [
+              ("valid",1,30,50,11,addr),("wrong_owner",2,30,50,11,addr),
+              ("wrong_anchor",1,32,50,11,addr),("wrong_link",1,30,51,11,addr),
+              ("wrong_seq",1,30,50,12,addr),("wrong_address",1,30,50,11,addr.replace("app:fixture","app:wrong")),
+              ("scalar",1,30,50,11,'"invalid"'),("blank",1,30,50,11,addr.replace('"sub_id":"fixture"','"sub_id":" "'))
+          ]:
+              value=f"values ('{uid(owner)}'::uuid, '{uid(anchor)}'::uuid, '{uid(link)}'::uuid, {seq}::bigint, '{address}'::jsonb) -- APPROVED_INPUTS"
+              (root/(name+".sql")).write_text(src.replace(marker,value))
+          PY
+          snapshot() { sql -c "select md5(string_agg(to_jsonb(t)::text,',' order by t.id)) from public.roadmap_tasks t; select md5(string_agg(to_jsonb(l)::text,',' order by l.id)) from public.akatsuki_links l; select md5(string_agg(to_jsonb(q)::text,',' order by q.seq)) from public.akatsuki_requests q;"; }
+          before="$(snapshot)"
+          sql < access/acceptance/rm-a4c-folder-inventory.sql > "$RUNNER_TEMP/null_inputs.json"
+          for mode in valid wrong_owner wrong_anchor wrong_link wrong_seq wrong_address scalar blank; do
+            sql < "$RUNNER_TEMP/$mode.sql" > "$RUNNER_TEMP/$mode.json"
+          done
+          test "$before" = "$(snapshot)"
+          # Synthetic drift only: category overlap, disappearance, and link ambiguity.
+          sql -c "update public.roadmap_tasks set tags='{dx,lang}' where id='a4000000-0000-4000-8000-000000000010'"
+          sql < "$RUNNER_TEMP/valid.sql" > "$RUNNER_TEMP/overlap.json"
+          sql -c "update public.roadmap_tasks set tags='{dx}' where id='a4000000-0000-4000-8000-000000000010'; update public.roadmap_tasks set title='Personal fixture' where id='a4000000-0000-4000-8000-000000000011'"
+          sql < "$RUNNER_TEMP/valid.sql" > "$RUNNER_TEMP/drift.json"
+          sql -c "update public.roadmap_tasks set title='DX Engineer personal fixture' where id='a4000000-0000-4000-8000-000000000011'; insert into public.akatsuki_links select 'a4000000-0000-4000-8000-000000000052',user_id,a_app,b_app,kind,a_addr,b_addr,seq,orphaned_at from public.akatsuki_links where id='a4000000-0000-4000-8000-000000000050'"
+          sql < "$RUNNER_TEMP/valid.sql" > "$RUNNER_TEMP/ambiguous_link.json"
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import json,sys
+          root=Path(sys.argv[1])
+          def uid(s): return f"a4000000-0000-4000-8000-000000000{s:03d}"
+          for mode in ("null_inputs","valid","wrong_owner","wrong_anchor","wrong_link","wrong_seq","wrong_address","scalar","blank","overlap","drift","ambiguous_link"):
+              raw=(root/(mode+".json")).read_text()
+              r=json.loads(raw)
+              assert r["report"]=="RM-A4C-folder-inventory-v1" and r["read_only"]=="on"
+              assert r["canonical_selection_authorized"] is False and r["recovery_authorized"] is False
+              assert r["scope_verified"]==(mode in ("valid","overlap","drift")), (mode,r)
+              assert r["expected_shape_verified"]==(mode=="valid"), (mode,r)
+              for secret in ("PRIVATE_","OTHER_OWNER_",uid(2),uid(40),uid(41),uid(51),"app:fixture"):
+                  assert secret not in raw, (mode,secret)
+              if mode!="valid":
+                  assert r["folders"]==[] and r["task_foreign_key_references"]==[]
+                  if mode=="overlap": assert r["candidate_shape"]["overlap"]==1
+                  elif mode=="drift": assert r["candidate_shape"]["dx_candidates"]==1
+                  else: assert r["candidate_shape"] is None
+                  continue
+              assert r["candidate_shape"]==dict(dx_candidates=2,lang_candidates=2,distinct_candidates=4,overlap=0,owned_records=8)
+              fs={x["id"]:x for x in r["folders"]}
+              assert set(fs)=={uid(10),uid(11),uid(20),uid(21)}
+              assert fs[uid(10)]["dx_eligible_if_unique"] and not fs[uid(11)]["dx_eligible_if_unique"]
+              assert fs[uid(20)]["lang_eligible_if_unique"] and not fs[uid(21)]["lang_eligible_if_unique"]
+              assert fs[uid(10)]["linked_tasks"]==1 and fs[uid(20)]["unlinked_tagged_tasks"]==1
+              assert fs[uid(11)]["descendants"]==2 and fs[uid(11)]["untagged_unlinked_tasks"]==1
+              assert fs[uid(11)]["foreign_children"]==1
+              records={x["id"]:x for f in fs.values() for x in f["records"]}
+              assert len(records)==8 and records[uid(32)]["depth"]==2 and records[uid(32)]["parent_id"]==uid(31)
+              assert records[uid(32)]["done"] and records[uid(32)]["streak"]==3
+              for key in ("daily_logs","study_sessions","resources","comparisons","comparison_items","suggestions","suggestion_answers","native_reminder_identities","all_inbound_hub_links","foreign_hub_links"):
+                  assert records[uid(32)][key]==1,key
+              assert records[uid(32)]["wf_links"]==0
+              link=records[uid(30)]["wf_link_evidence"][0]
+              assert link==dict(link_id=uid(50),seq=11,orphaned=False,expected_project="dx",source_shape_valid=True,matching_delivered_event=True)
+              assert len(r["task_foreign_key_references"])>=6
+          print("RM-A4C PostgreSQL 17 synthetic folder inventory: exact scope, drift holds, descendants, dependencies and read-only behavior PASS")
+          PY
