@@ -1,0 +1,37 @@
+name: Roadmap reversible recovery rehearsal
+on:
+  pull_request:
+    paths:
+      - 'access/acceptance/RM-A4D2-RECOVERY-REHEARSAL.md'
+      - 'access/acceptance/fixtures/rm-a4d2-*.sql'
+      - '.github/workflows/mirror-recovery-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  reversible-recovery-fixture:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: roadmap_recovery_fixture
+          POSTGRES_PASSWORD: synthetic-fixture-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d roadmap_recovery_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse preservation and rollback only in disposable PostgreSQL
+        env:
+          PG_FIXTURE: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_FIXTURE"
+          sql() { docker exec -i "$PG_FIXTURE" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d roadmap_recovery_fixture "$@"; }
+          sql < access/acceptance/fixtures/rm-a4d2-recovery-data.sql
+          sql < access/acceptance/fixtures/rm-a4d2-recovery-hold.sql
+          sql < access/acceptance/fixtures/rm-a4d2-recovery-tests.sql
+          test "$(sql -c 'select count(*) from rm_recovery_fixture.holds')" = 0
+          test "$(sql -c 'select count(*) from public.roadmap_tasks')" = 613
+          test "$(sql -c 'select count(*) from public.akatsuki_links')" = 241
