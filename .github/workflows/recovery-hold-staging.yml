@@ -1,0 +1,46 @@
+name: Roadmap recovery hold integrated staging
+on:
+  pull_request:
+    paths: ['access/**', '.github/workflows/recovery-hold-staging.yml']
+  push:
+    branches: [main, rm-a4d2d-staging-recovery-holds]
+    paths: ['access/**', '.github/workflows/recovery-hold-staging.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrated-postgresql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: roadmap
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: f6b13af844d612cd69bed29e5bdf420b0dba270b
+          path: commonplace
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: commonplace/platform/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: commonplace/platform
+      - name: Full C3C SQL qualification and actual Roadmap client continuation
+        run: node --experimental-strip-types --test access/tests/recovery-hold-server.test.mjs
+        working-directory: roadmap
+        env:
+          RM_A4D2D_COMMONPLACE_ROOT: ${{ github.workspace }}/commonplace
+          RM_A4D2D_SERVER_REQUIRED: '1'
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - name: Full signed C3C qualification and Roadmap continuation on the same fresh stack
+        run: node --experimental-strip-types access/acceptance/rm-a4d2d-server.mjs --signed ../commonplace
+        working-directory: roadmap
+      - name: Original Commonplace sources remain unchanged
+        run: git diff --exit-code f6b13af844d612cd69bed29e5bdf420b0dba270b -- platform Office_work/Excel_study
+        working-directory: commonplace

@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['access/**', '.github/workflows/session-access.yml', '.github/workflows/deploy.yml', 'src/**', 'index.html', 'tests/**', '.github/fixtures/sec1/**']
   push:
-    branches: [main]
+    branches: [main, rm-a4d2d-staging-recovery-holds]
     paths: ['access/**', '.github/workflows/session-access.yml', '.github/workflows/deploy.yml']
 permissions:
   contents: read
@@ -26,6 +26,9 @@ jobs:
       - run: node access/prepare-staging.mjs --fixture
       - run: npx tsc --noEmit --project .staging/session-fixture/tsconfig.json
       - run: npx vite build .staging/session-fixture --config .staging/session-fixture/vite.config.ts
+      - run: node access/prepare-recovery-holds.mjs --fixture
+      - run: npx tsc --noEmit --project .staging/recovery-hold-fixture/tsconfig.json
+      - run: npx vite build .staging/recovery-hold-fixture --config .staging/recovery-hold-fixture/vite.config.ts
       - run: npx playwright install --with-deps chromium
       - run: node --experimental-strip-types --test access/tests/*.browser.mjs
       - name: Install isolated reminder DOM test dependency
