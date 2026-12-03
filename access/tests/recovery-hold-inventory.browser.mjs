@@ -156,7 +156,7 @@ async function fixture(work,{app=false}={}){
     store:window.store?{loading:window.store.getState().loading,error:window.store.getState().error,tree:window.store.getState().tree.length}:null}));
    throw Error(error.message+'; fixture state '+JSON.stringify({state,requests:backend.requests,blocked:backend.blocked,errors}),{cause:error});
   });
-  await work(page,backend,context);
+  await work(page,backend,context).catch(error=>{if(errors.length)throw Error(error.message+'; page errors: '+errors.join(' | '),{cause:error});throw error});
   if(!app){assert.equal(await page.evaluate(()=>window.storageProof()),await page.evaluate(()=>window.storageBefore),'Recovery UI changed queues, offline packs or notes');
    assert.ok((await page.evaluate(()=>window.calls)).every(call=>call.name==='ga_roadmap_recovery_hold_projection'&&Object.keys(call.args).length===0));
    await page.evaluate(()=>window.closeDatabase());}
@@ -316,10 +316,23 @@ test('actual staged App mounts the inventory, guards Store mutations before queu
  assert.deepEqual(await page.evaluate(()=>window.store.getState().tree.filter(row=>row.kind==='group')),before.tree.filter(row=>row.kind==='group'));
  assert.equal(await page.evaluate(()=>localStorage.getItem('rm-task-edit-v1:'+window.fixtures.A)),null);
  assert.ok(backend.requests.filter(request=>request.name==='ga_roadmap_recovery_hold_projection').every(request=>request.authorization==='Bearer synthetic:'+A));
+ backend.projection={...projection(A,'b'),records:[...projection(A,'b').records,{task_id:id(104),state:'held',row_digest:'5'.repeat(64)}]};
  await inventory.getByRole('button',{name:'Refresh recovery status'}).click();await isReady(page);
- await context.setOffline(true);await isUnavailable(page);
  await page.evaluate(()=>window.store.getState().setView('home'));
  await page.getByLabel('Ordinary actionable open count',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Ordinary actionable open count',{exact:true}).innerText(),'0');
+ assert.equal(await page.locator('.rv-empty').innerText(),'No checked ordinary next steps.');
+ assert.equal(await inventory.locator('[data-task-id]').count(),5,'The newly protected ordinary row was lost instead of retained');
+ assert.equal(await page.evaluate(()=>window.store.getState().tree.length),9);
+ assert.equal(await page.getByText(/All clear/).count(),0,'Zero ordinary actions was presented as completed work');
+ await context.setOffline(true);await isUnavailable(page);
+ await page.evaluate(()=>window.store.getState().setView('home'));
+ await page.getByLabel('Ordinary actionable open count',{exact:true}).waitFor({timeout:5000}).catch(async error=>{
+  throw Error(error.message+'; offline App state '+JSON.stringify(await page.evaluate(()=>({
+   store:{view:window.store.getState().view,loading:window.store.getState().loading,error:window.store.getState().error,tree:window.store.getState().tree.length},
+   snapshot:window.runtime.recoveryHolds.snapshot(),body:document.body.innerText
+  }))),{cause:error});
+ });
  assert.equal(await page.getByLabel('Ordinary actionable open count',{exact:true}).innerText(),'—');
  assert.equal(await page.locator('.rv-empty').innerText(),'Refresh recovery status before acting.');
  assert.equal(await page.getByText(/All clear/).count(),0,'Unavailable evidence was presented as completed work');

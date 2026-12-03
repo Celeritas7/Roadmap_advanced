@@ -19,6 +19,10 @@ export async function prepareRecoveryHoldPresentation(stage){
     s=replace(s,'<span className="hn-num">{open.length}</span>',
       '<span className="hn-num" aria-label="Ordinary actionable open count">{recoveryInventoryCurrent()?open.length:\'—\'}</span>')
     s=replace(s,'<span className="hn-num">{done}</span>', '<span className="hn-num">{recoveryInventoryCurrent()?done:\'—\'}</span>')
+    // The original road geometry assumes at least one stop. A protected-only
+    // or unavailable action pool is a valid empty view, not a render failure.
+    s=replace(s,'const geo = roadGeometry(stops.length, clearedOnRoad + workCap(hour))',
+      "const geo = stops.length ? roadGeometry(stops.length, clearedOnRoad + workCap(hour)) : {dOpen:'',dClosed:'',H:0,xs:[],cap:0,boundaryY:0}")
     s=replace(s,'✓ All clear on this road{roadView !== \'all\' ? \' — pick another chip to keep going\' : \'\'}.',
       "{recoveryEmptyMessage()??<>✓ All clear on this road{roadView !== 'all' ? ' — pick another chip to keep going' : ''}.</>}")
     return s
