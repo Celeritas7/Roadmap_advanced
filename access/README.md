@@ -922,3 +922,32 @@ module before executing it. The other browser modules recorded 57 passes.
 Correct only the missing delimiter; retain all existing and new browser
 assertions and the application implementation unchanged. Final exact-head
 CI must pass before manual merge. This is not a browser acceptance pass yet.
+
+## RM-A4D2D — Recovery protection in a separate staging copy
+
+`node access/prepare-recovery-holds.mjs --fixture` prepares the actual reviewed
+client in `.staging/recovery-hold-fixture`, leaving the default session preview
+and production source unchanged. It adds owner-bound, expiring recovery evidence,
+distinct preserved/unresolved/conflict/legacy-link states, read-only controls and
+guarded native checked actions. Protected rows and saved evidence remain visible;
+offline or stale state removes actionable counts. Mixed selections, indirect
+task references and protected descendants cannot silently fall through to legacy
+writes. Confirmed ordinary deletion can finish its exact receipt, while the C2
+missing-target completion case remains visibly blocked with its original request.
+
+Mirror admission, generic source writes, direct legacy writes, reminders and
+cleanup of saved/rejected work stay closed in this copy. This is a preservation
+review, with no hosted inspection, candidate installation, hold/release, folder
+move, deduplication or activation. The real 241 legacy links, 69 unlinked
+candidates and four original roots remain untouched; old links are not checked
+pairs. Roadmap PR #32 and unrelated Excel/G0 work remain outside scope.
+
+The dedicated CI runs the complete pinned Commonplace C3C qualification, including
+#257, then ten D2D groups on the same disposable database. SQL-only results do not
+claim signed acceptance. Both SQL and signed results keep production/projection
+qualification false. The normal workflow also checks both staging builds and all
+client/browser regressions. Manual merge follows final-head CI; RM-A4D2E is the
+next separately scoped phase. Production activation remains **NO-GO**.
+
+See [RM-A4D2D staging integration](acceptance/RM-A4D2D-STAGING-INTEGRATION.md) for
+the exact projection contract, action boundaries, preservation rules and commands.
