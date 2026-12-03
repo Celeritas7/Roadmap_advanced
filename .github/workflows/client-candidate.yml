@@ -1,0 +1,46 @@
+name: Roadmap client candidate
+on:
+  pull_request:
+    paths: ['access/**', '.github/workflows/client-candidate.yml']
+  push:
+    branches: [main, rm-a5a-client-preparation]
+    paths: ['access/**', '.github/workflows/client-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  prepared-client:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: 335f347f43e8e9760ef5bd9bd6528b612a9bbb14
+          path: .staging/commonplace-a5a
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-a5a/platform
+      - name: Check candidate preparation and account lifecycle
+        run: node --experimental-strip-types --test access/tests/client-candidate.test.mjs access/tests/client-runtime.test.mjs
+      - name: Qualify the existing native server routes
+        run: node --experimental-strip-types --test access/tests/client-server-contract.test.mjs
+        env:
+          RM_A5A_COMMONPLACE_ROOT: .staging/commonplace-a5a
+          RM_A5A_SERVER_REQUIRED: '1'
+      - name: Prepare the isolated client candidate
+        run: node access/prepare-client-candidate.mjs --fixture
+      - name: Typecheck and build the candidate
+        run: |
+          npx tsc --noEmit --project .staging/client-candidate/tsconfig.json
+          npx vite build .staging/client-candidate --config .staging/client-candidate/vite.config.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise candidate operations and recovery in the browser
+        run: node --experimental-strip-types --test access/tests/client-candidate.browser.mjs
+      - name: Verify source integrity
+        run: |
+          git diff --exit-code -- src public supabase package.json package-lock.json .github/workflows/deploy.yml
+          git -C .staging/commonplace-a5a diff --exit-code
