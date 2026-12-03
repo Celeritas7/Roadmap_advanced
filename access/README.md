@@ -1013,3 +1013,34 @@ See [RM-A4D2E pilot readiness](acceptance/RM-A4D2E-PILOT-READINESS.md) for the
 evidence boundary, validation commands, separate hosted-read/operation gates
 and pending A4D3 through A7 phases. Final-head CI precedes manual merge;
 production activation remains **NO-GO**.
+
+## RM-A4D3 — Authoritative legacy reconciliation preparation
+
+The owner-wide offline checker prepares a review of all 241 authoritative
+legacy links and 69 individual candidate dispositions against the complete
+612-task inventory and four retained roots. It binds full PostgreSQL row text,
+opaque source addresses, exact decimal sequences, original/latest source
+events, available completion history and separate current evidence. Missing
+or changed evidence blocks the planning handoff; missing checked pairs and
+historical receipts remain explicit admission gaps.
+
+The private CLI writes a bounded, non-authorizing review report without SQL,
+network calls or an apply mode. A complete planning handoff cannot create a
+pair, synthesize a receipt, infer creation provenance or enable delivery. In
+particular, reviewed or installed holds do not waive the existing owner-wide
+unpaired-task gate. The production inventory and original A1 preservation
+pilot still require their separately approved current evidence and operations.
+
+The dedicated reconciliation workflow pins Commonplace
+`335f347f43e8e9760ef5bd9bd6528b612a9bbb14`, runs its complete C3C/D2D/D2E chain,
+then the unchanged Roadmap D2D/D2E and a D3 read-only reconciliation rehearsal
+on that same disposable database. It also compares the merged companion D3
+report with the exact captured link/task/sequence identities and row hashes.
+The older phase runners and their source
+labels are retained. Production client, SQL contracts and deployment stay at
+their reviewed baselines.
+
+See [RM-A4D3 reconciliation readiness](acceptance/RM-A4D3-RECONCILIATION-READINESS.md)
+for the exact evidence boundary, private CLI, source/completion ordering,
+admission constraints and remaining D2E/D3/A5–A7 gates. Final-head CI precedes
+manual merge; production activation remains **NO-GO**.

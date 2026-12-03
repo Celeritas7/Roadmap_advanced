@@ -1,0 +1,53 @@
+name: Roadmap reconciliation rehearsal
+on:
+  pull_request:
+    paths: ['access/**', '.github/workflows/recovery-reconciliation.yml']
+  push:
+    branches: [main, rm-a4d3-pair-reconciliation]
+    paths: ['access/**', '.github/workflows/recovery-reconciliation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrated-postgresql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: roadmap
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: 335f347f43e8e9760ef5bd9bd6528b612a9bbb14
+          path: commonplace
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            commonplace/platform/package-lock.json
+            roadmap/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: commonplace/platform
+      - run: npm ci --ignore-scripts
+        working-directory: roadmap
+      - name: Pinned companion reconciliation renderer and checked report
+        run: node --test tests/rm-a4d3-reconciliation.test.mjs
+        working-directory: commonplace/platform
+      - name: Full coordinated qualification and read-only reconciliation SQL gates
+        run: node --experimental-strip-types --test access/tests/recovery-reconciliation-server.test.mjs
+        working-directory: roadmap
+        env:
+          RM_A4D3_COMMONPLACE_ROOT: ${{ github.workspace }}/commonplace
+          RM_A4D3_SERVER_REQUIRED: '1'
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - name: Signed same-stack qualification with admission and pair installation closed
+        run: node --experimental-strip-types access/acceptance/rm-a4d3-server.mjs --signed ../commonplace
+        working-directory: roadmap
+      - name: Original Commonplace sources remain unchanged
+        run: git diff --exit-code 335f347f43e8e9760ef5bd9bd6528b612a9bbb14 -- platform Office_work/Excel_study
+        working-directory: commonplace
