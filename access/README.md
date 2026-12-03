@@ -922,3 +922,20 @@ module before executing it. The other browser modules recorded 57 passes.
 Correct only the missing delimiter; retain all existing and new browser
 assertions and the application implementation unchanged. Final exact-head
 CI must pass before manual merge. This is not a browser acceptance pass yet.
+
+## RM-A4D2D — recovery inventory in the staging UI
+
+The generated loopback App now reads the exact owner-only, unqualified hold
+projection and presents preserved, unresolved, conflicting and paired-review
+records. Current owner/view/refresh checks guard actions below the controls and
+again at transport. Protected descendants and indirect targets stay read-only;
+ordinary positive controls keep their original checked native RPCs. Existing
+queues are retained, and completion after prior deletion displays **Review
+required** without rewriting or republishing its saved request.
+
+See [RM-A4D2D-STAGING-UI.md](acceptance/RM-A4D2D-STAGING-UI.md) for the exact
+contract, supported routes, account/offline behavior, reproduction commands and
+the companion Commonplace signed client/server rehearsal. This phase changes
+the staging generator and acceptance evidence only. Production remains NO-GO,
+the projection remains `qualified=false`, and all production records, links and
+folders remain untouched. Existing draft PR #32 is preserved.

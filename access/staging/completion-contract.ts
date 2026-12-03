@@ -3,6 +3,7 @@ import type {TaskRow} from './task-edit-contract.ts'
 import {mirrorAddressKey} from './mirror-contract.ts'
 export type CompletionIntent={version:1;owner:string;requestId:string;taskId:string;suggestionId:string|null;blocked?:string}
 export type CompletionContext={owner:string|null;epoch:number}
+export type CompletionReviewReason='RM_HOLD_INDIRECT_TARGET_UNAVAILABLE'
 export type CompletionState='unpublished'|'pending'|'applied'|'already'|'unknown'|'stale'|'superseded'|'removed'
 export type CompletionResult={context:CompletionContext;requestId:string;receiptId:string;taskId:string;state:CompletionState;replySeq:number;tasks:TaskRow[];suggestion:{id:string;task_id:string;done_at:string|null}|null}
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)
@@ -18,9 +19,18 @@ function validRow(r:unknown,owner:string):r is TaskRow{return object(r)&&uuid(r.
 export function createCompletions({client,storage,uuid:makeId}:{client:RpcClient;storage:Storage;uuid:()=>string}){
  let owner:string|null=null,epoch=0,running:{key:string;promise:Promise<CompletionResult>}|null=null
  const listeners=new Set<()=>void>(),proofs=new WeakMap<CompletionResult,{raw:string;result:string}>()
+ // A refusal is not a receipt or a persisted AK contract error. Bind this
+ // presentation evidence to this account epoch and the exact saved slot bytes.
+ const reviews=new Map<string,{context:CompletionContext;raw:string;reason:CompletionReviewReason}>()
  const notify=()=>{for(const f of listeners)f()},context=():CompletionContext=>({owner,epoch})
  function assertContext(c:CompletionContext){if(!owner||c.owner!==owner||c.epoch!==epoch)throw Error('Account changed. The original completion stays saved.')}
  const prefix=(o:string)=>'rm-completion-v1:'+o+':',key=(p:CompletionIntent)=>prefix(p.owner)+p.taskId
+ function reviewReason(p:CompletionIntent):CompletionReviewReason|null{
+  const k=key(p),review=reviews.get(k)
+  if(!review)return null
+  if(review.context.owner!==owner||review.context.epoch!==epoch||storage.getItem(k)!==review.raw){reviews.delete(k);return null}
+  return p.owner===owner&&same(parse(review.raw),p)?review.reason:null
+ }
  function parse(raw:string):CompletionIntent{
   if(bytes(raw)>2048)throw Error('Saved completion needs review.')
   const p=JSON.parse(raw)
@@ -72,9 +82,20 @@ export function createCompletions({client,storage,uuid:makeId}:{client:RpcClient
    if(suggestion!==null&&(!object(suggestion)||typeof suggestion.id!=='string'||suggestion.id!==expectedSuggestion||suggestion.task_id!==p.taskId||suggestion.done_at!==null&&!stamp(suggestion.done_at)))throw Error('Completion suggestion was not confirmed.')
     return r
    }
-   const reconcile=async()=>{const r=await client.rpc('ga_roadmap_reconcile_done',{p_request_id:d.request_id});current();if(r.error)throw Error('Completion reply requires review or retry. Original request stays saved.');return validate(r.data)}
+   const reconcile=async()=>{
+    const r=await client.rpc('ga_roadmap_reconcile_done',{p_request_id:d.request_id});current()
+    if(r.error){
+     if(r.error.code==='42501'&&r.error.message==='RM_HOLD_INDIRECT_TARGET_UNAVAILABLE'){
+      reviews.set(key(p),{context:actor,raw,reason:'RM_HOLD_INDIRECT_TARGET_UNAVAILABLE'});notify()
+      throw Error('Completion blocked: review required. The original target is unavailable. The saved request stays unchanged.')
+     }
+     throw Error('Completion reply requires review or retry. Original request stays saved.')
+    }
+    return validate(r.data)
+   }
    let response=await reconcile()
    if(object(response)&&response.state==='unpublished'&&allowPublish){
+    if(reviewReason(p))throw Error('Completion blocked: review required. Check the saved reply without resending.')
     if(p.blocked)throw Error('Hub contract requires review ('+p.blocked+'). Check replies without resending.')
     if(!d.publishable||d.closed)throw Error('Original task is unavailable for publication. Its saved request is retained.')
     const sent=await client.rpc('akatsuki_publish',{p:effect});current()
@@ -93,8 +114,8 @@ export function createCompletions({client,storage,uuid:makeId}:{client:RpcClient
  }
  function acknowledge(result:CompletionResult){assertContext(result.context);const proof=proofs.get(result),k=prefix(owner!)+result.taskId
   if(!completionTerminal(result.state)||!proof||JSON.stringify(result)!==proof.result||storage.getItem(k)!==proof.raw)throw Error('Completion is not confirmed or saved work changed.')
-  storage.removeItem(k);proofs.delete(result);notify()
+  storage.removeItem(k);proofs.delete(result);reviews.delete(k);notify()
  }
- return {prepare,discover,run,acknowledge,list,context,assertContext,notify,busy:()=>!!running,
-  bind(next:string|null){if(next!==owner){owner=next;epoch++;notify()}},subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn)}}}
+ return {prepare,discover,run,acknowledge,list,reviewReason,context,assertContext,notify,busy:()=>!!running,
+  bind(next:string|null){if(next!==owner){owner=next;epoch++;reviews.clear();notify()}},subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn)}}}
 }

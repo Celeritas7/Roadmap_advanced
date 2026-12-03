@@ -51,10 +51,12 @@ export function retryCompletion(p:CompletionIntent,publish=true):Promise<void>{
  applying={...actor,requestId:p.requestId,publish,promise:work};void work.catch(e=>setCompletionMessage(e instanceof Error?e.message:'Original request stays saved.')).finally(()=>{if(applying?.promise===work)applying=null;completions.notify()}).catch(()=>{});return work
 }
 export function requestCompletion(taskId:string,suggestionId:string|null){ready();otherWrites();return retryCompletion(completions.prepare(taskId,suggestionId))}
-let polling:Promise<void>|null=null
-export function pollCompletionReplies():Promise<void>{
- if(polling)return polling
+let polling:{includeReview:boolean;promise:Promise<void>}|null=null
+export function pollCompletionReplies(includeReview=false):Promise<void>{
+ if(polling)return polling.includeReview===includeReview?polling.promise:Promise.reject(Error('Wait for the current completion reply check.'))
  const work=(async()=>{ready();otherWrites();const actor=completions.context(),pending=await completions.discover();ready();completions.assertContext(actor)
-  for(const p of pending){ready();completions.assertContext(actor);await retryCompletion(p,false)}
- })();polling=work;void work.catch(e=>setCompletionMessage(e instanceof Error?e.message:'Completion recovery is unavailable.')).finally(()=>{if(polling===work)polling=null}).catch(()=>{});return work
+  // A known target refusal requires an explicit review action. Background hub
+  // polling may discover that boundary once, but must not repeatedly retry it.
+  for(const p of pending){ready();completions.assertContext(actor);if(!includeReview&&completions.reviewReason(p))continue;await retryCompletion(p,false)}
+ })();polling={includeReview,promise:work};void work.catch(e=>setCompletionMessage(e instanceof Error?e.message:'Completion recovery is unavailable.')).finally(()=>{if(polling?.promise===work)polling=null}).catch(()=>{});return work
 }

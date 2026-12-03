@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['access/**', '.github/workflows/session-access.yml', '.github/workflows/deploy.yml', 'src/**', 'index.html', 'tests/**', '.github/fixtures/sec1/**']
   push:
-    branches: [main]
+    branches: [main, rm-a4d2d-staging-recovery-inventory]
     paths: ['access/**', '.github/workflows/session-access.yml', '.github/workflows/deploy.yml']
 permissions:
   contents: read
