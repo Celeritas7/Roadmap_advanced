@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {createServer} from 'vite';
 import {chromium} from 'playwright';
 
-const root=fileURLToPath(new URL('../../.staging/session-fixture/',import.meta.url));
+const root=fileURLToPath(new URL('../../.staging/recovery-inventory-fixture/',import.meta.url));
 const id=n=>'fa4d2000-0000-4000-8000-'+String(n).padStart(12,'0');
 const A=id(1),B=id(2),stamp='2026-12-03T00:00:00Z';
 const states=['held','unresolved','conflict','paired-review-required'];

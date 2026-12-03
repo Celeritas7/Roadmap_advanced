@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url'
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 
-const root=fileURLToPath(new URL('../../.staging/session-fixture/',import.meta.url))
+const root=fileURLToPath(new URL('../../.staging/recovery-inventory-fixture/',import.meta.url))
 async function fixture(work){
  const path=root+'completion-review-test.html'
  await writeFile(path,`<div id="root"></div><script type="module">

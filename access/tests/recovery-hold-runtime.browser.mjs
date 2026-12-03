@@ -7,7 +7,7 @@ import {join} from 'node:path'
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 
-const root=fileURLToPath(new URL('../../.staging/session-fixture/',import.meta.url))
+const root=fileURLToPath(new URL('../../.staging/recovery-inventory-fixture/',import.meta.url))
 const id=n=>'fd400000-0000-4000-8000-'+String(n).padStart(12,'0')
 const A=id(1),B=id(2),stamp='2026-12-03T00:00:00Z'
 const task=(owner,n)=>({id:id(n),user_id:owner,parent_id:null,title:owner===A?'A current task':'B current task',kind:'task',tags:[],

@@ -923,19 +923,68 @@ Correct only the missing delimiter; retain all existing and new browser
 assertions and the application implementation unchanged. Final exact-head
 CI must pass before manual merge. This is not a browser acceptance pass yet.
 
-## RM-A4D2D — recovery inventory in the staging UI
+## RM-A4D2D — Recovery protection in a separate staging copy
 
-The generated loopback App now reads the exact owner-only, unqualified hold
-projection and presents preserved, unresolved, conflicting and paired-review
-records. Current owner/view/refresh checks guard actions below the controls and
-again at transport. Protected descendants and indirect targets stay read-only;
-ordinary positive controls keep their original checked native RPCs. Existing
-queues are retained, and completion after prior deletion displays **Review
-required** without rewriting or republishing its saved request.
+`node access/prepare-recovery-holds.mjs --fixture` prepares the actual reviewed
+client in `.staging/recovery-hold-fixture`, leaving the default session preview
+and production source unchanged. It adds owner-bound, expiring recovery evidence,
+distinct preserved/unresolved/conflict/legacy-link states, read-only controls and
+guarded native checked actions. Protected rows and saved evidence remain visible;
+offline or stale state removes actionable counts. Mixed selections, indirect
+task references and protected descendants cannot silently fall through to legacy
+writes. Confirmed ordinary deletion can finish its exact receipt, while the C2
+missing-target completion case remains visibly blocked with its original request.
 
-See [RM-A4D2D-STAGING-UI.md](acceptance/RM-A4D2D-STAGING-UI.md) for the exact
-contract, supported routes, account/offline behavior, reproduction commands and
-the companion Commonplace signed client/server rehearsal. This phase changes
-the staging generator and acceptance evidence only. Production remains NO-GO,
-the projection remains `qualified=false`, and all production records, links and
-folders remain untouched. Existing draft PR #32 is preserved.
+Mirror admission, generic source writes, direct legacy writes, reminders and
+cleanup of saved/rejected work stay closed in this copy. This is a preservation
+review, with no hosted inspection, candidate installation, hold/release, folder
+move, deduplication or activation. The real 241 legacy links, 69 unlinked
+candidates and four original roots remain untouched; old links are not checked
+pairs. Roadmap PR #32 and unrelated Excel/G0 work remain outside scope.
+
+The dedicated CI runs the complete pinned Commonplace C3C qualification, including
+#257, then ten D2D groups on the same disposable database. SQL-only results do not
+claim signed acceptance. Both SQL and signed results keep production/projection
+qualification false. The normal workflow also checks both staging builds and all
+client/browser regressions. Manual merge follows final-head CI; RM-A4D2E is the
+next separately scoped phase. Production activation remains **NO-GO**.
+
+See [RM-A4D2D staging integration](acceptance/RM-A4D2D-STAGING-INTEGRATION.md) for
+the exact projection contract, action boundaries, preservation rules and commands.
+
+## RM-A4D2D — separate recovery inventory preview
+
+The recovery inventory work from PR #53 is retained alongside the merged
+PR #54 integration. Each explicit builder has its own output; neither recovery
+builder changes the existing session preview or installs its guards into the
+other recovery application.
+
+| Builder command | Generated output | Reviewed behavior |
+| --- | --- | --- |
+| `node access/prepare-staging.mjs --fixture` | `.staging/session-fixture` | Existing candidate/session preview, unchanged by the inventory integration. |
+| `node access/prepare-recovery-holds.mjs --fixture` | `.staging/recovery-hold-fixture` | Merged PR #54 recovery protection and retained-history integration. |
+| `node access/prepare-recovery-inventory.mjs --fixture` | `.staging/recovery-inventory-fixture` | PR #53 inventory, minimal projection export, complete counted owner view, action/transport guards, and account/read-generation checks. |
+
+The inventory preview keeps all four protected states read-only, retains task
+and folder records, and separates ordinary action counts from preserved history.
+Its own runtime, presentation helpers and completion-review additions live under
+`access/staging/recovery-inventory/`. The default and PR #54 completion contracts
+remain unchanged. Both projection test suites are retained: PR #54 uses
+`recovery-hold-projection.test.mjs`; the inventory controller uses
+`recovery-inventory-projection.test.mjs`.
+
+The session workflow now builds and typechecks all three generated applications
+before running every browser suite. The dedicated recovery-hold workflow keeps
+its complete SQL and signed continuation, its source-integrity check, and the
+exact Commonplace pin `f6b13af844d612cd69bed29e5bdf420b0dba270b`. Its passing
+results apply to the PR #54 integration. The separate companion Commonplace
+inventory acceptance continues to pin the byte-identical pure controller at
+historical Roadmap commit `7d576619d0f8b6d165f986c7922d3888d1a5226d`; moving
+the browser integration does not change that controller or advance its pin.
+Fresh CI on the resolved PR head is still required for the combined tree.
+
+See [RM-A4D2D inventory UI](acceptance/RM-A4D2D-STAGING-UI.md) for the separate
+inventory contract, reproduction commands and evidence boundaries. This merge
+repair advances no phase and grants no recovery authority. Production remains
+**NO-GO**, every projection remains `qualified=false`, and the 241 legacy links,
+69 unresolved records and four production folders remain untouched.

@@ -10,11 +10,10 @@ export function CompletionRecovery(){
  const run=(fn:()=>Promise<void>)=>{setBusy(true);void fn().catch(e=>setCompletionMessage(e instanceof Error?e.message:'Original completion stays saved.')).finally(()=>setBusy(false))}
  return <section aria-label="Completion recovery" role="status" data-revision={revision} style={{padding:12,border:'1px solid currentColor'}}>
   {(message||pending.length>0)&&<p>{message||'A completion is waiting. The original request stays saved.'}</p>}
-  {pending.map(p=>{const review=completions.reviewReason(p),blocked=!!p.blocked||!!review;return <div key={p.taskId}>
-   <p>{review?'Task completion blocked · Review required. The original target is unavailable; the saved request stays unchanged.':
-    'Task completion awaiting confirmation'+(p.blocked?' · Hub contract requires review ('+p.blocked+')':'')}</p>
-   <button disabled={busy||completions.busy()} onClick={()=>run(()=>retryCompletion(p,!blocked))}>{blocked?'Check saved reply':'Retry completion'}</button>
-  </div>})}
-  <button disabled={busy||completions.busy()} onClick={()=>run(()=>pollCompletionReplies(true))}>Check completion replies</button>
+  {pending.map(p=><div key={p.taskId}>
+   <p>Task completion awaiting confirmation{p.blocked?' · Hub contract requires review ('+p.blocked+')':''}</p>
+   <button disabled={busy||completions.busy()} onClick={()=>run(()=>retryCompletion(p,!p.blocked))}>{p.blocked?'Check saved reply':'Retry completion'}</button>
+  </div>)}
+  <button disabled={busy||completions.busy()} onClick={()=>run(pollCompletionReplies)}>Check completion replies</button>
  </section>
 }

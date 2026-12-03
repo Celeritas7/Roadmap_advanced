@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createCompletions} from '../staging/completion-contract.ts'
+import {createCompletions} from '../staging/recovery-inventory/completion-contract.ts'
 
 const id=n=>'fc200000-0000-4000-8000-'+String(n).padStart(12,'0')
 const refusal={code:'42501',message:'RM_HOLD_INDIRECT_TARGET_UNAVAILABLE'}

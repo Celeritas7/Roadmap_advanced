@@ -2,7 +2,9 @@ import {cp,readFile,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 const replace=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Recovery hold source drift: '+a.slice(0,100));return s.replace(a,b)}
 export async function prepareRecoveryHolds(stage){
-  for(const name of ['recovery-hold-contract.mjs','recovery-hold-contract.d.mts','recovery-hold-gateway.ts','recovery-hold-sync.ts','RecoveryHoldInventory.tsx'])
+  for(const name of ['recovery-hold-contract.mjs','recovery-hold-contract.d.mts'])
+    await cp(new URL('../'+name,import.meta.url),join(stage,'src/store',name))
+  for(const name of ['recovery-hold-gateway.ts','recovery-hold-sync.ts','RecoveryHoldInventory.tsx'])
     await cp(new URL('./'+name,import.meta.url),join(stage,'src/store',name))
   const edit=async(path,change)=>{const file=join(stage,'src',path);await writeFile(file,change(await readFile(file,'utf8')))}
   await edit('lib/supabase.ts',s=>{

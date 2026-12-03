@@ -1,25 +1,22 @@
-import {useSyncExternalStore} from 'react'
-import {recoveryHolds} from './recovery-hold-sync.ts'
-import {recoveryHoldsActive} from './recovery-hold-gateway.ts'
+import {useEffect,useState,useSyncExternalStore} from 'react'
+import {useStore} from './useStore.ts'
+import {recoveryHolds,recoveryTaskState,recoveryAccountBlocked} from './recovery-hold-sync.ts'
 
-// Presentation only: no storage, new authority, or request proof is created.
-// The original checked route and the transport guard still validate every action.
-export function useRecoveryHoldView(){
-  return useSyncExternalStore(recoveryHolds.subscribe,recoveryHolds.snapshot,recoveryHolds.snapshot)
-}
-export function recoveryInventoryCurrent(){
-  return !recoveryHoldsActive()||recoveryHolds.snapshot().status==='ready'
-}
-export function recoveryTaskAvailable(taskId:string){
-  if(!recoveryHoldsActive())return true
-  const current=recoveryHolds.snapshot()
-  return current.status==='ready'&&recoveryHolds.label(taskId)!==null&&
-    !current.projection!.records.some(row=>row.task_id===taskId)
-}
-export function recoveryReadOnlyMessage(){
-  return recoveryInventoryCurrent()?'Read-only — recovery review required.':'Read-only — refresh recovery status.'
-}
-export function recoveryEmptyMessage(){
-  if(!recoveryHoldsActive())return null
-  return recoveryInventoryCurrent()?'No checked ordinary next steps.':'Refresh recovery status before acting.'
+export const useRecoveryAccountBlocked=()=>useSyncExternalStore(recoveryHolds.subscribe,recoveryAccountBlocked,()=>true)
+
+export function useRecoveryProtection(taskId:string,descendants=false){
+ const [,render]=useState(0)
+ useStore(s=>s.tree)
+ useEffect(()=>{
+  const off=recoveryHolds.subscribe(()=>render(n=>n+1))
+  const timer=setInterval(()=>render(n=>n+1),1000)
+  return()=>{off();clearInterval(timer)}
+ },[])
+ const state=recoveryTaskState(taskId)
+ if(descendants&&!state.readOnly){
+  // Avoid mutation/message side effects during render; this is presentation.
+  try{recoveryHolds.assertIntent({targetIds:[taskId],includeDescendants:true},useStore.getState().tree)}
+  catch{return {...state,readOnly:true,label:'Contains protected records — read-only'}}
+ }
+ return state
 }
