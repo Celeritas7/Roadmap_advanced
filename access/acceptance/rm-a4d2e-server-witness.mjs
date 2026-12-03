@@ -46,6 +46,20 @@ export const pilotCatalogExpression=`(with
  ))`;
 export const pilotCatalogDigestExpression=hash(pilotCatalogExpression);
 
+export async function readPilotCatalogDigest(sql){
+ const marker='D2E_CATALOG:';
+ const output=await sql("begin;set local timezone='UTC';set local search_path='';select '"+marker+"'||"+pilotCatalogDigestExpression+';rollback;');
+ assert.equal(typeof output,'string','The catalog adapter must return SQL output text');
+ // psql emits transaction/SET command tags; the SQL-only adapter emits only
+ // result rows. Accept exactly one marked digest without normalizing either
+ // adapter's general output or changing the catalog being qualified.
+ const lines=output.split(/\r?\n/).filter(line=>line.startsWith(marker));
+ assert.equal(lines.length,1,'Exactly one D2E catalog digest result is required');
+ const digest=lines[0].slice(marker.length);
+ assert.match(digest,/^[0-9a-f]{64}$/,'Malformed D2E catalog digest result');
+ return digest;
+}
+
 export async function pilotTableInventory(sql){
  const tables=JSON.parse(await sql("select coalesce(jsonb_agg(n.nspname||'.'||c.relname order by n.nspname,c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','ga_private') and c.relkind in ('r','p');"));
  assert.ok(tables.length>50&&tables.length<500,'A complete bounded qualified catalog is required');

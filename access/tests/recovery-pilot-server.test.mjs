@@ -3,9 +3,33 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {adaptPilotSignedRunner,runPilotSqlQualification,verifyPilotServerSources,PILOT_COMMONPLACE_COMMIT} from '../acceptance/rm-a4d2e-server.mjs';
+import {readPilotCatalogDigest,pilotCatalogDigestExpression} from '../acceptance/rm-a4d2e-server-witness.mjs';
 
 const root=process.env.RM_A4D2E_COMMONPLACE_ROOT;
 if(process.env.RM_A4D2E_SERVER_REQUIRED==='1')assert.ok(root,'RM_A4D2E_COMMONPLACE_ROOT is required for the integrated server job');
+
+test('D2E catalog digest adapter accepts one exact result from psql and SQL-only output',async()=>{
+ const digest='a1'.repeat(32),marker='D2E_CATALOG:'+digest;
+ const expectedQuery="begin;set local timezone='UTC';set local search_path='';select 'D2E_CATALOG:'||"+pilotCatalogDigestExpression+';rollback;';
+ for(const output of [marker,'BEGIN\nSET\nSET\n'+marker+'\nROLLBACK\n','BEGIN\r\nSET\r\nSET\r\n'+marker+'\r\nROLLBACK\r\n']){
+  let calls=0;
+  const result=await readPilotCatalogDigest(async query=>{calls++;assert.equal(query,expectedQuery);return output});
+  assert.equal(result,digest);assert.equal(calls,1);
+ }
+});
+
+test('D2E catalog digest adapter rejects missing, duplicate and malformed results',async()=>{
+ const digest='a1'.repeat(32),marker='D2E_CATALOG:'+digest;
+ for(const output of ['', 'BEGIN\nSET\nSET\n'+digest+'\nROLLBACK',marker+'\n'+marker,
+  marker+'\nD2E_CATALOG:'+'b2'.repeat(32),marker+'\nD2E_CATALOG:invalid']){
+  await assert.rejects(()=>readPilotCatalogDigest(async()=>output),/Exactly one D2E catalog digest result is required/);
+ }
+ for(const value of ['',digest.slice(1),digest+'0',digest.toUpperCase(),'g'.repeat(64),digest+' trailing-data']){
+  await assert.rejects(()=>readPilotCatalogDigest(async()=>'BEGIN\nSET\nSET\nD2E_CATALOG:'+value+'\nROLLBACK'),/Malformed D2E catalog digest result/);
+ }
+ const transportError=new Error('Synthetic SQL transport failure');
+ await assert.rejects(()=>readPilotCatalogDigest(async()=>{throw transportError}),error=>error===transportError);
+});
 
 test('D2E signed adaptation retains every original coordinated D2D check and cleanup byte',{skip:!root},async()=>{
  const {platform}=await verifyPilotServerSources(root),original=await readFile(join(platform,'acceptance/full-stack.mjs'),'utf8');

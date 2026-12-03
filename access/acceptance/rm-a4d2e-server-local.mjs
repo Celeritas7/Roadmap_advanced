@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {assessPilotPlan} from './rm-a4d2e-pilot-plan.mjs';
 import {createRecoveryHolds} from '../staging/recovery-hold-contract.ts';
 import {sqlLiteral as lit,pilotTableInventory,pilotRowsExpression,pilotClockExpression,
- pilotCatalogDigestExpression,pilotDependencyDigestExpression,readPilotEvidence,
+ readPilotCatalogDigest,pilotDependencyDigestExpression,readPilotEvidence,
  pilotActionSql,pilotTransactionSql,expectPilotRefusal} from './rm-a4d2e-server-witness.mjs';
 
 const json=value=>lit(JSON.stringify(value))+'::jsonb';
@@ -67,14 +67,14 @@ export async function rmA4d2eServerAcceptance({mode,actors,pilotActor,sql,check,
  assert.ok(pilotActor?.client&&actors.every(a=>a.id!==pilotActor.id));
  assert.equal(await sql("select current_setting('server_version_num')::int/10000;"),'17');
  const tables=await pilotTableInventory(sql);
- const catalogBefore=await sql("set timezone='UTC';set search_path='';select "+pilotCatalogDigestExpression+';');
+ const catalogBefore=await readPilotCatalogDigest(sql);
  const originalRows=JSON.parse(await sql('select '+pilotRowsExpression(tables)+';'));
  const originalFour=await sql("select jsonb_agg(to_jsonb(t) order by id) from public.roadmap_tasks t where kind='group' and parent_id is null and title in ('Languages','DX Engineer');");
  assert.equal(JSON.parse(originalFour).length,4);
  const originalIdentity=await sql('select jsonb_build_object(\'id\',id,\'confirmed\',email_confirmed_at,\'anonymous\',is_anonymous) from auth.users where id='+lit(pilotActor.id)+';');
  let context,reviewed,preservePlan,held,releasePlan,initialRows,initialClock,dependencyBefore,groups=0;
  const group=async(name,fn)=>check('D2E '+name,async()=>{await fn();groups++;});
- const snapshot=async()=>({rows:await sql('select '+pilotRowsExpression(tables)+';'),clock:await sql('select '+pilotClockExpression+';'),catalog:await sql("set search_path='';select "+pilotCatalogDigestExpression+';')});
+ const snapshot=async()=>({rows:await sql('select '+pilotRowsExpression(tables)+';'),clock:await sql('select '+pilotClockExpression+';'),catalog:await readPilotCatalogDigest(sql)});
  const stable=async(before,label)=>assert.deepEqual(await snapshot(),before,label);
  const deny=async(action,options)=>{
   const before=await snapshot();await expectPilotRefusal(sql,context,action,options);await stable(before,options.message+' changed data, clocks or catalog');
@@ -83,7 +83,7 @@ export async function rmA4d2eServerAcceptance({mode,actors,pilotActor,sql,check,
 
  await group('seeds exact 612 tasks, 241 links, 69 unlinked candidates and four roots without altering the qualified catalog',async()=>{
   const scope=await seedPilot(sql,pilotActor);context=freeze({scope,tables,pins,catalogDigest:catalogBefore});
-  assert.equal(await sql("set search_path='';select "+pilotCatalogDigestExpression+';'),catalogBefore);
+  assert.equal(await readPilotCatalogDigest(sql),catalogBefore);
   reviewed=freeze(await readPilotEvidence(sql,context));
   assert.equal(reviewed.pins.catalog_digest,catalogBefore,'The trusted catalog is the qualified predecessor, not an arbitrary fresh capture');
   assert.equal(reviewed.inventory.task_count,612);assert.equal(reviewed.inventory.authoritative_link_count,241);
@@ -266,7 +266,7 @@ export async function rmA4d2eServerAcceptance({mode,actors,pilotActor,sql,check,
  await group('final complete rows, source evidence, 68 untouched candidates, original fixtures and catalog remain exact',async()=>{
   assert.equal(await sql('select '+pilotRowsExpression(tables,{includeLedger:false})+';'),initialRows);
   assert.equal(await sql('select '+pilotClockExpression+';'),initialClock);
-  assert.equal(await sql("set search_path='';select "+pilotCatalogDigestExpression+';'),catalogBefore);
+  assert.equal(await readPilotCatalogDigest(sql),catalogBefore);
   assert.equal(await sql('select '+pilotDependencyDigestExpression(tables)+';'),dependencyBefore);
   const finalRows=JSON.parse(await sql('select '+pilotRowsExpression(tables)+';'));
   for(const [table,original] of Object.entries(originalRows)){
