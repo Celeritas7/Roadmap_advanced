@@ -951,3 +951,40 @@ next separately scoped phase. Production activation remains **NO-GO**.
 
 See [RM-A4D2D staging integration](acceptance/RM-A4D2D-STAGING-INTEGRATION.md) for
 the exact projection contract, action boundaries, preservation rules and commands.
+
+## RM-A4D2D — separate recovery inventory preview
+
+The recovery inventory work from PR #53 is retained alongside the merged
+PR #54 integration. Each explicit builder has its own output; neither recovery
+builder changes the existing session preview or installs its guards into the
+other recovery application.
+
+| Builder command | Generated output | Reviewed behavior |
+| --- | --- | --- |
+| `node access/prepare-staging.mjs --fixture` | `.staging/session-fixture` | Existing candidate/session preview, unchanged by the inventory integration. |
+| `node access/prepare-recovery-holds.mjs --fixture` | `.staging/recovery-hold-fixture` | Merged PR #54 recovery protection and retained-history integration. |
+| `node access/prepare-recovery-inventory.mjs --fixture` | `.staging/recovery-inventory-fixture` | PR #53 inventory, minimal projection export, complete counted owner view, action/transport guards, and account/read-generation checks. |
+
+The inventory preview keeps all four protected states read-only, retains task
+and folder records, and separates ordinary action counts from preserved history.
+Its own runtime, presentation helpers and completion-review additions live under
+`access/staging/recovery-inventory/`. The default and PR #54 completion contracts
+remain unchanged. Both projection test suites are retained: PR #54 uses
+`recovery-hold-projection.test.mjs`; the inventory controller uses
+`recovery-inventory-projection.test.mjs`.
+
+The session workflow now builds and typechecks all three generated applications
+before running every browser suite. The dedicated recovery-hold workflow keeps
+its complete SQL and signed continuation, its source-integrity check, and the
+exact Commonplace pin `f6b13af844d612cd69bed29e5bdf420b0dba270b`. Its passing
+results apply to the PR #54 integration. The separate companion Commonplace
+inventory acceptance continues to pin the byte-identical pure controller at
+historical Roadmap commit `7d576619d0f8b6d165f986c7922d3888d1a5226d`; moving
+the browser integration does not change that controller or advance its pin.
+Fresh CI on the resolved PR head is still required for the combined tree.
+
+See [RM-A4D2D inventory UI](acceptance/RM-A4D2D-STAGING-UI.md) for the separate
+inventory contract, reproduction commands and evidence boundaries. This merge
+repair advances no phase and grants no recovery authority. Production remains
+**NO-GO**, every projection remains `qualified=false`, and the 241 legacy links,
+69 unresolved records and four production folders remain untouched.

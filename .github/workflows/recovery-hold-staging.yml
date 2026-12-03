@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['access/**', '.github/workflows/recovery-hold-staging.yml']
   push:
-    branches: [main, rm-a4d2d-staging-recovery-holds]
+    branches: [main, rm-a4d2d-staging-recovery-holds, rm-a4d2d-staging-recovery-inventory]
     paths: ['access/**', '.github/workflows/recovery-hold-staging.yml']
   workflow_dispatch:
 permissions:
