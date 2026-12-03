@@ -1,0 +1,46 @@
+name: Roadmap exact-ID preservation pilot readiness
+on:
+  pull_request:
+    paths: ['access/**', '.github/workflows/recovery-pilot-readiness.yml']
+  push:
+    branches: [main, rm-a4d2e-preservation-pilot]
+    paths: ['access/**', '.github/workflows/recovery-pilot-readiness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrated-postgresql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: roadmap
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: c7e755a7b76e22ff98422b690afcd591a1b411f7
+          path: commonplace
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: commonplace/platform/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: commonplace/platform
+      - name: Complete coordinated C3C and D2D qualification plus exact-ID pilot SQL gates
+        run: node --experimental-strip-types --test access/tests/recovery-pilot-server.test.mjs
+        working-directory: roadmap
+        env:
+          RM_A4D2E_COMMONPLACE_ROOT: ${{ github.workspace }}/commonplace
+          RM_A4D2E_SERVER_REQUIRED: '1'
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - name: Signed same-stack qualification with actual private preservation and audited release
+        run: node --experimental-strip-types access/acceptance/rm-a4d2e-server.mjs --signed ../commonplace
+        working-directory: roadmap
+      - name: Original Commonplace sources remain unchanged
+        run: git diff --exit-code c7e755a7b76e22ff98422b690afcd591a1b411f7 -- platform Office_work/Excel_study
+        working-directory: commonplace

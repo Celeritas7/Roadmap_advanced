@@ -988,3 +988,28 @@ inventory contract, reproduction commands and evidence boundaries. This merge
 repair advances no phase and grants no recovery authority. Production remains
 **NO-GO**, every projection remains `qualified=false`, and the 241 legacy links,
 69 unresolved records and four production folders remain untouched.
+
+## RM-A4D2E — Private preservation planning and pilot rehearsal
+
+The pure exact-ID planner and local file assessor compare a reviewed private
+manifest with a separate current evidence snapshot. They retain complete
+PostgreSQL before-images, full opaque source addresses, decimal-text sequences,
+ancestor paths and catalog/dependency witnesses. Missing, stale, foreign or
+changed evidence blocks planning. Preservation and release require separate
+decisions; both remain non-authorizing and cannot establish source identity.
+
+The original A1 draft is private and intentionally blocked because the historical
+handoff contains no fresh full recovery snapshot. No private IDs, before-images
+or source addresses belong in this repository. The other 68 candidates, all 241
+legacy links and four original root folders remain untouched.
+
+The D2E server workflow adds an exact-ID transactional rehearsal after the full
+Commonplace #258 C3C/companion-D2D qualification and current Roadmap D2D checks.
+It invokes the unchanged private preservation/release routines on synthetic
+records, verifies rollback and audit retention, and leaves released unpaired
+records unresolved. All production and admission authority stays closed.
+
+See [RM-A4D2E pilot readiness](acceptance/RM-A4D2E-PILOT-READINESS.md) for the
+evidence boundary, validation commands, separate hosted-read/operation gates
+and pending A4D3 through A7 phases. Final-head CI precedes manual merge;
+production activation remains **NO-GO**.
