@@ -52,7 +52,11 @@ test('minimum enabled path: signed independent requests, preservation, retry and
  try{
   docker(['network','create',names]);
   docker(['run','-d','--name',db,'--network',names,'--network-alias','db','-e','POSTGRES_PASSWORD='+password,'-e','POSTGRES_DB=rm_min_fixture','postgres:17.6']);
-  await wait(()=>docker(['exec',db,'pg_isready','-U','postgres','-d','rm_min_fixture']).includes('accepting connections'),'PostgreSQL not ready');
+  // The official image starts a temporary socket-only server while creating POSTGRES_DB.
+  // A socket pg_isready can succeed before the named database exists. Require the
+  // final TCP listener AND a successful query against the exact fixture database.
+  await wait(()=>docker(['exec',db,'pg_isready','-h','127.0.0.1','-U','postgres','-d','rm_min_fixture']).includes('accepting connections')
+   && sql('select current_database();')==='rm_min_fixture','PostgreSQL fixture database not ready');
   sql("create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;create role authenticator login noinherit password "+lit(password)+";grant anon,authenticated to authenticator;"+
    "alter default privileges in schema public grant all on tables to anon,authenticated,service_role;alter default privileges grant execute on functions to anon,authenticated,service_role;"+
    "create schema auth;create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean not null default false);"+
