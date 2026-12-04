@@ -1,0 +1,30 @@
+name: RM-A5C minimum containment comparison
+on:
+  pull_request:
+    paths: ['access/minimum-cutover/**', 'access/acceptance/RM-A5C-MINIMUM-INSTALLATION.md', '.github/workflows/minimum-cutover.yml']
+  push:
+    branches: [main]
+    paths: ['access/minimum-cutover/**', 'access/acceptance/RM-A5C-MINIMUM-INSTALLATION.md', '.github/workflows/minimum-cutover.yml']
+permissions:
+  contents: read
+jobs:
+  minimum-containment:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-minimum-review
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-minimum-review/platform
+      - name: Disposable legacy baseline and stopped-mode compatibility
+        run: node --test access/minimum-cutover/containment.test.mjs
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-minimum-review
+      - name: Verify qualified companion bytes unchanged
+        run: git -C .staging/commonplace-minimum-review diff --exit-code
