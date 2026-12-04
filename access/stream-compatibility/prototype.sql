@@ -196,7 +196,7 @@ begin
   end if;
  end loop;
  if not anchor_found or not last_found or not link_found or not request_found
- or prior_count<>case when v.mode='legacy' then 1 else 0 end
+ or prior_count<>(case when v.mode='legacy' then 1 else 0 end)
  or applied_count<>(select count(*) from ga_private.roadmap_mirror_receipts q where q.auth_user_id=v.owner_id and q.address=p_address)
  or applied_count<>(select count(*) from ga_private.roadmap_hub_received q where q.auth_user_id=v.owner_id and q.evidence->'src_addr'=p_address)
  or ack_count<>(select count(*) from ga_private.roadmap_hub_acknowledged q where q.auth_user_id=v.owner_id and q.result->'address'=p_address)
