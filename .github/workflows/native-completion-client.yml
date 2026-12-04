@@ -1,0 +1,33 @@
+name: RM-A5B native completion client contract
+on:
+  pull_request:
+    paths: ['access/native-completion/**', 'access/tests/native-completion-*.test.mjs', '.github/workflows/native-completion-client.yml']
+  push:
+    branches: [main, rm-a5b-native-completion-client]
+    paths: ['access/native-completion/**', 'access/tests/native-completion-*.test.mjs', '.github/workflows/native-completion-client.yml']
+permissions:
+  contents: read
+jobs:
+  native-completion-client:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-a5b1-client
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-a5b1-client/platform
+      - name: Test client controller and actual pinned disposable server
+        run: node --experimental-strip-types --test access/tests/native-completion-client.test.mjs access/tests/native-completion-server.test.mjs
+        env:
+          RM_A5B_CLIENT_COMMONPLACE_ROOT: .staging/commonplace-a5b1-client
+          RM_A5B_CLIENT_SERVER_REQUIRED: '1'
+      - name: Preserve reviewed sources
+        run: |
+          git diff --exit-code -- src public supabase access/client access/staging package.json package-lock.json .github/workflows/deploy.yml
+          git -C .staging/commonplace-a5b1-client diff --exit-code
