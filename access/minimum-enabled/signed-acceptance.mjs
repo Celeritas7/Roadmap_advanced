@@ -6,7 +6,8 @@ import {execFileSync,spawn} from 'node:child_process';
 import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {resolve,join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-assert.deepEqual(process.argv.slice(2),['--fixture']);
+const clientRecovery=process.argv.slice(2).join(' ')==='--fixture --client-recovery';
+assert.deepEqual(process.argv.slice(2),clientRecovery?['--fixture','--client-recovery']:['--fixture']);
 const root=resolve(process.env.RM_A5C_COMMONPLACE_ROOT??'missing');
 assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),'d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a');
 const pins={
@@ -181,6 +182,11 @@ test('minimum enabled path: signed independent requests, preservation, retry and
   assert.equal(sql("select count(*) from akatsuki_audio where status='wanted';"),'1');
   assert.equal(protectedState(),preserved);
   t.diagnostic(JSON.stringify({independentSignedWaiters:2,sameOwnerSources:2,newTasks:2,acknowledgedEvents:7,duplicateTasks:0,oldReceiptsFabricated:0,preservedLegacy:true,ordinaryWrites:true,productionQualified:false}));
+  if(clientRecovery){
+   const {clientRecoveryAcceptance}=await import('./client-recovery.mjs');
+   await clientRecoveryAcceptance({t,names,db,api,origin,password,secret,docker,psqlArgs,sql,
+    owner,other,signed,id,address,lit,json,send,permit,publicState,protectedState});
+  }
  }finally{
   for(const name of [api,db])try{docker(['rm','-f',name])}catch{}
   try{docker(['network','rm',names])}catch{}
