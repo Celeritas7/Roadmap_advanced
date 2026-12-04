@@ -1073,3 +1073,27 @@ After manual merge, A5B reviews current prerequisites, writer closure, exact
 folders and installation readiness. The real D2E pilot, all D3 evidence and
 individual operation approvals remain required. Production activation is
 **NO-GO**.
+
+## RM-A5B — Executable prerequisite review
+
+`node access/prepare-cutover-review.mjs --commonplace ../Commonplace_D3 --fixture`
+prepares `.staging/cutover-review` from merged #57 and the unchanged pinned
+Commonplace server reference. The packet verifies the original source inputs,
+inventories production/historical/candidate call sites, includes a bounded
+metadata-only catalog report for separate approval, and records the exact native
+contract gaps and review dependencies. Its isolated client build preserves the
+existing A5A output. Repeated preparation is reproducible; drift or unsafe inputs
+refuse publication and preserve an earlier review packet.
+
+The folder assessor keeps explicit future destinations separate from existing
+title/tag routing and requires complete private owner/root/dependency evidence.
+The generated packet contains only a pending template. Disposable catalog tests
+show native contracts and legacy direct-writer exposure; they do not establish
+hosted installation or closure. `packageReadyForReview` is a source-review result.
+`readyForCutover` and all authority flags remain false.
+
+See [A5B cutover review](acceptance/RM-A5B-CUTOVER-REVIEW.md) and
+[native contract requirements](acceptance/RM-A5B-NATIVE-CONTRACTS.md). Continue
+additive native writer/recovery-guard qualification after manual merge. Current
+hosted metadata, real D2E/D3 evidence, exact installation/deployment approval and
+A6/A7 acceptance remain open; production and Weekly Focus handoff are **NO-GO**.
