@@ -1,0 +1,31 @@
+name: RM-A5C minimum enabled signed receiver
+on:
+  pull_request:
+    paths: ['access/minimum-enabled/**','access/acceptance/RM-A5C-MINIMUM-ENABLED.md','.github/workflows/minimum-enabled.yml']
+  push:
+    branches: [main]
+    paths: ['access/minimum-enabled/**','access/acceptance/RM-A5C-MINIMUM-ENABLED.md','.github/workflows/minimum-enabled.yml']
+permissions:
+  contents: read
+jobs:
+  minimum-enabled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-minimum-enabled
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Signed independent disposable PostgreSQL receiver
+        run: node access/minimum-enabled/signed-acceptance.mjs --fixture
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-minimum-enabled
+      - name: Verify original source pins
+        run: |
+          node access/focused-cutover/pins.mjs --review-only
+          git -C .staging/commonplace-minimum-enabled diff --exit-code
