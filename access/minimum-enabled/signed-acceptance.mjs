@@ -103,13 +103,18 @@ test('minimum enabled path: signed independent requests, preservation, retry and
   };
   const good=r=>{assert.equal(r.status,200,JSON.stringify(r.body));return r.body};
   const denied=(r,code)=>{assert.ok(r.status>=400,JSON.stringify(r));if(code)assert.equal(r.body?.code,code,JSON.stringify(r))};
+  const conflict=(r,message)=>{assert.equal(r.status,409,JSON.stringify(r));assert.equal(r.body?.code,'PT409',JSON.stringify(r));assert.equal(r.body?.message,message,JSON.stringify(r))};
   await wait(async()=>{const r=await rpc('ga_roadmap_stream_next');return r.status===200},'Signed PostgREST not ready');
   denied(await rpc(receive,{p_seq:101},null));
   denied(await rpc(receive,{p_seq:101},signed(owner,'not-the-fixture-secret')));
   denied(await rpc(receive,{p_seq:101},signed(other)),'42501');
   denied(await rpc(receive,{p_seq:101},signed(owner,secret,true)),'42501');
   denied(await rpc(receive,{p_seq:103}),'42501');
-  denied(await rpc(ack,{p_seq:101}),'40001');
+  const beforeEarlyAck=publicState();
+  conflict(await rpc(ack,{p_seq:101}),'RM_MIN_RECEIVE_REQUIRED');
+  assert.equal(publicState(),beforeEarlyAck);
+  assert.equal(sql("select count(*) from ga_private.rm_min_pairs;"),'0');
+  assert.equal(sql("select count(*) from ga_private.rm_min_receipts;"),'0');
   const as=s=>"begin;set local role authenticated;set local request.jwt.claims="+lit(JSON.stringify({sub:owner,role:'authenticated',is_anonymous:false}))+";"+s+";commit;";
   for(const statement of ["insert into roadmap_tasks(title,tags) values('Duplicate',array['wf'])",
    "update roadmap_tasks set title='Changed' where id="+lit(id(11)),
@@ -145,7 +150,7 @@ test('minimum enabled path: signed independent requests, preservation, retry and
   for(const [seq,addr,p,source] of [[104,address(1),{title:'Updated A',done:true},id(41)],[105,address(2),{del:true},id(42)],[106,address(2),{title:'Restored B',done:false},id(42)]]){
    send(seq,addr,p);permit(seq,source);
   }
-  denied(await rpc(receive,{p_seq:106}),'40001');
+  conflict(await rpc(receive,{p_seq:106}),'RM_MIN_EVENT_ORDER');
   for(const [seq,task,orphan] of [[104,taskA,false],[105,taskB,true],[106,taskB,false]]){
    const r=good(await rpc(receive,{p_seq:seq}));assert.equal(r.task_id,task);assert.equal(r.source_deleted,orphan);
    const state=publicState();assert.equal(good(await rpc(receive,{p_seq:seq})).replayed,true);assert.equal(publicState(),state);
@@ -156,7 +161,7 @@ test('minimum enabled path: signed independent requests, preservation, retry and
   // Failed genuine receipt rolls back the new task update and pair progress.
   send(107,address(1),{title:'Retry after failure'});permit(107,id(41));
   sql("create function public.rm_min_fixture_fail() returns trigger language plpgsql as $$begin return null;end$$;create trigger rm_min_fixture_fail before insert on ga_private.rm_min_receipts for each row execute function public.rm_min_fixture_fail();");
-  const beforeFail=publicState();denied(await rpc(receive,{p_seq:107}),'40001');assert.equal(publicState(),beforeFail);
+  const beforeFail=publicState();conflict(await rpc(receive,{p_seq:107}),'RM_MIN_RECEIPT_NOT_SAVED');assert.equal(publicState(),beforeFail);
   assert.equal(sql("select last_seq from ga_private.rm_min_pairs where source_id="+lit(id(41))+";"),'104');
   sql("drop trigger rm_min_fixture_fail on ga_private.rm_min_receipts;drop function public.rm_min_fixture_fail();");
   assert.equal(good(await rpc(receive,{p_seq:107})).task_id,taskA);good(await rpc(ack,{p_seq:107}));

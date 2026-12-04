@@ -178,6 +178,9 @@ begin
  return actor;
 end $actor$;
 
+-- Deterministic application conflicts use PT409 (HTTP 409). SQLSTATE 40001
+-- means a transient serialization failure and PostgREST 12 retries it, so it
+-- must not represent a persistent missing receipt, changed event or bad order.
 -- Common validation before either RPC. The exact reviewed event is required,
 -- even for an already paired source. No trusted-source inference from header,
 -- title, missing link, or mere possession of a signed owner JWT.
@@ -199,20 +202,20 @@ begin
  or exists(select from jsonb_each(e.payload) x where x.key in ('title','t') and (jsonb_typeof(x.value)<>'string' or octet_length(x.value#>>'{}')>4096))
  or (coalesce(e.payload->'del','false'::jsonb)='false'::jsonb and coalesce(e.payload->>'title',e.payload->>'t','')!~'[^[:space:]]')
  or v.before_image->>'status' is distinct from 'pending' or v.before_image->'delivered_at' is distinct from 'null'::jsonb
- then raise exception 'RM_MIN_EVENT_CHANGED' using errcode='40001';end if;
+ then raise exception 'RM_MIN_EVENT_CHANGED' using errcode='PT409';end if;
  select * into r from ga_private.rm_min_receipts where owner_id=p_actor and seq=p_seq;
- if r.seq is not null and r.source_id is distinct from s.id then raise exception 'RM_MIN_RECEIPT_CHANGED' using errcode='40001';end if;
+ if r.seq is not null and r.source_id is distinct from s.id then raise exception 'RM_MIN_RECEIPT_CHANGED' using errcode='PT409';end if;
  if r.ack_result is null then
   if to_jsonb(e) is distinct from v.before_image or e.status<>'pending' or e.delivered_at is not null
-  then raise exception 'RM_MIN_EVENT_CHANGED' using errcode='40001';end if;
+  then raise exception 'RM_MIN_EVENT_CHANGED' using errcode='PT409';end if;
  elsif e.status<>'delivered' or e.delivered_at is distinct from r.delivered_at
  or (to_jsonb(e)-array['status','delivered_at']) is distinct from (v.before_image-array['status','delivered_at'])
- then raise exception 'RM_MIN_ACK_CHANGED' using errcode='40001';end if;
+ then raise exception 'RM_MIN_ACK_CHANGED' using errcode='PT409';end if;
  project:=case when split_part(s.address->>'item_key',':',1)='study' then 'lang' else 'dx' end;
  select * into root from public.roadmap_tasks where id=s.root_id and user_id=p_actor;
  if not found or root.parent_id is not null or root.kind<>'group' or not coalesce(root.tags,'{}')@>array[project]
  or not exists(select from ga_private.rm_min_roots k where k.root_id=root.id and k.owner_id=p_actor and k.before_image=to_jsonb(root))
- then raise exception 'RM_MIN_ROOT_CHANGED' using errcode='40001';end if;
+ then raise exception 'RM_MIN_ROOT_CHANGED' using errcode='PT409';end if;
  -- Exact tuple alias or historical/completion evidence is never treated as a new source.
  if exists(select from public.akatsuki_links q where q.user_id=p_actor and q.a_app='wf' and q.b_app='rm'
   and jsonb_build_array(q.a_addr->'board_id',q.a_addr->'item_key',q.a_addr->'sub_id')=jsonb_build_array(s.address->'board_id',s.address->'item_key',s.address->'sub_id') and q.a_addr<>s.address)
@@ -220,7 +223,7 @@ begin
   and ((q.from_app='wf' and q.to_app='rm') or (q.from_app='rm' and q.to_app='wf'))
   and jsonb_build_array(q.src_addr->'board_id',q.src_addr->'item_key',q.src_addr->'sub_id')=jsonb_build_array(s.address->'board_id',s.address->'item_key',s.address->'sub_id')
   and (q.src_addr<>s.address or q.seq<s.first_seq or q.from_app<>'wf' or q.to_app<>'rm' or q.kind<>'task.upsert'))
- then raise exception 'RM_MIN_HISTORY_HELD' using errcode='40001';end if;
+ then raise exception 'RM_MIN_HISTORY_HELD' using errcode='PT409';end if;
  return s;
 end $validate$;
 
@@ -235,36 +238,36 @@ begin
  select * into p from ga_private.rm_min_pairs where source_id=s.id and owner_id=actor for update;
  select * into r from ga_private.rm_min_receipts where owner_id=actor and seq=p_seq;
  replay:=r.seq is not null;
- if p.task_id is null and replay then raise exception 'RM_MIN_PAIR_REQUIRED' using errcode='40001';end if;
+ if p.task_id is null and replay then raise exception 'RM_MIN_PAIR_REQUIRED' using errcode='PT409';end if;
  if p.task_id is not null then
   select * into t from public.roadmap_tasks where id=p.task_id and user_id=actor;
   if not found or t.parent_id is distinct from s.root_id or t.kind<>'task' or not coalesce(t.tags,'{}')@>array['wf']
   or (coalesce(t.tags,'{}')@>array['orphaned']) is distinct from p.source_deleted
-  then raise exception 'RM_MIN_TARGET_CHANGED' using errcode='40001';end if;
+  then raise exception 'RM_MIN_TARGET_CHANGED' using errcode='PT409';end if;
   if p.ack_seq is not null and not exists(select from public.akatsuki_links l where l.user_id=actor and l.a_app='wf' and l.b_app='rm'
    and l.a_addr=s.address and l.b_addr=jsonb_build_object('id',p.task_id) and l.kind='task.upsert' and l.seq=p.ack_seq)
-  then raise exception 'RM_MIN_LINK_CHANGED' using errcode='40001';end if;
+  then raise exception 'RM_MIN_LINK_CHANGED' using errcode='PT409';end if;
  end if;
  if not replay then
   if p.task_id is not null and p.ack_seq is distinct from p.last_seq
-  then raise exception 'RM_MIN_PREVIOUS_ACK_REQUIRED' using errcode='40001';end if;
+  then raise exception 'RM_MIN_PREVIOUS_ACK_REQUIRED' using errcode='PT409';end if;
   select min(q.seq) into next_seq from public.akatsuki_requests q where q.user_id=actor and q.from_app='wf'
    and q.to_app='rm' and q.kind='task.upsert' and q.src_addr=s.address and q.status='pending';
   if next_seq is distinct from p_seq or (p.task_id is not null and p_seq<=p.last_seq)
-  then raise exception 'RM_MIN_EVENT_ORDER' using errcode='40001';end if;
+  then raise exception 'RM_MIN_EVENT_ORDER' using errcode='PT409';end if;
   project:=case when split_part(s.address->>'item_key',':',1)='study' then 'lang' else 'dx' end;
   title_value:=btrim(coalesce(e.payload->>'title',e.payload->>'t',''));
   deleted:=coalesce(e.payload->'del','false'::jsonb)='true'::jsonb;
   if p.task_id is null then
    if p_seq<>s.first_seq or deleted or exists(select from public.akatsuki_links l where l.user_id=actor and l.a_app='wf' and l.b_app='rm' and l.a_addr=s.address)
-   then raise exception 'RM_MIN_FRESH_SOURCE_REQUIRED' using errcode='40001';end if;
+   then raise exception 'RM_MIN_FRESH_SOURCE_REQUIRED' using errcode='PT409';end if;
    insert into ga_private.rm_min_pairs(owner_id,source_id,task_id,last_seq,source_deleted)
     values(actor,s.id,gen_random_uuid(),p_seq,false) returning * into p;
    insert into public.roadmap_tasks(id,user_id,parent_id,title,kind,position,done,tags)
     values(p.task_id,actor,s.root_id,title_value,'task',
      (select coalesce(max(position),-1)+1 from public.roadmap_tasks where user_id=actor and parent_id=s.root_id),
      coalesce((e.payload->>'done')::boolean,false),array['wf',project]||case when coalesce(e.payload->'lat','false'::jsonb)='true'::jsonb then array['parked'] else '{}'::text[] end);
-   if not found then raise exception 'RM_MIN_TARGET_NOT_SAVED' using errcode='40001';end if;
+   if not found then raise exception 'RM_MIN_TARGET_NOT_SAVED' using errcode='PT409';end if;
   else
    update ga_private.rm_min_pairs set last_seq=p_seq,source_deleted=deleted where source_id=s.id returning * into p;
    update public.roadmap_tasks set title=case when deleted then t.title else title_value end,
@@ -273,13 +276,13 @@ begin
      ||case when deleted then array['orphaned'] else '{}'::text[] end
      ||case when coalesce(e.payload->'lat','false'::jsonb)='true'::jsonb then array['parked'] else '{}'::text[] end
     where id=p.task_id and user_id=actor;
-   if not found then raise exception 'RM_MIN_TARGET_NOT_SAVED' using errcode='40001';end if;
+   if not found then raise exception 'RM_MIN_TARGET_NOT_SAVED' using errcode='PT409';end if;
   end if;
   insert into ga_private.rm_min_receipts(owner_id,seq,source_id) values(actor,p_seq,s.id);
-  if not found then raise exception 'RM_MIN_RECEIPT_NOT_SAVED' using errcode='40001';end if;
+  if not found then raise exception 'RM_MIN_RECEIPT_NOT_SAVED' using errcode='PT409';end if;
  end if;
  select jsonb_agg(to_jsonb(q)-'user_id' order by q.id) into rows from public.roadmap_tasks q where q.user_id=actor and q.id in (p.task_id,s.root_id);
- if jsonb_array_length(rows) is distinct from 2 then raise exception 'RM_MIN_READBACK_REQUIRED' using errcode='40001';end if;
+ if jsonb_array_length(rows) is distinct from 2 then raise exception 'RM_MIN_READBACK_REQUIRED' using errcode='PT409';end if;
  return jsonb_build_object('seq',p_seq,'address',s.address,'payload',e.payload,'from_app','wf','to_app','rm','kind','task.upsert',
  'last_seq',p.last_seq,'replayed',replay,'task_id',p.task_id,'source_deleted',p.source_deleted,'suppressed',false,'tasks',rows);
 end $receive$;
@@ -296,31 +299,31 @@ begin
  select * into r from ga_private.rm_min_receipts where owner_id=actor and seq=p_seq for update;
  if p.task_id is null or r.seq is null or p.last_seq<p_seq
  or not exists(select from public.roadmap_tasks t where t.id=p.task_id and t.user_id=actor and t.parent_id=s.root_id and t.kind='task' and coalesce(t.tags,'{}')@>array['wf'])
- then raise exception 'RM_MIN_RECEIVE_REQUIRED' using errcode='40001';end if;
+ then raise exception 'RM_MIN_RECEIVE_REQUIRED' using errcode='PT409';end if;
  if r.ack_result is not null then return r.ack_result||jsonb_build_object('replayed',true);end if;
- if p.last_seq<>p_seq or p.ack_seq=p_seq then raise exception 'RM_MIN_ACK_ORDER' using errcode='40001';end if;
+ if p.last_seq<>p_seq or p.ack_seq=p_seq then raise exception 'RM_MIN_ACK_ORDER' using errcode='PT409';end if;
  target:=jsonb_build_object('id',p.task_id);
  select * into l from public.akatsuki_links where user_id=actor and a_app='wf' and b_app='rm' and a_addr=s.address for update;
  if p.ack_seq is null then
-  if l.id is not null then raise exception 'RM_MIN_EXISTING_LINK_HELD' using errcode='40001';end if;
+  if l.id is not null then raise exception 'RM_MIN_EXISTING_LINK_HELD' using errcode='PT409';end if;
   insert into public.akatsuki_links(user_id,a_app,a_addr,a_clock,b_app,b_addr,kind,seq,source,orphaned_at)
    values(actor,'wf',s.address,e.src_clock,'rm',target,'task.upsert',p_seq,'wf',case when p.source_deleted then stamp else null end);
  else
   if l.id is null or l.seq is distinct from p.ack_seq or l.b_addr is distinct from target or l.kind<>'task.upsert'
-  then raise exception 'RM_MIN_LINK_CHANGED' using errcode='40001';end if;
+  then raise exception 'RM_MIN_LINK_CHANGED' using errcode='PT409';end if;
   update public.akatsuki_links set a_clock=e.src_clock,seq=p_seq,source='wf',last_synced_at=stamp,
    orphaned_at=case when p.source_deleted then coalesce(l.orphaned_at,stamp) else null end where id=l.id and user_id=actor;
  end if;
- if not found then raise exception 'RM_MIN_LINK_NOT_SAVED' using errcode='40001';end if;
+ if not found then raise exception 'RM_MIN_LINK_NOT_SAVED' using errcode='PT409';end if;
  update public.akatsuki_requests set status='delivered',delivered_at=stamp where user_id=actor and seq=p_seq and status='pending';
- if not found then raise exception 'RM_MIN_ACK_NOT_SAVED' using errcode='40001';end if;
+ if not found then raise exception 'RM_MIN_ACK_NOT_SAVED' using errcode='PT409';end if;
  insert into public.akatsuki_cursors(user_id,app,last_seq) values(actor,'rm',p_seq)
  on conflict(user_id,app) do update set last_seq=greatest(public.akatsuki_cursors.last_seq,excluded.last_seq),updated_at=stamp;
- if not found then raise exception 'RM_MIN_CURSOR_NOT_SAVED' using errcode='40001';end if;
+ if not found then raise exception 'RM_MIN_CURSOR_NOT_SAVED' using errcode='PT409';end if;
  update ga_private.rm_min_pairs set ack_seq=p_seq where source_id=s.id;
  result:=jsonb_build_object('seq',p_seq,'address',s.address,'status','delivered','outcome',case when p.source_deleted then 'orphaned' else 'paired' end,'replayed',false);
  update ga_private.rm_min_receipts set ack_result=result,delivered_at=stamp where owner_id=actor and seq=p_seq and ack_result is null;
- if not found then raise exception 'RM_MIN_ACK_RECEIPT_NOT_SAVED' using errcode='40001';end if;
+ if not found then raise exception 'RM_MIN_ACK_RECEIPT_NOT_SAVED' using errcode='PT409';end if;
  return result;
 end $ack$;
 

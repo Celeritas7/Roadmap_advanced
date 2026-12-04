@@ -26,6 +26,14 @@ PostgREST version. There is no supplied target URL, private backup or
 production configuration. No paid provider calls; the exact audio fixture
 enqueues only a synthetic row. CI owns and removes its two containers.
 
+Deterministic state conflicts return HTTP 409 with code `PT409` and their
+specific `RM_MIN_*` reason. They must not use serialization-failure code
+`40001`, which the pinned PostgREST version retries. The signed tests require
+the exact response for ACK-before-receive, out-of-order receive and injected
+receipt failure, and verify that rejected writes roll back. See
+[PostgREST 12 custom errors](https://docs.postgrest.org/en/v12/references/errors.html#raise-errors-with-http-status-codes)
+and [the upstream retry issue](https://github.com/PostgREST/postgrest/issues/3673).
+
 ## Explicit compatibility limits
 
 This alternative must not be substituted for the 19/21B/C3C receiver
