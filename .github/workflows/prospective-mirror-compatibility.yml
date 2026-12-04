@@ -1,0 +1,33 @@
+name: RM-A5B prospective mirror compatibility
+on:
+  pull_request:
+    paths: ['access/mirror-compatibility/**','access/tests/prospective-mirror-compatibility.test.mjs','.github/workflows/prospective-mirror-compatibility.yml']
+  push:
+    branches: [main,rm-a5b-prospective-mirror-pilot]
+    paths: ['access/mirror-compatibility/**','access/tests/prospective-mirror-compatibility.test.mjs','.github/workflows/prospective-mirror-compatibility.yml']
+permissions:
+  contents: read
+jobs:
+  prospective-mirror:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-prospective
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-prospective/platform
+      - name: Required real PostgreSQL disposable successor tests
+        run: node --test access/tests/prospective-mirror-compatibility.test.mjs
+        env:
+          RM_A5B_PROSPECTIVE_REQUIRED: '1'
+          RM_A5B_PROSPECTIVE_COMMONPLACE_ROOT: .staging/commonplace-prospective
+      - name: Verify original sources and deployment untouched
+        run: |
+          git diff --exit-code -- src public supabase access/client access/staging package.json package-lock.json .github/workflows/deploy.yml
+          git -C .staging/commonplace-prospective diff --exit-code
