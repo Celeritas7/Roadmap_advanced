@@ -15,7 +15,8 @@ const lit=value=>"'"+String(value).replaceAll("'","''")+"'";
 const ident=value=>'"'+String(value).replaceAll('"','""')+'"';
 const aggregate=query=>"select coalesce(jsonb_agg(to_jsonb(q) order by to_jsonb(q)::text collate \"C\"),'[]'::jsonb)::text from ("+query+") q;";
 const role=expression=>"case when "+expression+"=0 then 'PUBLIC' else pg_get_userbyid("+expression+") end";
-const acl=expression=>"(select coalesce(jsonb_agg(jsonb_build_array("+role('a.grantor')+","+role('a.grantee')+",a.privilege_type,a.is_grantable) order by "+role('a.grantor')+","+role('a.grantee')+",a.privilege_type,a.is_grantable),'[]'::jsonb) from aclexplode("+expression+") a)";
+// aclexplode rejects zero-dimensional empty arrays; NULL yields no ACL rows.
+const acl=expression=>"(select coalesce(jsonb_agg(jsonb_build_array("+role('a.grantor')+","+role('a.grantee')+",a.privilege_type,a.is_grantable) order by "+role('a.grantor')+","+role('a.grantee')+",a.privilege_type,a.is_grantable),'[]'::jsonb) from aclexplode(nullif("+expression+",'{}'::aclitem[])) a)";
 
 // Name-based identities and effective ACL entries intentionally exclude OIDs,
 // physical heap positions, transaction counters and password hashes.
@@ -34,7 +35,7 @@ const catalogQueries={
   "case when c.relkind in ('v','m') then pg_get_viewdef(c.oid,true) else null end as view_definition,"+
   "obj_description(c.oid,'pg_class') as comment from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in "+schemas+" and c.relkind in ('r','p','v','m','S','f')",
  columns:"select n.nspname,c.relname,a.attnum,a.attname,format_type(a.atttypid,a.atttypmod) as type,a.attnotnull,a.attidentity,a.attgenerated,a.attstorage,a.attcompression,"+
-  "pg_get_expr(d.adbin,d.adrelid,true) as default_expression,"+acl("coalesce(a.attacl,'{}'::aclitem[])")+" as acl,"+
+  "pg_get_expr(d.adbin,d.adrelid,true) as default_expression,"+acl('a.attacl')+" as acl,"+
   "col_description(c.oid,a.attnum) as comment from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace "+
   "left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where n.nspname in "+schemas+" and c.relkind in ('r','p','v','m','f') and a.attnum>0 and not a.attisdropped",
  constraints:"select n.nspname,c.relname,k.conname,k.contype,k.condeferrable,k.condeferred,k.convalidated,k.connoinherit,pg_get_constraintdef(k.oid,true) as definition "+
