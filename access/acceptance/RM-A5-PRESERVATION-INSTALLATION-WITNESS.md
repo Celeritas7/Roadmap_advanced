@@ -39,8 +39,9 @@ bytes and scope.
 ## Disposable installation regression
 
 The companion checkout is pinned to Commonplace
-`1f3c52ce6ee6c1fb175bc1ca316402794cfc2b00`, which includes the first A5B1
-ordinary-completion server prototype. The earlier A5B source pins and the
+`d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a`, the exact passing head of merged Commonplace PR #267. Later main includes
+unrelated concurrent Excel changes and correctly fails the original 696-file
+source inventory. Use the original qualified PR head, not moving main. The earlier A5B source pins and the
 original C3C catalog checks stay unchanged.
 
 The dedicated test creates a fresh memory-only PostgreSQL 17/PGlite database,

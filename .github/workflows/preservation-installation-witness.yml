@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Celeritas7/Commonplace
-          ref: 1f3c52ce6ee6c1fb175bc1ca316402794cfc2b00
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
           path: .staging/commonplace-a5-preservation
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -37,4 +37,4 @@ jobs:
       - name: Verify unchanged production source
         run: |
           git diff --exit-code -- src public supabase .github/workflows/deploy.yml
-          git -C .staging/commonplace-a5-preservation diff --exit-code 1f3c52ce6ee6c1fb175bc1ca316402794cfc2b00 -- platform
+          git -C .staging/commonplace-a5-preservation diff --exit-code d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a -- platform

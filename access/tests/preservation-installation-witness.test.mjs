@@ -10,7 +10,7 @@ import {validatePreservationScope,preservationScopeDigest,renderPreservationWitn
  comparePreservationWitnesses} from '../readiness/preservation-witness.mjs';
 import {pilotTableInventory,pilotRowsExpression,pilotClockExpression} from '../acceptance/rm-a4d2e-server-witness.mjs';
 
-const pin='1f3c52ce6ee6c1fb175bc1ca316402794cfc2b00';
+const pin='d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a';
 const root=process.env.RM_A5_PRESERVATION_COMMONPLACE_ROOT;
 if(process.env.RM_A5_PRESERVATION_SERVER_REQUIRED==='1')assert.ok(root,'A5 preservation requires the pinned companion checkout');
 const id=n=>'a5000000-0000-4000-8000-'+String(n).padStart(12,'0');
