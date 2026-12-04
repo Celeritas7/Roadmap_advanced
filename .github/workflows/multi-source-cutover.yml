@@ -1,0 +1,34 @@
+name: RM-A5C exact multi-source qualification
+on:
+  pull_request:
+    paths: ['access/multi-source-cutover/**','access/acceptance/RM-A5C-MULTI-SOURCE.md','.github/workflows/multi-source-cutover.yml']
+  push:
+    branches: [main]
+    paths: ['access/multi-source-cutover/**','access/acceptance/RM-A5C-MULTI-SOURCE.md','.github/workflows/multi-source-cutover.yml']
+permissions:
+  contents: read
+jobs:
+  multi-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-multi-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-multi-source/platform
+      - name: Exact predecessor plus same-owner reviewed cohort
+        run: node access/multi-source-cutover/qualify.mjs --fixture
+        env:
+          RM_A5B_PROSPECTIVE_REQUIRED: '1'
+          RM_A5B_PROSPECTIVE_COMMONPLACE_ROOT: .staging/commonplace-multi-source
+      - name: Verify original reviewed bytes
+        run: |
+          node access/focused-cutover/pins.mjs --review-only
+          git -C .staging/commonplace-multi-source diff --exit-code
