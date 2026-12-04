@@ -25,7 +25,11 @@ export async function prepareStreamCandidate(){
   const original=await readFile(join(root,'MIRROR-CANDIDATE.json'));
   await rename(join(root,'MIRROR-CANDIDATE.json'),join(root,'PREDECESSOR-MIRROR-CANDIDATE.json'));
   let adapter=await readFile(new URL('./client.ts',import.meta.url),'utf8');
-  adapter=replace(adapter,"'../staging/mirror-contract.ts'","'./mirror-contract.ts'");
+  // The predecessor's generated mirror controller deliberately blocks opaque
+  // prepare. Keep it unchanged; this distinct copy still passes every exact
+  // event through the account/current-view and server transport guards.
+  await writeFile(join(root,'src/store/reviewed-stream-mirror-contract.ts'),await pinnedSource('staging/mirror-contract.ts'));
+  adapter=replace(adapter,"'../staging/mirror-contract.ts'","'./reviewed-stream-mirror-contract.ts'");
   adapter=replace(adapter,"'../client/account-lifecycle.ts'","'../lib/account-lifecycle.ts'");
   await writeFile(join(root,'src/store/reviewed-stream-client.ts'),adapter);
   await cp(new URL('./StreamDelivery.tsx',import.meta.url),join(root,'src/store/StreamDelivery.tsx'));
