@@ -50,11 +50,10 @@ test('prospective exact-event compatibility retains dirty-owner history and uses
  const link=(owner,id,address,task,seq)=>sql(
   'insert into public.akatsuki_links(id,user_id,a_app,a_addr,b_app,b_addr,kind,seq,source,a_clock) values('+
   [lit(id),lit(owner),"'wf'",json(address),"'rm'",json({id:task}),"'task.upsert'",seq,"'wf'",lit('clock-'+seq)].join(',')+');');
- const seed=async(n,mode)=>{
-  const owner=randomUUID(),roots=Array.from({length:4},()=>randomUUID()),canonical=randomUUID(),candidate=randomUUID(),other=randomUUID(),
+ const seed=async(n,mode,owner)=>{
+  const roots=Array.from({length:4},()=>randomUUID()),canonical=randomUUID(),candidate=randomUUID(),other=randomUUID(),
    linkId=randomUUID(),otherLink=randomUUID(),oldSeq=840000000+n*100,otherSeq=oldSeq+1,seq=oldSeq+10,
    address=source(n),oldAddress=mode==='legacy'?address:source(n+100),otherAddress=source(n+200);
-  await sql('insert into auth.users(id,email_confirmed_at,email) values('+[lit(owner),'now()',lit('pilot-'+n+'@example.invalid')].join(',')+');');
   for(let i=0;i<4;i++)await sql('insert into public.roadmap_tasks(id,user_id,title,kind,tags) values('+
    [lit(roots[i]),lit(owner),lit(i<2?'DX Engineer '+i:'Languages '+i),"'group'",i<2?"array['dx']":"array['lang']"].join(',')+');');
   for(const id of [canonical,candidate,other])await sql('insert into public.roadmap_tasks(id,user_id,parent_id,title,kind,tags) values('+
@@ -78,11 +77,15 @@ test('prospective exact-event compatibility retains dirty-owner history and uses
    'ga_private.rm_a5b_preserved_digest('+lit(x.owner)+','+json(x.address)+','+(x.mode==='legacy'?lit(x.canonical):'null')+')',
    "'Synthetic exact event review'",x.mode==='fresh'?"'Synthetic independently reviewed newly created source'":'null'].join(',')+';');
  try{
+  // Create all synthetic Auth fixtures before the predecessor installs its
+  // owner-registration guard. Do not disable or bypass that guard.
+  const owners=Array.from({length:3},()=>randomUUID());
+  for(let i=0;i<owners.length;i++)await db.query('insert into auth.users(id,email_confirmed_at,email) values($1,now(),$2)',[owners[i],'pilot-'+i+'@example.invalid']);
   const prior=await rmA4d2c3cAcceptance({mode:'sql-only',sql,client,check,pause:async()=>{},
    actors:[{id:users.a,client:client(users.a)},{id:users.b,client:client(users.b)}],
    revocationActor:{id:users.fresh,client:client(users.fresh)},data:(v,label)=>{assert.equal(v.error,null,label+' '+JSON.stringify(v.error));return v.data}});
   assert.equal(prior.phase,'RM-A4D2C3C');assert.equal(prior.productionQualified,false);
-  const legacy=await seed(1,'legacy'),fresh=await seed(2,'fresh'),unapproved=await seed(3,'fresh');
+  const legacy=await seed(1,'legacy',owners[0]),fresh=await seed(2,'fresh',owners[1]),unapproved=await seed(3,'fresh',owners[2]);
   const originalTables=await pilotTableInventory(sql);
   const snapshot=async(tables=originalTables)=>sql("select encode(sha256(convert_to(jsonb_build_object('rows',"+pilotRowsExpression(tables)+",'clock',"+pilotClockExpression+
    ",'auth',(select jsonb_agg(to_jsonb(u) order by id) from auth.users u))::text,'UTF8')),'hex');");
@@ -101,7 +104,7 @@ test('prospective exact-event compatibility retains dirty-owner history and uses
   const catalogAfter=JSON.parse(await catalog());
   const changed=Object.keys(catalogBefore).filter(k=>JSON.stringify(catalogBefore[k])!==JSON.stringify(catalogAfter[k]));
   assert.equal(changed.length,3);
-  const expectedOids=await Promise.all([]); // OIDs below are read serially on this one fixture connection.
+  const expectedOids=[]; // OIDs below are read serially on this one fixture connection.
   for(const signature of changedSignatures)expectedOids.push(await sql('select '+lit(signature)+'::regprocedure::oid;'));
   assert.deepEqual(changed.sort(),expectedOids.sort());
   for(const key of changed){const {prosrc:a,...before}=catalogBefore[key],{prosrc:b,...after}=catalogAfter[key];assert.notEqual(a,b);assert.deepEqual(after,before)}
