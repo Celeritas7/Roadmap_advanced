@@ -30,7 +30,7 @@ const catalogQueries={
   "case when s.setdatabase=0 then 'ALL' else d.datname end as database,s.setconfig from pg_db_role_setting s left join pg_database d on d.oid=s.setdatabase",
  schemas:"select n.nspname,pg_get_userbyid(n.nspowner) as owner,"+acl("coalesce(n.nspacl,acldefault('n',n.nspowner))")+" as acl from pg_namespace n where n.nspname in "+schemas,
  relations:"select n.nspname,c.relname,c.relkind,pg_get_userbyid(c.relowner) as owner,c.relpersistence,c.relrowsecurity,c.relforcerowsecurity,c.relreplident,c.reloptions,"+
-  acl("coalesce(c.relacl,case when c.relkind='S' then acldefault('S',c.relowner) else acldefault('r',c.relowner) end)")+" as acl,"+
+  acl("coalesce(c.relacl,case when c.relkind='S' then acldefault('s',c.relowner) else acldefault('r',c.relowner) end)")+" as acl,"+
   "case when c.relkind in ('v','m') then pg_get_viewdef(c.oid,true) else null end as view_definition,"+
   "obj_description(c.oid,'pg_class') as comment from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in "+schemas+" and c.relkind in ('r','p','v','m','S','f')",
  columns:"select n.nspname,c.relname,a.attnum,a.attname,format_type(a.atttypid,a.atttypmod) as type,a.attnotnull,a.attidentity,a.attgenerated,a.attstorage,a.attcompression,"+
@@ -59,26 +59,35 @@ const catalogQueries={
   "(select jsonb_agg(c::regclass::text order by c::regclass::text) from unnest(e.extconfig) c) as configuration_tables from pg_extension e join pg_namespace n on n.oid=e.extnamespace",
 };
 
-function witness(query){
+// Include only the first bounded stderr line, never stdout/archive bytes or a
+// child-process error object (which can retain those bytes).
+const failureDetail=error=>String(error?.stderr?.toString()||error?.message||'unknown failure').trim().split(/\r?\n/,1)[0].slice(0,360);
+function witness(read){
+ const query=(statement,group)=>{
+  try{return read(statement)}catch(error){throw Error('Recovery witness '+group+' failed: '+failureDetail(error))}
+ };
  const result={catalog:{},tables:[],sequences:[]};
- for(const [name,source] of Object.entries(catalogQueries))result.catalog[name]=hash(query("set timezone='UTC';"+aggregate(source)));
- const tables=JSON.parse(query(aggregate("select n.nspname,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in "+schemas+" and c.relkind in ('r','p')")));
+ for(const [name,source] of Object.entries(catalogQueries))result.catalog[name]=hash(query("set timezone='UTC';"+aggregate(source),'catalog.'+name));
+ const tables=JSON.parse(query(aggregate("select n.nspname,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in "+schemas+" and c.relkind in ('r','p')"),'table-inventory'));
  assert.ok(tables.some(t=>t.nspname==='ga_private'&&t.relname==='rm_min_receipts'),'Recovery receipt table missing');
- assert.equal(query("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p','f','m') and n.nspname not in "+schemas+" and n.nspname not like 'pg_%' and n.nspname<>'information_schema';"),'0','Unknown fixture schema needs recovery review');
+ assert.equal(query("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p','f','m') and n.nspname not in "+schemas+" and n.nspname not like 'pg_%' and n.nspname<>'information_schema';",'schema-boundary'),'0','Unknown fixture schema needs recovery review');
  for(const table of tables){
   const name=ident(table.nspname)+'.'+ident(table.relname);
-  const data=JSON.parse(query("set timezone='UTC';select jsonb_build_object('rows',count(*),'sha256',encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(r) order by to_jsonb(r)::text collate \"C\"),'[]'::jsonb)::text,'UTF8')),'hex'))::text from "+name+' r;'));
+  const data=JSON.parse(query("set timezone='UTC';select jsonb_build_object('rows',count(*),'sha256',encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(r) order by to_jsonb(r)::text collate \"C\"),'[]'::jsonb)::text,'UTF8')),'hex'))::text from "+name+' r;','table.'+table.nspname+'.'+table.relname));
   result.tables.push({schema:table.nspname,name:table.relname,...data});
  }
- const sequences=JSON.parse(query(aggregate("select schemaname,sequencename from pg_sequences where schemaname in "+schemas)));
+ const sequences=JSON.parse(query(aggregate("select schemaname,sequencename from pg_sequences where schemaname in "+schemas),'sequence-inventory'));
  for(const sequence of sequences){
-  const value=JSON.parse(query('select jsonb_build_object(\'last_value\',last_value::text,\'is_called\',is_called)::text from '+ident(sequence.schemaname)+'.'+ident(sequence.sequencename)+';'));
+  const value=JSON.parse(query('select jsonb_build_object(\'last_value\',last_value::text,\'is_called\',is_called)::text from '+ident(sequence.schemaname)+'.'+ident(sequence.sequencename)+';','sequence.'+sequence.schemaname+'.'+sequence.sequencename));
   result.sequences.push({schema:sequence.schemaname,name:sequence.sequencename,...value});
  }
  return result;
 }
 
-const binaryDocker=(args,input)=>execFileSync('docker',args,{input,encoding:null,stdio:['pipe','pipe','pipe'],timeout:180000,maxBuffer:32*1024*1024});
+const binaryDocker=(args,input)=>{
+ try{return execFileSync('docker',args,{input,encoding:null,stdio:['pipe','pipe','pipe'],timeout:180000,maxBuffer:32*1024*1024})}
+ catch(error){throw Error('Recovery '+args.find(arg=>/^pg_(dumpall|dump|restore)$/.test(arg))+' failed: '+failureDetail(error))}
+};
 async function waitFor(check,label){
  const deadline=Date.now()+30000;let last='not ready';
  while(Date.now()<deadline){
@@ -95,9 +104,24 @@ export function createDatabaseRecovery({t,names,db,api,origin,password,secret,do
  const url=new URL(origin);assert.equal(url.protocol,'http:');assert.equal(url.hostname,'127.0.0.1');assert.equal(url.pathname,'/');
  assert.ok(url.port&&!url.username&&!url.password&&!url.search&&!url.hash);
  const restoredDb=names+'-restore-db',restoredApi=names+'-restore-api';
- let saved=null,restoring=false,restored=false,dbCreated=false,apiCreated=false;
+ let saved=null,restoring=false,restored=false,dbCreated=false,apiCreated=false,sourceApiStopped=false;
  const originalQuery=statement=>docker(['exec','-i',db,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','rm_min_fixture'],statement);
  const restoredQuery=(statement,database='rm_min_fixture')=>docker(['exec','-i',restoredDb,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',database],statement);
+ const diagnostic=(phase,stage,details={})=>t?.diagnostic(JSON.stringify({minimumDatabaseRecoveryProgress:{phase,stage,...details}}));
+ function sourcePort(){
+  try{const port=docker(['port',api,'3000/tcp']);return /^127\.0\.0\.1:\d+$/.test(port)?port:'unavailable'}catch{return 'unavailable'}
+ }
+ function restartSourceAfterFailure(phase){
+  if(!sourceApiStopped)return;
+  const before=sourcePort();
+  try{
+   docker(['start',api]);sourceApiStopped=false;
+   const after=sourcePort();
+   diagnostic(phase,'source-api-restarted',{portBefore:before,portAfter:after,originalPort:'127.0.0.1:'+url.port,originalPortRetained:after==='127.0.0.1:'+url.port});
+  }catch{diagnostic(phase,'source-api-restart-failed',{portBefore:before})}
+  // An automatically published host port can change after stop/start. The
+  // original test failure takes priority; root owns final source cleanup.
+ }
  function guard(query){
   assert.equal(query("select current_database()='rm_min_fixture' and current_user='postgres' and session_user='postgres' and current_setting('server_version_num')::int=170006 "+
    "and to_regprocedure('ga_private.rm_min_fence()') is not null and to_regprocedure('public.ga_roadmap_minimum_snapshot()') is not null "+
@@ -122,52 +146,71 @@ export function createDatabaseRecovery({t,names,db,api,origin,password,secret,do
   sequenceCount:saved.witness.sequences.length,catalogGroups:Object.keys(saved.witness.catalog).length,productionQualified:false};}
  async function checkpoint(){
   assert.equal(saved,null,'Only one checkpoint is allowed');assert.equal(restoring,false);assert.equal(restored,false);guard(originalQuery);
-  docker(['stop',api]);
+  let stage='stop-source-api';
   try{
+   docker(['stop',api]);sourceApiStopped=true;diagnostic('checkpoint','source-api-stopped');
+   stage='quiescent';
    await quiescent();
+   stage='capture-witness';
    const before=witness(originalQuery);
+   diagnostic('checkpoint','witness-captured',{catalogGroups:Object.keys(before.catalog).length,tableCount:before.tables.length,sequenceCount:before.sequences.length});
+   stage='capture-roles';
    const roles=binaryDocker(['exec',db,'pg_dumpall','-U','postgres','--roles-only','--no-role-passwords']).toString('utf8');
    assert.equal(roles.split(/^CREATE ROLE postgres;$/m).length,2,'Expected the one bootstrap role');
    assert.ok(roles.includes('CREATE ROLE rm_min_writer;')&&roles.includes('CREATE ROLE authenticator;'));
-   assert.doesNotMatch(roles,/\bPASSWORD\s+/i,'Role archive must exclude passwords');
+   assert.ok(!/\bPASSWORD\s+/i.test(roles),'Role archive must exclude passwords');
+   stage='capture-database';
    const archive=binaryDocker(['exec',db,'pg_dump','-U','postgres','-d','rm_min_fixture','--format=custom']);
    assert.equal(archive.subarray(0,5).toString('ascii'),'PGDMP');
+   stage='verify-checkpoint-source';
    assert.deepEqual(witness(originalQuery),before,'Checkpoint source changed while capturing');
    saved={archive,roles,archiveHash:hash(archive),rolesHash:hash(roles),witness:before};
-  }finally{docker(['start',api]);await ready();}
+   diagnostic('checkpoint','captured');
+   // Keep the source API quiescent until the replacement binds this exact
+   // origin. Restarting an ephemeral publication can silently change its port.
+  }catch(error){
+   diagnostic('checkpoint','failed',{operation:stage});restartSourceAfterFailure('checkpoint');throw error;
+  }
   return summary();
  }
  async function restore(){
-  assert.ok(saved,'Capture the exact fixture checkpoint first');assert.equal(restoring,false);assert.equal(restored,false);assert.equal(psqlArgs[2],db);restoring=true;
-  let stopped=false;
+  assert.ok(saved,'Capture the exact fixture checkpoint first');assert.equal(restoring,false);assert.equal(restored,false);assert.equal(psqlArgs[2],db);assert.equal(sourceApiStopped,true);restoring=true;
+  let stage='verify-source';
   try{
-   guard(originalQuery);docker(['stop',api]);stopped=true;await quiescent();
+   guard(originalQuery);await quiescent();
    assert.deepEqual(witness(originalQuery),saved.witness,'Source changed after checkpoint; restore must be reviewed again');
    assert.equal(hash(saved.archive),saved.archiveHash,'Database archive changed');assert.equal(hash(saved.roles),saved.rolesHash,'Role archive changed');
+   stage='create-fresh-database';diagnostic('restore','source-verified');
    // Record ownership after creation, before starting. A start/port-bind
    // failure must still remove our container without claiming an existing name.
    docker(['create','--name',restoredDb,'--network',names,'-e','POSTGRES_PASSWORD='+password,'postgres:17.6']);dbCreated=true;
    docker(['start',restoredDb]);
    await waitFor(()=>docker(['exec',restoredDb,'pg_isready','-h','127.0.0.1','-U','postgres','-d','postgres']).includes('accepting connections')&&restoredQuery('select current_database();','postgres')==='postgres','Fresh recovery database not ready');
    assert.equal(restoredQuery("select count(*) from pg_database where datname='rm_min_fixture';",'postgres'),'0');
+   stage='restore-roles';
    // The official image already created only its bootstrap postgres role.
    // Keep every ALTER ROLE and membership grant from the captured role script.
    restoredQuery(saved.roles.replace(/^CREATE ROLE postgres;$/m,'-- Bootstrap role already exists in the fresh cluster.'),'postgres');
    restoredQuery('alter role authenticator password '+lit(password)+';','postgres');
+   stage='restore-database';
    binaryDocker(['exec','-i',restoredDb,'pg_restore','-U','postgres','--dbname=postgres','--create','--exit-on-error'],saved.archive);
+   stage='verify-restored-witness';
    guard(restoredQuery);
    assert.deepEqual(witness(restoredQuery),saved.witness,'Restored database identity, data or permissions differ');
+   diagnostic('restore','witness-verified');stage='start-replacement-api';
    psqlArgs[2]=restoredDb;
    docker(['create','--name',restoredApi,'--network',names,'-p','127.0.0.1:'+url.port+':3000',
     '-e','PGRST_DB_URI=postgres://authenticator:'+password+'@'+restoredDb+':5432/rm_min_fixture',
     '-e','PGRST_DB_SCHEMAS=public','-e','PGRST_DB_ANON_ROLE=anon','-e','PGRST_JWT_SECRET='+secret,'-e','PGRST_DB_POOL=10','postgrest/postgrest:v12.2.3']);apiCreated=true;
    docker(['start',restoredApi]);
+   stage='signed-readiness';
    await ready();restored=true;
    const result={...summary(),freshCluster:true,rowsAndCatalogEqual:true,sourceRetained:true,fixtureCredentialsReset:true};
    t?.diagnostic(JSON.stringify({minimumDatabaseRecovery:result}));return result;
   }catch(error){
-   try{cleanup()}catch{/* Preserve the first recovery failure after attempting both removals. */}
-   if(stopped){try{docker(['start',api]);await ready()}catch{/* Keep the original restore error; root owns final cleanup. */}}
+   diagnostic('restore','failed',{operation:stage});
+   try{cleanup()}catch{diagnostic('restore','replacement-cleanup-failed')}
+   restartSourceAfterFailure('restore');
    throw error;
   }finally{restoring=false;}
  }
