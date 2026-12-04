@@ -1,0 +1,42 @@
+name: Roadmap cutover prerequisite review
+on:
+  pull_request:
+    paths: ['access/**', '.github/workflows/cutover-readiness.yml']
+  push:
+    branches: [main, rm-a5b-cutover-prerequisites]
+    paths: ['access/**', '.github/workflows/cutover-readiness.yml']
+permissions:
+  contents: read
+jobs:
+  prerequisite-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: 335f347f43e8e9760ef5bd9bd6528b612a9bbb14
+          path: .staging/commonplace-a5b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .staging/commonplace-a5b/platform/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-a5b/platform
+      - name: Qualify source, catalog, native exposure, exact folders and review boundaries
+        run: node --experimental-strip-types --test access/tests/cutover-*.test.mjs
+        env:
+          RM_A5B_COMMONPLACE_ROOT: .staging/commonplace-a5b
+          RM_A5B_SERVER_REQUIRED: '1'
+      - name: Prepare the reproducible non-executable review package
+        run: node access/prepare-cutover-review.mjs --commonplace .staging/commonplace-a5b --fixture
+      - name: Verify original runtime and companion source integrity
+        run: |
+          git diff --exit-code -- src public supabase package.json package-lock.json index.html vite.config.ts tsconfig.json tailwind.config.ts postcss.config.js .github/workflows/deploy.yml access/client access/staging access/prepare-client-candidate.mjs access/prepare-recovery-inventory.mjs access/prepare-recovery-holds.mjs access/prepare-staging.mjs
+          git -C .staging/commonplace-a5b diff --exit-code 335f347f43e8e9760ef5bd9bd6528b612a9bbb14 -- platform
