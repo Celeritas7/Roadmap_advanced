@@ -1044,3 +1044,32 @@ See [RM-A4D3 reconciliation readiness](acceptance/RM-A4D3-RECONCILIATION-READINE
 for the exact evidence boundary, private CLI, source/completion ordering,
 admission constraints and remaining D2E/D3/A5–A7 gates. Final-head CI precedes
 manual merge; production activation remains **NO-GO**.
+
+## RM-A5A — Corrected client candidate
+
+`node access/prepare-client-candidate.mjs --fixture` prepares a separate
+`.staging/client-candidate` from merged #56 and the unchanged recovery-inventory
+compiler. It verifies all original runtime/compiler inputs, excludes environment
+files, records reproducible source hashes and accepts only the fixed disposable
+loopback service. Its auth storage is separate and every production, deployment,
+activation and admission flag remains false.
+
+The candidate adds a complete owner-filtered data read, account/token generation
+checks, freshness and offline invalidation, safe account-change reload, and
+deliberate original-request retry. Reconnect does not flush pending work.
+The actual App exposes checked task editing and explicit-parent creation through
+its task-folder editor. Unavailable native completion, resource/log deletion,
+persisted settings and inferred-folder capture controls say why they are paused;
+they cannot fall through to a legacy direct writer.
+
+The dedicated workflow checks existing native APIs against the exact Commonplace
+SQL, then typechecks/builds the assembled candidate and exercises it in the
+browser. Prior session, D2D, D2E and D3 qualification stays independent.
+See [A5A client readiness](acceptance/RM-A5A-CLIENT-READINESS.md) and
+[server prerequisites](acceptance/RM-A5A-SERVER-PREREQUISITES.md) for the supported
+operation matrix, validation boundaries and missing server contracts.
+
+After manual merge, A5B reviews current prerequisites, writer closure, exact
+folders and installation readiness. The real D2E pilot, all D3 evidence and
+individual operation approvals remain required. Production activation is
+**NO-GO**.
