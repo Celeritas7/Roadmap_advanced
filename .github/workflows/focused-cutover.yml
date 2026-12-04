@@ -1,0 +1,36 @@
+name: RM-A5B focused cutover browser and SQL qualification
+on:
+  pull_request:
+    paths: ['access/focused-cutover/**','access/acceptance/RM-A5B-FOCUSED-CUTOVER-HANDOFF.md','.github/workflows/focused-cutover.yml']
+  push:
+    branches: [main,rm-a5b-focused-cutover]
+    paths: ['access/focused-cutover/**','access/acceptance/RM-A5B-FOCUSED-CUTOVER-HANDOFF.md','.github/workflows/focused-cutover.yml']
+permissions:
+  contents: read
+jobs:
+  focused-cutover:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-focused-cutover
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-focused-cutover/platform
+      - run: npx playwright install --with-deps chromium
+      - name: Full pinned predecessor plus actual browser to disposable SQL
+        run: node access/focused-cutover/qualify.mjs --fixture
+        env:
+          RM_A5B_PROSPECTIVE_REQUIRED: '1'
+          RM_A5B_PROSPECTIVE_COMMONPLACE_ROOT: .staging/commonplace-focused-cutover
+      - name: Exact focused review inputs, metadata file hash, and source integrity
+        run: |
+          node access/focused-cutover/pins.mjs --review-only
+          git diff --exit-code -- src public supabase access/client access/staging access/mirror-compatibility access/mirror-visibility access/stream-compatibility access/readiness package.json package-lock.json .github/workflows/deploy.yml
+          git -C .staging/commonplace-focused-cutover diff --exit-code
