@@ -27,7 +27,7 @@ test('actual 21B mirror fence, ordinary compatibility and exact display projecti
  const address=n=>({board_id:'fixture',item_key:'task:fixture',sub_id:String(n),opaque:{exact:n}});
  const deny=(p,code)=>assert.rejects(p,e=>e.code===code);
  const tables=['roadmap_tasks','roadmap_task_resources','roadmap_daily_logs','roadmap_user_settings','akatsuki_links','akatsuki_requests','akatsuki_cursors','ga_private.roadmap_mirror_pairs','ga_private.roadmap_mirror_receipts','ga_private.roadmap_hub_received','ga_private.roadmap_hub_acknowledged'];
- const rows=async(ts=tables)=>{const out={};for(const table of ts)out[table]=await one("select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]')::text from "+table+" t");out.clock=await one('select to_jsonb(s)::text from public.akatsuki_seq s');return out};
+ const rows=async(ts=tables)=>{const out={};for(const table of ts)out[table]=await one("select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]')::text from "+table+" t");out.clock=await one('select jsonb_build_object('last_value',last_value,'is_called',is_called)::text from public.akatsuki_seq');return out};
  try{
   await db.exec(audio);
   for(let n=1;n<=8;n++)await q("insert into roadmap_tasks(id,user_id,title,tags,kind) values($1,$2,'Same title',$3,$4)",[id(n),users.a,n===8?['dx']:n===7?['dx']:['wf'],n===7?'group':'task']);
