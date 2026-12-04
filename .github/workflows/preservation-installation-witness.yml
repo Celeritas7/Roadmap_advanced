@@ -1,0 +1,40 @@
+name: RM-A5 preservation installation witness
+on:
+  pull_request:
+    paths: ['access/readiness/preservation-witness.mjs','access/tests/preservation-installation-witness.test.mjs','access/acceptance/RM-A5-PRESERVATION-INSTALLATION-WITNESS.md','.github/workflows/preservation-installation-witness.yml']
+  push:
+    branches: [main, rm-a5-preservation-installation-witness]
+    paths: ['access/readiness/preservation-witness.mjs','access/tests/preservation-installation-witness.test.mjs','access/acceptance/RM-A5-PRESERVATION-INSTALLATION-WITNESS.md','.github/workflows/preservation-installation-witness.yml']
+permissions:
+  contents: read
+jobs:
+  preservation-witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-a5-preservation
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .staging/commonplace-a5-preservation/platform/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-a5-preservation/platform
+      - name: Require full disposable C3C and exact A5B1 preservation regression
+        run: node --test access/tests/preservation-installation-witness.test.mjs
+        env:
+          RM_A5_PRESERVATION_COMMONPLACE_ROOT: .staging/commonplace-a5-preservation
+          RM_A5_PRESERVATION_SERVER_REQUIRED: '1'
+      - name: Verify unchanged production source
+        run: |
+          git diff --exit-code -- src public supabase .github/workflows/deploy.yml
+          git -C .staging/commonplace-a5-preservation diff --exit-code d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a -- platform
