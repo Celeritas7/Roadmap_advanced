@@ -1,0 +1,42 @@
+name: RM-A5B focused mirror prevention and visibility
+on:
+  pull_request:
+    paths: ['access/mirror-visibility/**', 'access/tests/mirror-visibility*', '.github/workflows/mirror-visibility.yml']
+  push:
+    branches: [main, rm-a5b-mirror-visibility]
+    paths: ['access/mirror-visibility/**', 'access/tests/mirror-visibility*', '.github/workflows/mirror-visibility.yml']
+permissions:
+  contents: read
+jobs:
+  mirror-visibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-mirror-review
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: .staging/commonplace-mirror-review/platform
+      - name: Exact linked display and actual candidate 21B compatibility
+        run: node --experimental-strip-types --test access/tests/mirror-visibility.test.mjs access/tests/mirror-visibility-server.test.mjs
+        env:
+          RM_A5B_MIRROR_SERVER_REQUIRED: '1'
+          RM_A5B_MIRROR_COMMONPLACE_ROOT: .staging/commonplace-mirror-review
+      - name: Build separate mirror candidate
+        run: |
+          stage="$(node access/mirror-visibility/prepare.mjs --fixture)"
+          npx tsc --noEmit --project "$stage/tsconfig.json"
+          npx vite build "$stage" --config "$stage/vite.config.ts"
+      - run: npx playwright install --with-deps chromium
+      - name: Mobile-width mirror visibility browser
+        run: node --experimental-strip-types --test access/tests/mirror-visibility.browser.mjs
+      - name: Confirm no original source or deployment change
+        run: |
+          git diff --exit-code -- src public supabase access/client access/staging package.json package-lock.json .github/workflows/deploy.yml
+          git -C .staging/commonplace-mirror-review diff --exit-code
