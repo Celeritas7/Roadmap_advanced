@@ -193,7 +193,11 @@ test('minimum enabled path: signed independent requests, preservation, retry and
    const {clientRecoveryAcceptance}=await import('./client-recovery.mjs');
    await clientRecoveryAcceptance({t,names,db,api,origin,password,secret,docker,psqlArgs,sql,
     owner,other,signed,id,address,lit,json,send,permit,publicState,protectedState,
-    commonplaceRoot:root,callerQualification:nativeSafety?async context=>{
+    commonplaceRoot:root,
+    // Only the integrated App stream fixture retains one extra ordinary row
+    // for the second signed owner. The original qualification expects id(20).
+    expectedOtherTaskIds:appStream?[id(20),id(481)]:[id(20)],
+    callerQualification:nativeSafety?async context=>{
       await callerModule.callerCompatibilityAcceptance(context);
       const {nativeSafetyAcceptance}=await import('../minimum-native-safety/acceptance.mjs');
       await nativeSafetyAcceptance(context);

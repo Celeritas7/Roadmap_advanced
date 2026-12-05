@@ -45,3 +45,16 @@ eligibility, real catalog compatibility, and separately approved private
 backup/installation/recovery remain open. No hosted inspection, writes,
 admission, receipt creation, cleanup, deployment or activation. A5C
 continues, A6 and A7 are unchanged. Production NO-GO.
+
+## Combined recovery fixture correction
+
+The first PR #72 signed-callers run passed all integrated Plan scenarios, then
+failed the original recovery test's fixed single-row second-owner expectation.
+The App stream scenario deliberately retains synthetic ordinary task id(481)
+for the second owner, in addition to original id(20). The runner now declares
+that exact expected two-row inventory only for --app-stream; earlier modes
+still require id(20) alone. The recovery test checks the complete inventory
+before checkpoint, compares the full second-owner rows after restore, and
+requires the reloaded signed browser to match those exact retained rows.
+No task, link or receipt is removed to make the earlier test pass. No runtime
+or database behavior changes. The combined suite must be rerun on this head.
