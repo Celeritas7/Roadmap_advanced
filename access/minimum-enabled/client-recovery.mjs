@@ -40,6 +40,10 @@ export async function clientRecoveryAcceptance(context){
  }
  assert.equal(publicState(),beforePublic,'Signed view reads changed public rows');
  assert.equal(privateState(),beforePrivate,'Signed view reads changed private receipts');
+ // The optional caller comparison shares this exact read projection. It runs
+ // before the existing browser/recovery cases, whose archive then includes
+ // every added synthetic collection. Default qualification is unchanged.
+ if(context.callerQualification)await context.callerQualification(context);
  // Two individually reviewed fresh sources plus an ordinary equal-title task.
  // No legacy source is admitted and the four original roots remain byte-identical.
  for(const [source,n,seq] of [[43,4,111],[44,5,112]]){

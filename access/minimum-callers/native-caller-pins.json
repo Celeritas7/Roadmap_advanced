@@ -1,0 +1,344 @@
+{
+  "protocol": "rm-a5c-native-caller-pins-v1",
+  "sourceCommit": "f823e57fa65a0975983260246752f1d3bd8021df",
+  "scope": "Repository-only caller inventory and signed synthetic native transport qualification; no production App rewrite.",
+  "sdk": {
+    "package": "@supabase/supabase-js",
+    "version": "2.106.1",
+    "lockfile": "package-lock.json"
+  },
+  "copiedSources": [
+    "src/store/sync.ts",
+    "src/store/resourceSync.ts",
+    "src/store/compareSync.ts",
+    "src/store/studySessions.ts",
+    "src/lib/dailyReset.ts",
+    "src/types.ts"
+  ],
+  "sources": {
+    "src/store/sync.ts": {
+      "gitBlob": "4a7a9347cd9fb67ac7e2cfb906514bb75d92b497",
+      "sha256": "b83b103bd9fa71761c7d5737940ce697889b79a32b6e6fae582e0089724f69ea",
+      "scope": "Executed unchanged: tasks, logs, settings, role-location reads and native task/log/settings writers."
+    },
+    "src/store/resourceSync.ts": {
+      "gitBlob": "10e034c3429789635cd49c4c155611b11ceb0dfa",
+      "sha256": "6c51f045905371aa7257a40cbb77fcf855ae96b54af320c404cee5bb4fa11eec",
+      "scope": "Executed unchanged: resource reads, inserts and deletes."
+    },
+    "src/store/compareSync.ts": {
+      "gitBlob": "b85ac217fe2690e0b5402eb31475063bc65d8195",
+      "sha256": "0215161a7565d4be2b5f330d97c8bed48ae6d52643238a59e711c1bab5b8e2d7",
+      "scope": "Executed unchanged: comparison/item reads and owner weights/pick update."
+    },
+    "src/store/studySessions.ts": {
+      "gitBlob": "29aa8cdb2f9bdf7ff39a9437f0b48b4ce7854c2b",
+      "sha256": "87e09fca6591badb99238a057690364e8e4c889391c95a5242170857851a72b5",
+      "scope": "Executed unchanged: session reads, legacy start/complete RPCs and direct retraction."
+    },
+    "src/lib/dailyReset.ts": {
+      "gitBlob": "9ec1c6727c367cb62c3d28ff400df60b62fc2c37",
+      "sha256": "fc0b47b3f1d189fd0fccfbb6f083cf89ddc26fdec6110f7a60896d99ad8ebcda",
+      "scope": "Executed unchanged: actual session adapter logical-day helper."
+    },
+    "src/types.ts": {
+      "gitBlob": "5e8f1ef23e5582679b449058e46084dfa63ea97a",
+      "sha256": "9dbe3c502e0c553a6896250dc4d737350c6fe6a19b04fb161c0b062bc3baedc2",
+      "scope": "Exact shared public row and caller types."
+    },
+    "src/App.tsx": {
+      "gitBlob": "7affd01ac434332168eb2a57c9e87c650c03507f",
+      "sha256": "ed2d2c6df37a83908954bdb7cdbf25add67b6c54f3e373334f17cae25ab7e6b6",
+      "scope": "Inventory only: sign-in gate, once-ready store initialization, automatic hub and reminder lifecycle."
+    },
+    "src/store/useStore.ts": {
+      "gitBlob": "1c9655efd1b2f64952f205137575cfb123d5f2c7",
+      "sha256": "82e1fa1f06f30c193022d2ae2347f499a34032de330b214894407bb4d859c587",
+      "scope": "Inventory only: ordinary mutation callers, optimistic state, capture retry, daily reset and account-lifecycle limits."
+    },
+    "src/lib/supabase.ts": {
+      "gitBlob": "b7c9d2806f2a2c4b1ae834207a7c862d18467b00",
+      "sha256": "1aa6e98bf7e2d31013153cd60401143b2ce779c85e768840988b9e22fdbc4db6",
+      "scope": "Inventory only: original SDK auth/bootstrap; replaced solely by the synthetic fixed-owner loopback bootstrap in this runner."
+    },
+    "src/lib/wfAuth.ts": {
+      "gitBlob": "e14d634d8d873105758cb97bd7f4b3300820c63f",
+      "sha256": "8f514412e450ad0ce125619f2980a055d4a79190428366adbac87495c4033fed",
+      "scope": "Inventory only: signed-in state subscription and login/logout transport; no Auth service qualification."
+    },
+    "src/lib/rmHub.ts": {
+      "gitBlob": "e36a8fe253aa14c62741949ae171a780c1e520b5",
+      "sha256": "5c3741cd7ec1a2686b8c48f0e02c5015080c6764ca5264ec2fdfaa9c7e28c2eb",
+      "scope": "Companion legacy-browser qualification: actual startup, stream task insert/update attempts and done-reply task-update refusal; orphan handling, session dispatch and general background loops are not qualified."
+    },
+    "src/lib/suggester.ts": {
+      "gitBlob": "9469f389589769f01cbd1d9d9df024011459f6d9",
+      "sha256": "e76c3c2d27b749c1109f55d9fe5fa377e225607248c484d2200e22fe9eaac008",
+      "scope": "Inventory only: suggestions/answers and shared-state/tag/publication paths from hub startup; general behavior remains unqualified."
+    },
+    "src/lib/taskReminders.ts": {
+      "gitBlob": "0cda2e315760d7dae0b6cab532baf13ee6268ce3",
+      "sha256": "f63c0ef871b6de1eaaf39830780ebd612ad3ff318eb942ea9cd95de9cf17ad50",
+      "scope": "Inventory only: separate signed owner/token-bound task/link reads and optional broadcast overlay; reminder services remain unqualified."
+    },
+    "src/seed.ts": {
+      "gitBlob": "b926d9fbd8cf215bcbd46febae4eda2f9a150bfd",
+      "sha256": "184e12dc86b43341272d24bbf36fc045c295cdecfe7d3442f8ab25473294ed69",
+      "scope": "Inventory only: explicit historical seed insert entrypoints; useStore.init no longer calls them."
+    },
+    "src/lib/capture.ts": {
+      "gitBlob": "14132427d007adf5f87632afbe4c5578dceb41a2",
+      "sha256": "86b712543d65b8ed1dabaa8b695d767fccf664416f762439c1fe3bcd2420aafb",
+      "scope": "Inventory only: ordinary capture classification and retry classification."
+    },
+    "src/lib/tree.ts": {
+      "gitBlob": "466e42f92eda0c91987f924081971a1b487cbd4a",
+      "sha256": "66e90652ca2c90930149d28ba962ca5043dbb8da770ad3bc40a03619a8e723ac",
+      "scope": "Inventory only: ancestor/subtree selection for ordinary delete and rendering; no full-tree acceptance claim."
+    },
+    "src/features/tree/TaskRow.tsx": {
+      "gitBlob": "b6b19503d0f353773a65b1305970709a87351953",
+      "sha256": "e36db5138f66f3bf0c8448919b3296fdd19e429e86719cee3b729c2a9069bf2a",
+      "scope": "Inventory only: edit/done/delete/reminder controls call the store and reminder adapter."
+    },
+    "src/features/tree/Group.tsx": {
+      "gitBlob": "e669f6314550fa449acd5a14ff07cd66a3e87423",
+      "sha256": "dc12a6c7852f5bef77892ffdadab348c21af6ed48939eea279136e1376df4fd8",
+      "scope": "Inventory only: group expansion/create/delete ordinary callers; reviewed roots remain server protected."
+    },
+    "src/features/tree/Tree.tsx": {
+      "gitBlob": "b64b27a49f2265b69e954e3bc9bcc3a2a804c52e",
+      "sha256": "260529a952c94205566981c0fa4f7dd15740d627e54cf9123a5d345283a90802",
+      "scope": "Inventory only: drag reorder dispatches the native store reorder path."
+    },
+    "src/features/plan/JourneyView.tsx": {
+      "gitBlob": "bb5e7e629a6b96e10246c3e6add3d28ebb90f818",
+      "sha256": "ad7e01a01867b68b1c97bbf3e2f468e4ff83f347e5a0238fbd6f21981cb20c4a",
+      "scope": "Inventory only: normal Plan completion calls useStore.toggleTask."
+    },
+    "src/features/plan/launch.ts": {
+      "gitBlob": "9d8092623ab98ada16245358b6295665996049ef",
+      "sha256": "c16c29b7f44d559253d1998ce0dac08594cdca59fa03a6c00bddae7222bc18dd",
+      "scope": "Inventory only: resource launch records a session through the actual legacy start adapter."
+    },
+    "src/features/plan/LaunchPopover.tsx": {
+      "gitBlob": "5cafbc75800b96065cb7ab9cf11627b70c296676",
+      "sha256": "24ea9e43a957c7e5585a99d1366382254fdb2dbaac2234f8d292ef3a96f2cdfd",
+      "scope": "Inventory only: resource CRUD and launch caller."
+    },
+    "src/features/inbox/InboxView.tsx": {
+      "gitBlob": "798fc4246d97d2b965831797b947031094df431f",
+      "sha256": "f9a06106ca7860cad1f12ac6415a7c0af28f64ef6b756fcb8f5d82ec1798d069",
+      "scope": "Inventory only: delayed batch native update/delete, move/create and comparison callers."
+    },
+    "src/features/log/TodaysLog.tsx": {
+      "gitBlob": "32ce25d4d8967cfaad42cc9a0f3eccacebcaa27b",
+      "sha256": "4b150b8dbdc74b8365d9aecc647ec5259904c89c71c1ad4e9bd9d98bf33cb3b0",
+      "scope": "Inventory only: ordinary log insert/delete caller."
+    },
+    "src/features/capture/CaptureSheet.tsx": {
+      "gitBlob": "5757f5ef3478f01d0f1f9830b16ab34d454b1041",
+      "sha256": "940f134c04c58914b74f4522dba9fe4a64b702e928dc6b12e7a04d2bf06c03f2",
+      "scope": "Inventory only: capture and delayed undo delete caller."
+    },
+    "src/features/compare/CompareSheet.tsx": {
+      "gitBlob": "fa53d96f8f6bfe191df29f02cad9f76bc5b5e842",
+      "sha256": "fe9dab3ff0626b1618fca4ffe273cd952d7f83b357c33ccb8de145bbb94e6162",
+      "scope": "Inventory only: ordinary comparison weights and selected-item caller."
+    },
+    "src/features/header/WeeklySync.tsx": {
+      "gitBlob": "0656b65011ef0cad965f2021773f2ec1d9f08d62",
+      "sha256": "8205f237b9c450db4a7cd53498ebb8fdc05529a9c660f203282af7e63ac03dce",
+      "scope": "Inventory only: explicit legacy hub refresh/poll caller."
+    },
+    "src/features/settings/usePlacesDraft.ts": {
+      "gitBlob": "70448f9499023d9ab16b35ce167a489d910977f8",
+      "sha256": "57be329f395d92e30300bab94d1a731f795ee9e5bdc6a390160766cdc7846cf5",
+      "scope": "Inventory only: role-location read and shared place mutation callers; shared place RPC compatibility remains separate."
+    },
+    "src/features/settings/SettingsModal.tsx": {
+      "gitBlob": "4e21e8dadd8327ddac1b0302710abfbb947a52b7",
+      "sha256": "cef510e8d4cec5c2b580d25a4dcfe007f465d148087fb8ae7f16b0483bfdc9fa",
+      "scope": "Inventory only: settings/places caller surface."
+    },
+    "public/akatsuki/akatsuki-client.js": {
+      "gitBlob": "9d1b41d6fd49fcf15bcb944cacb40925b6650b9a",
+      "sha256": "a4bf06c7f9a3af335cf3e738569259be6e1c28b3c34ef1f8a78263ffe47decbb",
+      "scope": "Companion legacy-browser qualification: exact shared SDK consume/ACK/defer and valid offline outbox retry; orphan handling and general background-listener compatibility are not qualified."
+    },
+    "public/akatsuki/rm-adapter.js": {
+      "gitBlob": "72989d345fd2349b231d1bb7015918c701f029a8",
+      "sha256": "ebe3a2fae5903401a07e1b1fc33d7a609b940997142871a7e0bafb170f0b2805",
+      "scope": "Companion legacy-browser qualification: exact WF-to-RM task callback and legacy ACK envelope."
+    },
+    "public/akatsuki/akatsuki-banner.js": {
+      "gitBlob": "e0aa3ac4011c7b37cc2466e1b6a12b0ab407e795",
+      "sha256": "513498b5ed7482f835886c2bac57d5de1afeb9b69552dc29b74a6b37028b1d11",
+      "scope": "Inventory only: shared suggestion read/answer caller; not a full banner compatibility claim."
+    },
+    "index.html": {
+      "gitBlob": "2dd65fb48f27cd1d7f40e1cb07145a76ffc73bb5",
+      "sha256": "577739942619c0c8e01c1781904660772fda577c579f89c28f02c4b1499f65ca",
+      "scope": "Inventory only: exact deployment script entrypoints, including optional remote reminder assets."
+    },
+    "package.json": {
+      "gitBlob": "1f124403e3760a67d4fa4dc43c75baeef118cf94",
+      "sha256": "b6d349571d2039f20270c3f4313f0d4c0cf023cf9123e5380d2583c64267b917",
+      "scope": "Exact current dependency declarations and build commands."
+    },
+    "package-lock.json": {
+      "gitBlob": "e03556b968ca46bf911491b863b80aeead1fbf1c",
+      "sha256": "65b2f3a0456f28c0287ab125268be8b0236547559ca06d244b2577501b682796",
+      "scope": "Exact dependency closure for npm ci; current installed Supabase SDK must match."
+    }
+  },
+  "nativeCollections": [
+    {
+      "table": "roadmap_tasks",
+      "read": "sync.fetchTasks",
+      "writes": [
+        "sync.insertTask",
+        "sync.updateTask",
+        "sync.reorderTasks",
+        "sync.deleteTask",
+        "sync.deleteTasks"
+      ],
+      "readLimit": "Server response limit; no explicit pagination/count or owner field in this legacy adapter."
+    },
+    {
+      "table": "roadmap_daily_logs",
+      "read": "sync.fetchLogs",
+      "writes": [
+        "sync.insertLog",
+        "sync.deleteLog"
+      ],
+      "readLimit": 100
+    },
+    {
+      "table": "roadmap_user_settings",
+      "read": "sync.fetchSettings",
+      "writes": [
+        "sync.upsertSettings"
+      ],
+      "readLimit": 1
+    },
+    {
+      "table": "roadmap_task_resources",
+      "read": "resourceSync.fetchResources",
+      "writes": [
+        "resourceSync.insertResource",
+        "resourceSync.deleteResource"
+      ],
+      "readLimit": "Server response limit; no explicit pagination/count."
+    },
+    {
+      "table": "roadmap_study_sessions",
+      "read": "studySessions.fetchSessions",
+      "writes": [
+        "studySessions.startSession -> roadmap_start_session",
+        "studySessions.completeSessionManually -> roadmap_complete_session",
+        "studySessions.uncompleteSessionToday -> direct PATCH"
+      ],
+      "readLimit": 400
+    },
+    {
+      "table": "roadmap_comparisons",
+      "read": "compareSync.fetchComparisons",
+      "writes": [
+        "compareSync.updateComparison"
+      ],
+      "readLimit": "Server response limit; no explicit pagination/count."
+    },
+    {
+      "table": "roadmap_comparison_items",
+      "read": "compareSync.fetchComparisons",
+      "writes": [],
+      "readLimit": "Server response limit; no explicit pagination/count."
+    },
+    {
+      "table": "roadmap_role_locations",
+      "read": "sync.fetchRoleLocations",
+      "writes": [],
+      "readLimit": "Server response limit; no explicit pagination/count."
+    }
+  ],
+  "indirectCallers": [
+    {
+      "caller": "App -> bootHub -> rmHub.onTask -> sync.insertTask/updateTask -> rm-adapter -> akatsuki-client.ack",
+      "effect": "Old mirror task then link/event ACK occurs across requests. Dedicated checked receiver must contain these legacy writes."
+    },
+    {
+      "caller": "rmHub.applyReply/tagOrphan/tickMirror",
+      "effect": "Legacy completion replies mutate mirror done/tags; task.done/task.skipped publication is still held until A7 ordering qualification."
+    },
+    {
+      "caller": "rmHub.onSession -> roadmap_complete_session",
+      "effect": "The legacy session function writes session ledger rows. It is not the checked mirror receive/ACK path."
+    },
+    {
+      "caller": "useStore.init -> runDailyReset and focus listeners",
+      "effect": "Immediate/minutely ordinary done resets; session/comparison reads on tab return. Store errors may retain optimistic local state."
+    },
+    {
+      "caller": "useStore.toggleTask",
+      "effect": "Ordinary task done/streak update, suggestion close and session completion/retraction are separate requests."
+    },
+    {
+      "caller": "useStore.capture -> captureWithRetry -> addFolder/addTask",
+      "effect": "Ordinary create may retry once on network ambiguity. No mirror admission or exact event evidence is inferred."
+    },
+    {
+      "caller": "suggester and public shared SDK",
+      "effect": "Reads/writes suggestions, answers, shared state/tags, vocab, places/visits and requests/replies/cursors; not all covered by native adapter qualification."
+    },
+    {
+      "caller": "taskReminders and optional remote broadcast assets",
+      "effect": "Separate task/link read and reminder origin ownership. Remote application identity and service effects remain outside this fixture."
+    },
+    {
+      "caller": "roadmap_save_comparison",
+      "effect": "Installed legacy invoker may insert ordinary Captured/Shopping tasks. Server writer-closure fixtures review this indirect path separately."
+    }
+  ],
+  "compatibilityLimits": [
+    {
+      "id": "full-app-account-generation",
+      "source": "src/store/useStore.ts",
+      "detail": "init is once-only and source callers do not adopt the minimum account-generation lease; this fixture uses separate immutable owner SDK instances."
+    },
+    {
+      "id": "native-read-completeness",
+      "source": "src/store/sync.ts",
+      "detail": "Legacy reads rely on RLS and server row limits; they do not replace the complete bounded single-statement minimum snapshot."
+    },
+    {
+      "id": "mixed-reorder-partial-commit",
+      "source": "src/store/sync.ts",
+      "detail": "reorderTasks uses independent PATCH requests; mixed allowed/refused changes are not atomic."
+    },
+    {
+      "id": "rls-no-row-success",
+      "source": "src/store/sync.ts",
+      "detail": "Delete and comparison update helpers do not verify affected rows; an RLS-zero-row operation may resolve successfully."
+    },
+    {
+      "id": "daily-reset-refusal-ui",
+      "source": "src/store/useStore.ts",
+      "detail": "runDailyReset unchecks local rows before the server write and does not restore them on failure; protected mirror rows cannot be silently treated as successfully changed."
+    },
+    {
+      "id": "session-split-effects",
+      "source": "src/store/useStore.ts",
+      "detail": "Ordinary task completion and legacy session ledger mutation are separate operations; full UI atomicity/recovery is not claimed."
+    },
+    {
+      "id": "legacy-global-owner-state",
+      "source": "src/lib/rmHub.ts",
+      "detail": "Hub maps, leader lock and pending/reply storage are not scoped by the new owner-generation lifecycle."
+    }
+  ],
+  "productionQualified": false,
+  "fullApplicationQualified": false,
+  "installationAuthorized": false,
+  "deploymentAllowed": false
+}

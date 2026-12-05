@@ -6,7 +6,7 @@ import {rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {createServer,build} from 'vite';
+import {preview,build} from 'vite';
 import {chromium} from 'playwright';
 import {prepareMinimumClient} from './prepare-client.mjs';
 
@@ -14,7 +14,8 @@ const repo=fileURLToPath(new URL('../../',import.meta.url));
 const receive='ga_roadmap_receive_task_event',ack='ga_roadmap_ack_task_event',next='ga_roadmap_stream_next',snapshotRoute='ga_roadmap_minimum_snapshot';
 const readQueue=page=>page.evaluate(()=>window.minimumFixture.queue());
 const state=page=>page.evaluate(()=>({account:window.minimumFixture?.account(),queue:window.minimumFixture?.queue(),
- canonical:window.minimumFixture?.canonical(),displayed:window.minimumFixture?.displayed(),text:document.body.innerText.slice(0,5000)}));
+ canonical:window.minimumFixture?.canonical(),displayed:window.minimumFixture?.displayed(),
+ url:location.href,documentState:document.readyState,scripts:Array.from(document.scripts,s=>s.src),text:document.body.innerText.slice(0,5000)}));
 async function ready(page){
  await page.waitForFunction(()=>window.minimumFixture?.ready===true&&window.minimumFixture.account().canWrite===true,{},{timeout:20000});
 }
@@ -31,7 +32,7 @@ export async function browserAcceptance(context){
  const {t,origin,owner,other,signed,sql,lit,json,id,address,send,permit,publicState,protectedState,checkpoint,restore}=context;
  const {workspace,root}=await prepareMinimumClient();
  let server,browser,desktop,mobile;
- const errors=[],blocked=[],requests=[];
+ const errors=[],blocked=[],requests=[],browserDiagnostics=[];
  let loseAck=false,corruptSnapshot=false;
  const mutations=()=>requests.filter(r=>r.name===receive||r.name===ack);
  const pairTask=source=>sql('select task_id from ga_private.rm_min_pairs where source_id='+lit(id(source))+';');
@@ -42,8 +43,13 @@ export async function browserAcceptance(context){
  try{
   execFileSync(process.execPath,[resolve(repo,'node_modules/typescript/bin/tsc'),'--noEmit','--project',join(root,'tsconfig.json')],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:60000});
   await build({root,configFile:join(root,'vite.config.ts'),logLevel:'error'});
-  server=await createServer({root,configFile:join(root,'vite.config.ts'),logLevel:'error',server:{host:'127.0.0.1',port:0}});await server.listen();
+  // Exercise the built candidate. Vite's dev client reconnects its WebSocket
+  // after an offline transition and can initiate an unrelated page reload.
+  // That must not race the explicit account/recovery navigations under test.
+  server=await preview({root,configFile:join(root,'vite.config.ts'),logLevel:'error',preview:{host:'127.0.0.1',port:0}});
   const uiOrigin='http://127.0.0.1:'+server.httpServer.address().port;
+  const html=await fetch(uiOrigin,{signal:AbortSignal.timeout(10000)});
+  assert.equal(html.status,200);assert.doesNotMatch(await html.text(),/@vite\/client|@react-refresh/,'The fixture must serve the built candidate without a dev reload client');
   browser=await chromium.launch({headless:true,...(process.env.ROADMAP_TEST_CHROMIUM?{executablePath:process.env.ROADMAP_TEST_CHROMIUM}:{})});
   async function device(label,viewport){
    const ctx=await browser.newContext({viewport,timezoneId:'UTC'});
@@ -75,6 +81,8 @@ export async function browserAcceptance(context){
    });
    const page=await ctx.newPage();page.setDefaultTimeout(20000);
    page.on('pageerror',error=>errors.push(String(error.stack??error)));
+   page.on('console',entry=>{if(entry.type()==='error'&&browserDiagnostics.length<40)browserDiagnostics.push({label,kind:'console',message:entry.text().slice(0,1000)})});
+   page.on('requestfailed',request=>{if(browserDiagnostics.length<40)browserDiagnostics.push({label,kind:'requestfailed',url:request.url(),error:request.failure()?.errorText})});
    await page.goto(uiOrigin);await ready(page);return page;
   }
   desktop=await device('desktop',{width:1280,height:900});mobile=await device('mobile',{width:390,height:844});
@@ -198,11 +206,11 @@ export async function browserAcceptance(context){
   assert.equal(pairTask(43),taskA);assert.equal(pairTask(44),taskB);
   assert.equal(protectedState(),originalPreserved,'Browser tests changed protected legacy rows');
   assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
-  t.diagnostic(JSON.stringify({signedBrowserContexts:2,normalPlanRendering:true,reversibleLinkedFilter:true,
+  t.diagnostic(JSON.stringify({signedBrowserContexts:2,builtBrowserAssets:true,normalPlanRendering:true,reversibleLinkedFilter:true,
    canonicalRowsPreserved:true,lostAckRestoredWithSameIdentity:true,explicitRetryOnly:true,accountQueueIsolation:true,
    storageFailureBeforeReceive:true,deterministicConflictRollback:true,fullApplicationQualified:false,productionQualified:false}));
  }catch(error){
-  const diagnostic={errors,blocked,requests,desktop:desktop?await state(desktop).catch(()=>null):null,mobile:mobile?await state(mobile).catch(()=>null):null};
+  const diagnostic={errors,blocked,requests,browserDiagnostics,desktop:desktop?await state(desktop).catch(()=>null):null,mobile:mobile?await state(mobile).catch(()=>null):null};
   throw Error(String(error.stack??error)+'\nMinimum browser state: '+JSON.stringify(diagnostic),{cause:error});
  }finally{
   await browser?.close();await server?.close();await rm(workspace,{recursive:true,force:true});
