@@ -40,6 +40,12 @@ export async function browserAcceptance(context){
   "),(select to_jsonb(r) from ga_private.rm_min_receipts r where owner_id="+lit(owner)+" and seq=111),"+
   "(select to_jsonb(l) from public.akatsuki_links l where user_id="+lit(owner)+" and a_addr="+json(address(4))+"))::text;");
  const originalPreserved=protectedState();
+ // Derive neither the expected identities nor the preservation requirement
+ // from browser output. The runner declares the exact synthetic inventory.
+ const expectedOtherIds=[...(context.expectedOtherTaskIds??[id(20)])].sort();
+ const otherState=()=>JSON.parse(sql("select coalesce(jsonb_agg(to_jsonb(t) order by t.id),'[]'::jsonb)::text from public.roadmap_tasks t where t.user_id="+lit(other)+';'));
+ const originalOtherRows=otherState();
+ assert.deepEqual(ids(originalOtherRows),expectedOtherIds,'Unexpected second-owner fixture inventory before checkpoint');
  try{
   execFileSync(process.execPath,[resolve(repo,'node_modules/typescript/bin/tsc'),'--noEmit','--project',join(root,'tsconfig.json')],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:60000});
   await build({root,configFile:join(root,'vite.config.ts'),logLevel:'error'});
@@ -113,6 +119,7 @@ export async function browserAcceptance(context){
   // occur between checkpoint and restore.
   await checkpoint();await restore();
   assert.equal(identity(),committedIdentity,'Restoration changed task/link/receipt identity');
+  assert.deepEqual(otherState(),originalOtherRows,'Restore changed the exact second-owner rows');
   await desktop.reload();await ready(desktop);
   assert.equal(mutations().length,beforeReload,'Restoration/reload automatically sent saved work');
   assert.deepEqual(await readQueue(desktop),desktopOriginal);
@@ -157,7 +164,8 @@ export async function browserAcceptance(context){
   assert.deepEqual(await readQueue(desktop),retained);
   await desktop.reload();await ready(desktop);
   const otherRows=(await state(desktop)).canonical;
-  assert.deepEqual(ids(otherRows),[id(20)]);
+  assert.deepEqual(ids(otherRows),expectedOtherIds);
+  assert.deepEqual([...otherRows].sort((a,b)=>a.id.localeCompare(b.id)),originalOtherRows,'Account reload did not recover the exact retained second-owner rows');
   assert.ok(otherRows.every(row=>row.user_id===other));
   assert.deepEqual(await readQueue(desktop),retained);
   assert.equal(mutations().length,beforeOffline,'Account change/reload delivered another account’s intent');
@@ -208,7 +216,8 @@ export async function browserAcceptance(context){
   assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
   t.diagnostic(JSON.stringify({signedBrowserContexts:2,builtBrowserAssets:true,normalPlanRendering:true,reversibleLinkedFilter:true,
    canonicalRowsPreserved:true,lostAckRestoredWithSameIdentity:true,explicitRetryOnly:true,accountQueueIsolation:true,
-   storageFailureBeforeReceive:true,deterministicConflictRollback:true,fullApplicationQualified:false,productionQualified:false}));
+   storageFailureBeforeReceive:true,deterministicConflictRollback:true,exactSecondOwnerRowsRestored:expectedOtherIds.length,
+   fullApplicationQualified:false,productionQualified:false}));
  }catch(error){
   const diagnostic={errors,blocked,requests,browserDiagnostics,desktop:desktop?await state(desktop).catch(()=>null):null,mobile:mobile?await state(mobile).catch(()=>null):null};
   throw Error(String(error.stack??error)+'\nMinimum browser state: '+JSON.stringify(diagnostic),{cause:error});

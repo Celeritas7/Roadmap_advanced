@@ -1,10 +1,10 @@
 name: RM-A5C native callers and legacy containment
 on:
   pull_request:
-    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
   push:
     branches: [main]
-    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
 permissions:
   contents: read
 jobs:
@@ -30,8 +30,8 @@ jobs:
       - name: Native document lifecycle contract
         run: node --experimental-strip-types --test access/minimum-document/owner-document.test.mjs
       - run: npx playwright install --with-deps chromium
-      - name: Native SDK, old/new callers, native App document lifecycle and full fixture restore
-        run: node --experimental-strip-types access/minimum-enabled/signed-acceptance.mjs --fixture --client-recovery --caller-compatibility --native-safety --native-document
+      - name: Native SDK, original callers, actual Plan checked stream and full fixture restore
+        run: node --experimental-strip-types access/minimum-enabled/signed-acceptance.mjs --fixture --client-recovery --caller-compatibility --native-safety --native-document --app-stream
         env:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-minimum-callers
           RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-minimum-callers

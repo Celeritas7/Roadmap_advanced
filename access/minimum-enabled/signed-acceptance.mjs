@@ -7,11 +7,12 @@ import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {resolve,join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 const options=process.argv.slice(2);
-const nativeDocument=options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety --native-document';
+const appStream=options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety --native-document --app-stream';
+const nativeDocument=appStream||options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety --native-document';
 const nativeSafety=nativeDocument||options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety';
 const callerCompatibility=nativeSafety||options.join(' ')==='--fixture --client-recovery --caller-compatibility';
 const clientRecovery=callerCompatibility||options.join(' ')==='--fixture --client-recovery';
-assert.deepEqual(options,nativeDocument?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document']:nativeSafety?['--fixture','--client-recovery','--caller-compatibility','--native-safety']:callerCompatibility?['--fixture','--client-recovery','--caller-compatibility']:clientRecovery?['--fixture','--client-recovery']:['--fixture']);
+assert.deepEqual(options,appStream?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document','--app-stream']:nativeDocument?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document']:nativeSafety?['--fixture','--client-recovery','--caller-compatibility','--native-safety']:callerCompatibility?['--fixture','--client-recovery','--caller-compatibility']:clientRecovery?['--fixture','--client-recovery']:['--fixture']);
 const callerModule=callerCompatibility?await import('../minimum-callers/acceptance.mjs'):null;
 const root=resolve(process.env.RM_A5C_COMMONPLACE_ROOT??'missing');
 assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),'d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a');
@@ -192,11 +193,16 @@ test('minimum enabled path: signed independent requests, preservation, retry and
    const {clientRecoveryAcceptance}=await import('./client-recovery.mjs');
    await clientRecoveryAcceptance({t,names,db,api,origin,password,secret,docker,psqlArgs,sql,
     owner,other,signed,id,address,lit,json,send,permit,publicState,protectedState,
-    commonplaceRoot:root,callerQualification:nativeSafety?async context=>{
+    commonplaceRoot:root,
+    // Only the integrated App stream fixture retains one extra ordinary row
+    // for the second signed owner. The original qualification expects id(20).
+    expectedOtherTaskIds:appStream?[id(20),id(481)]:[id(20)],
+    callerQualification:nativeSafety?async context=>{
       await callerModule.callerCompatibilityAcceptance(context);
       const {nativeSafetyAcceptance}=await import('../minimum-native-safety/acceptance.mjs');
       await nativeSafetyAcceptance(context);
       if(nativeDocument){const {nativeDocumentAcceptance}=await import('../minimum-document/acceptance.mjs');await nativeDocumentAcceptance(context);}
+      if(appStream){const {appStreamAcceptance}=await import('../minimum-app-stream/acceptance.mjs');await appStreamAcceptance(context);}
      }:callerModule?.callerCompatibilityAcceptance});
   }
  }finally{
