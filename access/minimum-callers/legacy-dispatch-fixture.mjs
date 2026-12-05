@@ -46,6 +46,7 @@ export async function legacyDispatchSql(context){
  const guard=plans.map(plan=>`if not exists(select from pg_proc p join pg_language l on l.oid=p.prolang
  where p.oid=to_regprocedure(${lit(plan.signature)}) and pg_get_userbyid(p.proowner)='postgres'
  and l.lanname='sql' and not p.prosecdef and p.provolatile='s' and p.proparallel='u'
+ and p.procost=100 and p.prorows=1000 and p.prosupport=0
  and not p.proisstrict and not p.proleakproof and p.proconfig is null and p.proretset
  and p.pronargdefaults=${plan.defaults} and pg_get_function_arguments(p.oid)=${lit(plan.args)}
  and pg_get_function_result(p.oid)=${lit(resultType)}
@@ -71,6 +72,7 @@ const metadataSql=`select coalesce(jsonb_agg(jsonb_build_object(
  'oid',p.oid,'name',p.proname,'owner',pg_get_userbyid(p.proowner),'language',l.lanname,
  'arguments',pg_get_function_arguments(p.oid),'result',pg_get_function_result(p.oid),
  'definer',p.prosecdef,'volatility',p.provolatile,'parallel',p.proparallel,'strict',p.proisstrict,
+ 'cost',p.procost,'rows',p.prorows,'support',p.prosupport::regproc::text,
  'leakproof',p.proleakproof,'config',p.proconfig,'acl',p.proacl::text,
  'bodyHash',encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')) order by p.proname),'[]')
  from pg_proc p join pg_language l on l.oid=p.prolang
