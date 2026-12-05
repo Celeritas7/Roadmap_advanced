@@ -6,8 +6,11 @@ import {execFileSync,spawn} from 'node:child_process';
 import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {resolve,join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-const clientRecovery=process.argv.slice(2).join(' ')==='--fixture --client-recovery';
-assert.deepEqual(process.argv.slice(2),clientRecovery?['--fixture','--client-recovery']:['--fixture']);
+const options=process.argv.slice(2);
+const callerCompatibility=options.join(' ')==='--fixture --client-recovery --caller-compatibility';
+const clientRecovery=callerCompatibility||options.join(' ')==='--fixture --client-recovery';
+assert.deepEqual(options,callerCompatibility?['--fixture','--client-recovery','--caller-compatibility']:clientRecovery?['--fixture','--client-recovery']:['--fixture']);
+const callerModule=callerCompatibility?await import('../minimum-callers/acceptance.mjs'):null;
 const root=resolve(process.env.RM_A5C_COMMONPLACE_ROOT??'missing');
 assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),'d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a');
 const pins={
@@ -49,7 +52,7 @@ const send=(seq,a,p,who=owner)=>sql('insert into public.akatsuki_requests(seq,us
 const permit=(seq,source,who=owner)=>sql('insert into ga_private.rm_min_permits(owner_id,seq,source_id,before_image,review_ref) select user_id,seq,'+lit(source)+",to_jsonb(e),'Synthetic independently reviewed event' from public.akatsuki_requests e where user_id="+lit(who)+' and seq='+seq+';');
 const digest=expr=>sql("select encode(sha256(convert_to(("+expr+")::text,'UTF8')),'hex');");
 const rows=table=>"(select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]') from "+table+" t)";
-test('minimum enabled path: signed independent requests, preservation, retry and compatibility',{timeout:420000},async t=>{
+test('minimum enabled path: signed independent requests, preservation, retry and compatibility',{timeout:callerCompatibility?720000:420000},async t=>{
  try{
   docker(['network','create',names]);
   docker(['run','-d','--name',db,'--network',names,'--network-alias','db','-e','POSTGRES_PASSWORD='+password,'-e','POSTGRES_DB=rm_min_fixture','postgres:17.6']);
@@ -74,6 +77,7 @@ test('minimum enabled path: signed independent requests, preservation, retry and
   sql("update akatsuki_requests set status='delivered',delivered_at=now() where seq=100;insert into akatsuki_links(id,user_id,a_app,a_addr,b_app,b_addr,kind,seq,source) values("+[lit(id(30)),lit(owner),"'wf'",json(address(100)),"'rm'",json({id:id(11)}),"'task.upsert'",100,"'wf'"].join(',')+");");
   sql("insert into akatsuki_cursors(user_id,app,last_seq) values("+lit(owner)+",'rm',100);insert into akatsuki_vocab(user_id,ns,id,schema) values("+lit(owner)+",'enum','tts_voice',"+json({values:{ja:{default:'synthetic-voice'}}})+");"+
    "create function public.rm_min_fixture_definer(p_id uuid) returns void language sql security definer set search_path='' as $$update public.roadmap_tasks set title='Definer changed' where id=p_id$$;grant execute on function public.rm_min_fixture_definer(uuid) to authenticated;");
+  if(callerModule)callerModule.seedCallerBeforeFence({sql,owner,id,address,lit,json});
   const publicTables=['roadmap_tasks','roadmap_study_sessions','akatsuki_requests','akatsuki_links','akatsuki_cursors','akatsuki_audio'];
   const publicState=()=>digest("jsonb_build_array("+publicTables.map(rows).join(',')+")");
   const baseline=publicState();
@@ -185,7 +189,8 @@ test('minimum enabled path: signed independent requests, preservation, retry and
   if(clientRecovery){
    const {clientRecoveryAcceptance}=await import('./client-recovery.mjs');
    await clientRecoveryAcceptance({t,names,db,api,origin,password,secret,docker,psqlArgs,sql,
-    owner,other,signed,id,address,lit,json,send,permit,publicState,protectedState});
+    owner,other,signed,id,address,lit,json,send,permit,publicState,protectedState,
+    commonplaceRoot:root,callerQualification:callerModule?.callerCompatibilityAcceptance});
   }
  }finally{
   for(const name of [api,db])try{docker(['rm','-f',name])}catch{}
