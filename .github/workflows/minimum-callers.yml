@@ -1,10 +1,10 @@
 name: RM-A5C native callers and legacy containment
 on:
   pull_request:
-    paths: ['access/minimum-callers/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
   push:
     branches: [main]
-    paths: ['access/minimum-callers/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
 permissions:
   contents: read
 jobs:
@@ -28,8 +28,8 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
-      - name: Native SDK, old browser, checked delivery and full fixture restore
-        run: node --experimental-strip-types access/minimum-enabled/signed-acceptance.mjs --fixture --client-recovery --caller-compatibility
+      - name: Native SDK, old/new callers, atomic native safety and full fixture restore
+        run: node --experimental-strip-types access/minimum-enabled/signed-acceptance.mjs --fixture --client-recovery --caller-compatibility --native-safety
         env:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-minimum-callers
           RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-minimum-callers
