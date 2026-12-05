@@ -1,0 +1,36 @@
+name: RM-A5C minimum client and recovery
+on:
+  pull_request:
+    paths: ['access/minimum-enabled/**','access/acceptance/RM-A5C-MINIMUM-CLIENT-RECOVERY.md','.github/workflows/minimum-client-recovery.yml','access/stream-compatibility/client.ts','access/client/account-lifecycle.ts','access/staging/mirror-contract.ts','access/mirror-visibility/**','src/features/plan/**','src/lib/tree.ts','src/lib/category.ts','src/store/selectors.ts','src/seed.ts','src/types.ts','package*.json']
+  push:
+    branches: [main]
+    paths: ['access/minimum-enabled/**','access/acceptance/RM-A5C-MINIMUM-CLIENT-RECOVERY.md','.github/workflows/minimum-client-recovery.yml','access/stream-compatibility/client.ts','access/client/account-lifecycle.ts','access/staging/mirror-contract.ts','access/mirror-visibility/**','src/features/plan/**','src/lib/tree.ts','src/lib/category.ts','src/store/selectors.ts','src/seed.ts','src/types.ts','package*.json']
+permissions:
+  contents: read
+jobs:
+  minimum-client-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-minimum-enabled
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Normal task projection and preservation
+        run: node --test access/minimum-enabled/task-view.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Signed browser delivery and fresh-cluster restore
+        run: node --experimental-strip-types access/minimum-enabled/signed-acceptance.mjs --fixture --client-recovery
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-minimum-enabled
+      - name: Verify original source pins
+        run: |
+          node access/focused-cutover/pins.mjs --review-only
+          git -C .staging/commonplace-minimum-enabled diff --exit-code
+          git diff --exit-code
