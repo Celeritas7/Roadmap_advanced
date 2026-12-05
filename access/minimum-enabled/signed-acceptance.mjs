@@ -7,12 +7,13 @@ import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {resolve,join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 const options=process.argv.slice(2);
-const appStream=options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety --native-document --app-stream';
+const sourceWitness=options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety --native-document --app-stream --source-witness';
+const appStream=sourceWitness||options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety --native-document --app-stream';
 const nativeDocument=appStream||options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety --native-document';
 const nativeSafety=nativeDocument||options.join(' ')==='--fixture --client-recovery --caller-compatibility --native-safety';
 const callerCompatibility=nativeSafety||options.join(' ')==='--fixture --client-recovery --caller-compatibility';
 const clientRecovery=callerCompatibility||options.join(' ')==='--fixture --client-recovery';
-assert.deepEqual(options,appStream?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document','--app-stream']:nativeDocument?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document']:nativeSafety?['--fixture','--client-recovery','--caller-compatibility','--native-safety']:callerCompatibility?['--fixture','--client-recovery','--caller-compatibility']:clientRecovery?['--fixture','--client-recovery']:['--fixture']);
+assert.deepEqual(options,sourceWitness?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document','--app-stream','--source-witness']:appStream?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document','--app-stream']:nativeDocument?['--fixture','--client-recovery','--caller-compatibility','--native-safety','--native-document']:nativeSafety?['--fixture','--client-recovery','--caller-compatibility','--native-safety']:callerCompatibility?['--fixture','--client-recovery','--caller-compatibility']:clientRecovery?['--fixture','--client-recovery']:['--fixture']);
 const callerModule=callerCompatibility?await import('../minimum-callers/acceptance.mjs'):null;
 const root=resolve(process.env.RM_A5C_COMMONPLACE_ROOT??'missing');
 assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),'d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a');
@@ -203,6 +204,7 @@ test('minimum enabled path: signed independent requests, preservation, retry and
       await nativeSafetyAcceptance(context);
       if(nativeDocument){const {nativeDocumentAcceptance}=await import('../minimum-document/acceptance.mjs');await nativeDocumentAcceptance(context);}
       if(appStream){const {appStreamAcceptance}=await import('../minimum-app-stream/acceptance.mjs');await appStreamAcceptance(context);}
+      if(sourceWitness){const {sourceWitnessAcceptance}=await import('../minimum-source-witness/acceptance.mjs');await sourceWitnessAcceptance(context);}
      }:callerModule?.callerCompatibilityAcceptance});
   }
  }finally{
