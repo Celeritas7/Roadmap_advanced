@@ -7,7 +7,7 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
-import {createServer,build} from 'vite';
+import {preview,build} from 'vite';
 import {chromium} from 'playwright';
 import {prepareLegacyClient} from './prepare-legacy-client.mjs';
 
@@ -91,8 +91,16 @@ export async function legacyBrowserAcceptance(context){
   execFileSync(process.execPath,[resolve(repo,'node_modules/typescript/bin/tsc'),'--noEmit','--project',join(root,'tsconfig.json')],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:60000});
   execFileSync(process.execPath,[resolve(repo,'node_modules/typescript/bin/tsc'),'--noEmit','--project',join(root,'reviewed/tsconfig.json')],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:60000});
   await build({root,configFile:join(root,'vite.config.ts'),logLevel:'error'});
-  server=await createServer({root,configFile:join(root,'vite.config.ts'),logLevel:'error',server:{host:'127.0.0.1',port:0}});await server.listen();
+  // Exercise the built artifact. A development client can reload a document
+  // independently after connection loss, racing deliberate account reloads.
+  server=await preview({root,configFile:join(root,'vite.config.ts'),logLevel:'error',preview:{host:'127.0.0.1',port:0}});
   const uiOrigin='http://127.0.0.1:'+server.httpServer.address().port;
+  for(const [path,title] of [['/','Legacy caller fixture'],['/reviewed.html','Reviewed delivery fixture'],['/lock.html','Fixture stream leader lock']]){
+   const response=await fetch(uiOrigin+path,{redirect:'error',signal:AbortSignal.timeout(5000)});
+   assert.equal(response.status,200,'Built browser entrypoint unavailable: '+path);
+   const html=await response.text();assert.ok(html.includes('<title>'+title+'</title>'),'Wrong built browser entrypoint: '+path);
+   assert.ok(!html.includes('/@vite/client'),'Development client was injected into built browser entrypoint: '+path);
+  }
   browser=await chromium.launch({headless:true,...(process.env.ROADMAP_TEST_CHROMIUM?{executablePath:process.env.ROADMAP_TEST_CHROMIUM}:{})});
   browserContext=await browser.newContext({viewport:{width:1280,height:900},timezoneId:'UTC'});
   await browserContext.addInitScript(config=>{
@@ -251,7 +259,7 @@ export async function legacyBrowserAcceptance(context){
   assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
   for(const response of responses)assert.ok(response.status<400||isDenied(response),'Unexpected actual HTTP failure: '+JSON.stringify(response));
   const report={unchangedRmHub:true,unchangedPublicSdk:true,actualRootStore:true,
-   signedPostgrest:true,sharedBrowserOrigin:true,oldInsertUpdateAckDeferRefused:true,oldReplyPendingAndCursorRetained:true,
+   signedPostgrest:true,builtBrowserAssets:true,sharedBrowserOrigin:true,oldInsertUpdateAckDeferRefused:true,oldReplyPendingAndCursorRetained:true,
    realOfflineOutboxRefusedAndRetained:true,simultaneousCheckedReceiveSameIdentity:true,visibleReadbackBeforeAck:true,
    noChangeCallbackPendingLossReproduced:true,syntheticComparisonOnly:true,dispatchHoldPreservedPendingAndCursor:true,
    oldDocumentQuiescedBeforeHold:true,checkedFreshSourceAfterHold:true,dispatchHold,

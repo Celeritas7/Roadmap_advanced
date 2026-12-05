@@ -20,6 +20,11 @@ adapters through the actual Supabase SDK against PostgreSQL 17.6 / PostgREST
 signed API. Only disposable connection configuration and the SDK's REST base
 path are adapted. Successful database replies are not substituted.
 
+Browser qualification serves the built artifacts through a static preview.
+This excludes Vite's development reconnect/reload client from deliberate
+offline and account-switch scenarios. The acceptance assertions remain the
+same, with bounded console/resource diagnostics for bootstrap failures.
+
 The original native source, public browser scripts, minimum fence/receiver,
 previous acceptance scenarios and deployment workflow stay intact. The existing
 minimum runner has a separate opt-in extension; its previous commands retain
