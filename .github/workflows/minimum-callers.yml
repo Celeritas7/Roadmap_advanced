@@ -1,10 +1,10 @@
 name: RM-A5C native callers and legacy containment
 on:
   pull_request:
-    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-install-review/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
   push:
     branches: [main]
-    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-install-review/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
 permissions:
   contents: read
 jobs:
@@ -34,9 +34,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Native document lifecycle contract
         run: node --experimental-strip-types --test access/minimum-document/owner-document.test.mjs
+      - name: Verify exact non-executable installation review inputs
+        run: node access/minimum-install-review/review.mjs --review-only
       - run: npx playwright install --with-deps chromium
       - name: Native SDK, original callers, actual Plan checked stream and full fixture restore
-        run: node --experimental-strip-types access/minimum-enabled/signed-acceptance.mjs --fixture --client-recovery --caller-compatibility --native-safety --native-document --app-stream --source-witness
+        run: node --experimental-strip-types access/minimum-enabled/signed-acceptance.mjs --fixture --client-recovery --caller-compatibility --native-safety --native-document --app-stream --source-witness --install-review
         env:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-minimum-callers
           RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-minimum-callers

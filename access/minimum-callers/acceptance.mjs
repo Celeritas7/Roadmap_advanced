@@ -35,6 +35,7 @@ export async function callerCompatibilityAcceptance(context){
  };
  const catalog=await installCallerCatalog(runContext);
  assert.equal(publicState(),before,'Caller catalog installation changed the existing fixture rows');
+ if(context.installReviewBefore)context.installReviewBefore();
  sql("notify pgrst, 'reload schema';");
  let ready=false;
  for(let attempt=0;attempt<120;attempt++){
