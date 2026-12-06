@@ -30,6 +30,7 @@ jobs:
         run: |
           python3 access/minimum-closure/Roadmap_RM_A5C_consolidated_assembly.py --self-test
           python3 access/minimum-closure/Roadmap_RM_A5C_final_authority.py --self-test
+          python3 access/minimum-closure/Roadmap_RM_A5C_integrated_candidate.py --self-test
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {readFile} from 'node:fs/promises';
