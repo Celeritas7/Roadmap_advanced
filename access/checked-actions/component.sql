@@ -53,6 +53,7 @@ begin
  or q.from_app<>'rm' or q.to_app<>'wf' or q.kind not in ('task.done','task.skipped')
  or q.reply is null or jsonb_typeof(q.reply) is distinct from 'object'
  or q.reply->>'status' is null or q.reply->>'status' not in ('applied','already','unknown','stale')
+ or not coalesce(q.reply->>'at' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$',false)
  or not coalesce(pg_input_is_valid(q.reply->>'at','timestamp with time zone'),false)
  or not coalesce(pg_input_is_valid(q.payload->>'at','timestamp with time zone'),false)
  then return false;end if;
@@ -84,12 +85,14 @@ grant execute on function ga_private.rm_min_command_journal(uuid,public.akatsuki
 create function ga_private.rm_min_command_guard(p_op text,p_old public.akatsuki_requests,p_new public.akatsuki_requests) returns integer
 language plpgsql security definer set search_path='' as $command_guard$
 declare actor uuid:=ga_private.rm_min_request_actor();c ga_private.rm_min_commands;s ga_private.rm_min_sources;
- p ga_private.rm_min_pairs;existing public.akatsuki_requests;
+ p ga_private.rm_min_pairs;existing public.akatsuki_requests;allocated bigint;
 begin
  if p_op not in ('INSERT','UPDATE') or p_new.user_id is distinct from actor then return 0;end if;
  select * into c from ga_private.rm_min_commands x where x.owner_id=actor and 'rm:checked:'||x.request_id::text=p_new.idempotency_key;
  if not found or not ga_private.rm_min_command_matches(actor,p_new,c.source_id) then return 0;end if;
  if p_op='INSERT' then
+  begin allocated:=currval('public.akatsuki_seq');exception when object_not_in_prerequisite_state then return 0;end;
+  if p_new.seq is distinct from allocated then return 0;end if;
   if p_new.status is distinct from 'pending' or p_new.reply is not null or p_new.reply_seq is not null or p_new.error is not null
    or p_new.delivered_at is not null or p_new.attempts is distinct from 0 or p_new.next_try_at is not null
    or p_new.created_at is distinct from now() then return 0;end if;
@@ -117,6 +120,8 @@ begin
  and p_old.attempts<2147483647 and p_new.attempts=p_old.attempts+1
  and p_new.next_try_at=now()+make_interval(mins=>least(2 ^ least(p_old.attempts,6),60)::int)
  and coalesce(length(p_new.error),0)<=500 then return 1;end if;
+ begin allocated:=currval('public.akatsuki_seq');exception when object_not_in_prerequisite_state then return 0;end;
+ if p_new.reply_seq is distinct from allocated or p_new.reply_seq>9007199254740991 then return 0;end if;
  if p_new.status is distinct from 'delivered' or p_new.delivered_at is distinct from now() or p_new.next_try_at is not null
  or p_new.reply_seq is null or p_new.reply_seq<=p_new.seq
  or (to_jsonb(p_old)-array['status','delivered_at','next_try_at','reply','reply_seq'])
