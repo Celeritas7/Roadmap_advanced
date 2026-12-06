@@ -178,7 +178,7 @@ grant execute on function public.rm_fixture_excel_entry() to anon;`);
    assert.equal(canonicalCatalog(),integratedMeta);assert.equal(data(),before);
    assert.equal(op(preservationDigest+';'),unchangedDigest);
    console.log('PASS observed-profile clean postcondition control');
-   for(const [mode,code] of [['new_acl','RM_PROFILE_NEW_ROUTINE_ACL'],['old_acl','RM_PROFILE_UNRELATED_METADATA_DRIFT: routines']]){
+   for(const [mode,code] of [['new_acl','RM_PROFILE_NEW_ROUTINE_ACL'],['old_acl','RM_PROFILE_UNRELATED_METADATA_DRIFT: routines'],['schema_acl','RM_PROFILE_UNRELATED_METADATA_DRIFT: schemas public']]){
     denied('event hook unexpected '+mode+' atomically refused','postgres',marker+"set rm_fixture.ddl_mode='"+mode+"';\n"+integratedForward,new RegExp(code));
     assert.equal(canonicalCatalog(),integratedMeta);assert.equal(data(),before);
     assert.equal(op(preservationDigest+';'),unchangedDigest);
