@@ -85,7 +85,7 @@ create table public.roadmap_tasks(id uuid);create table public.roadmap_study_ses
  'members',(select jsonb_agg(to_jsonb(m) order by roleid,member,grantor) from pg_auth_members m),
  'relations',(select jsonb_agg(jsonb_build_array(c.oid,c.relacl,c.relowner,c.relrowsecurity,c.relforcerowsecurity) order by c.oid)
   from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','auth','ga_private')),
- 'policies',(select jsonb_agg(to_jsonb(p) order by schemaname,tablename,policyname) from pg_policies where schemaname in ('public','auth','ga_private')),
+ 'policies',(select jsonb_agg(to_jsonb(p) order by schemaname,tablename,policyname) from pg_policies p where p.schemaname in ('public','auth','ga_private')),
  'routines',(select jsonb_agg(jsonb_build_array(p.oid,p.proacl,p.proowner,pg_get_functiondef(p.oid)) order by p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','auth','ga_private') and p.proname<>'ga_roadmap_minimum_snapshot'),
  'schemas',(select jsonb_agg(jsonb_build_array(nspname,nspacl) order by nspname) from pg_namespace where nspname in ('public','auth','ga_private')),
