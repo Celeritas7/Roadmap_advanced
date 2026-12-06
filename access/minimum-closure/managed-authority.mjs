@@ -1,6 +1,7 @@
 // RM-A5C exact-source managed-authority comparison. Never a hosted installer.
 import assert from 'node:assert/strict';
 import {inverseSql} from './managed-inverse.mjs';
+import {preservationDigest,preservationGuard,guardedForward,simulatedEvents} from './observed-authority.mjs';
 import {prepareIntegrated,dependencyTables,aclWitnessSql,fkShapeSql,seedDependencies,protectedDependenciesSql,ordinaryDeleteWitnessSql} from './integrated-rollback.mjs';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -63,14 +64,15 @@ const claims=(who,anon=false)=>'set request.jwt.claims='+lit(JSON.stringify({sub
 const addr={board_id:'synthetic-managed',item_key:'app:synthetic',sub_id:'1'};
 const adminRole='rm_fixture_admin';
 async function run(){
- assert.deepEqual(process.argv.slice(2),['--disposable-only']);
+ const args=process.argv.slice(2),observed=args.length===2&&args[1]==='--observed-profile';
+ assert.deepEqual(args,observed?['--disposable-only','--observed-profile']:['--disposable-only']);
  const root=resolve(process.env.RM_A5C_COMMONPLACE_ROOT??'missing');
  assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),companionPin);
  const pins={'roadmap-session-fixture.sql':'82dded76c2d4120bb80190c1a67d1c03e7593c21','roadmap-hub-fixture.sql':'de3704a42eeae4d680a2efec23fa970fb216dff4','roadmap-hub-protocol-fixture.sql':'c0d55ba8c96932965da52db8589af00529b003a4','rm-a3b-audio-fixture.sql':'7fa4477d9740ada271306e00ca8086f794da436d'};
  const legacy=[];for(const [file,pin] of Object.entries(pins)){const s=await readFile(join(root,'platform/tests',file),'utf8');assert.equal(blob(s),pin,file);legacy.push(s);}
  const source=await readFile(new URL('../minimum-enabled/enabled-fixture.sql',import.meta.url),'utf8'),candidate=render(source);
  const integrated=await prepareIntegrated({commonplaceRoot:root,akatsukiRoot:resolve(process.env.RM_A5C_AKATSUKI_ROOT??'missing')});
- const integratedForward=integrated.forward(candidate);
+ let integratedForward=integrated.forward(candidate);
  assert.throws(()=>render(source+'\n'));
  const db='rm-managed-'+randomBytes(8).toString('hex'),password=randomBytes(24).toString('hex');
  const docker=(args,input)=>execFileSync('docker',args,{input,encoding:'utf8',stdio:['pipe','pipe','pipe'],timeout:180000,maxBuffer:8*1024*1024}).trim();
@@ -84,12 +86,13 @@ async function run(){
   docker(['run','-d','--name',db,'--network','none','-e','POSTGRES_USER='+adminRole,'-e','POSTGRES_PASSWORD='+password,'-e','POSTGRES_DB=rm_min_fixture','postgres:17.6']);created=true;
   let ready=false;for(let n=0;n<120;n++){try{ready=docker(['exec',db,'pg_isready','-h','127.0.0.1','-U',adminRole,'-d','rm_min_fixture']).includes('accepting connections')&&admin('select current_database();')==='rm_min_fixture';if(ready)break;}catch{}await delay(250);}assert.ok(ready);
   check('exact PostgreSQL version',"select current_setting('server_version_num')::int=170006;",adminRole);
-  admin(`create role postgres login nosuperuser createrole nocreatedb noinherit nobypassrls;
+  admin(`create role postgres login nosuperuser createrole ${observed?'createdb inherit bypassrls replication':'nocreatedb noinherit nobypassrls noreplication'};
 create role rm_fixture_auth nologin nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
 create role anon login nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
 create role authenticated login nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
 create role service_role login nosuperuser nocreaterole nocreatedb noinherit bypassrls;
 create role authenticator login nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
+create role cp_excel_owner nologin nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
 grant anon,authenticated,service_role to authenticator with inherit false,set true;
 alter database rm_min_fixture owner to postgres;
 revoke create on schema public from public;
@@ -108,7 +111,7 @@ grant select(id,email_confirmed_at,is_anonymous) on auth.users to postgres with 
 insert into auth.users(id,email_confirmed_at,is_anonymous) values (${lit(a)},now(),false),(${lit(b)},now(),false),(${lit(unconfirmed)},null,false),(${lit(anonymous)},now(),true);
 reset role;`);
   check('managed operator authority',`select current_user='postgres' and session_user='postgres'
-   and (select rolcreaterole and not rolsuper and not rolbypassrls and not rolinherit from pg_roles where rolname=current_user)
+   and (select rolcreaterole and not rolsuper and rolbypassrls=${observed} and rolinherit=${observed} and rolcreatedb=${observed} and rolreplication=${observed} and rolcanlogin from pg_roles where rolname=current_user)
    and has_database_privilege(current_user,current_database(),'CREATE') and has_schema_privilege(current_user,'public','CREATE')
    and has_schema_privilege(current_user,'auth','USAGE') and not has_schema_privilege(current_user,'auth','USAGE WITH GRANT OPTION')
    and has_function_privilege(current_user,'auth.uid()','EXECUTE') and not has_function_privilege(current_user,'auth.uid()','EXECUTE WITH GRANT OPTION')
@@ -119,6 +122,7 @@ reset role;`);
   op(`alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
 alter default privileges grant execute on functions to anon,authenticated,service_role;
 create table public.roadmap_tasks(id uuid);create table public.roadmap_study_sessions(id uuid);`);
+  if(observed)op(`alter default privileges in schema public grant all on sequences to anon,authenticated,service_role;`);
   for(const s of legacy)op(s);
   op(marker+integrated.setup);
   check('all six inbound task foreign keys use exact action shapes',fkShapeSql);
@@ -129,6 +133,13 @@ insert into public.roadmap_study_sessions(id,user_id,task_id,day_key,source) val
 insert into public.akatsuki_links(id,user_id,a_app,a_addr,b_app,b_addr,kind,seq) values(${lit(id(5))},${lit(a)},'wf','{"board_id":"old","item_key":"app:old","sub_id":"1"}','rm',${json({id:id(3)})},'task.upsert',10);
 insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values(10,${lit(a)},'wf','rm','task.upsert','{"board_id":"old","item_key":"app:old","sub_id":"1"}','{"title":"historical"}','old:10');`);
   op(seedDependencies(a,id));
+  if(observed){
+   op(`create function public.rm_fixture_excel_entry() returns integer language sql security invoker set search_path='' as $$select 1$$;
+revoke all on function public.rm_fixture_excel_entry() from public,anon,authenticated,service_role;
+grant execute on function public.rm_fixture_excel_entry() to anon;`);
+   admin(simulatedEvents);
+   check('observed operator attributes and default creator self-grant setting',"select current_setting('createrole_self_grant')='';");
+  }
   const rows=(table,where='true')=>"(select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from public."+table+" t where "+where+")";
   const data=()=>op('select jsonb_build_array('+['roadmap_tasks','roadmap_study_sessions','akatsuki_links','akatsuki_requests','akatsuki_cursors','akatsuki_state','akatsuki_audio',...dependencyTables].map(t=>rows(t)).join(',')+');');
   const retained=()=>op('select jsonb_build_array('+[rows('roadmap_tasks','id in ('+[1,2,3].map(n=>lit(id(n))).join(',')+')'),rows('roadmap_study_sessions','id='+lit(id(4))),rows('akatsuki_links','id='+lit(id(5))),rows('akatsuki_requests','seq=10')].join(',')+');');
@@ -157,6 +168,16 @@ insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,p
   // original byte-exact definitions and constraint metadata.
   const canonicalCatalog=()=>{const m=JSON.parse(catalog());for(const row of m.relations)if(Array.isArray(row[3]))row[3].sort();return JSON.stringify(m);};
   const integratedMeta=canonicalCatalog(),originalDefinitions=JSON.parse(op(integrated.captureDefinitionsSql));
+  let unchangedDigest;
+  if(observed){
+   unchangedDigest=op(preservationDigest+';');
+   integratedForward=guardedForward(integratedForward,unchangedDigest);
+   for(const [mode,code] of [['new_acl','RM_PROFILE_NEW_ROUTINE_ACL'],['old_acl','RM_PROFILE_UNRELATED_METADATA_DRIFT']]){
+    denied('event hook unexpected '+mode+' atomically refused','postgres',marker+"set rm_fixture.ddl_mode='"+mode+"';\n"+integratedForward,new RegExp(code));
+    assert.equal(canonicalCatalog(),integratedMeta);assert.equal(data(),before);
+    assert.equal(op(preservationDigest+';'),unchangedDigest);
+   }
+  }
   op(marker+exact(integratedForward,'\ncommit;','\nrollback;'));
   assert.equal(canonicalCatalog(),integratedMeta);assert.equal(data(),before);console.log('PASS integrated transaction rollback');
   denied('integrated injected transaction failure','postgres',marker+exact(integratedForward,'\ncommit;','\nselect 1/0;\ncommit;'),/division by zero/);
@@ -165,7 +186,8 @@ insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,p
   check('30 direct privileges removed in combined transaction',aclWitnessSql(false));
   const installedDefinitions=JSON.parse(op(integrated.captureDefinitionsSql));
   for(const [sig,def] of originalDefinitions)assert.notEqual(installedDefinitions.find(x=>x[0]===sig)[1],def,'legacy body not replaced');
-  const integratedInverse=integrated.inverse(inverseSql,originalDefinitions,installedDefinitions);
+  let integratedInverse=integrated.inverse(inverseSql,originalDefinitions,installedDefinitions);
+  if(observed)integratedInverse=exact(integratedInverse,'\ncommit;','\n'+preservationGuard(unchangedDigest)+'\ncommit;');
   op(marker+integratedInverse);
   assert.equal(canonicalCatalog(),integratedMeta,'Integrated inverse catalog mismatch');assert.equal(data(),before,'Integrated inverse row mismatch');
   assert.deepEqual(JSON.parse(op(integrated.captureDefinitionsSql)),originalDefinitions);
@@ -191,6 +213,12 @@ insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,p
    and not has_schema_privilege('rm_min_writer','auth','USAGE') and not has_function_privilege('rm_min_writer','auth.uid()','EXECUTE')
    and not has_any_column_privilege('rm_min_writer','auth.users','SELECT') and not has_schema_privilege('rm_min_writer','public','CREATE')
    and not has_schema_privilege('rm_min_writer','ga_private','CREATE') and not has_database_privilege('rm_min_writer',current_database(),'CREATE');`);
+  if(observed){
+   denied('Excel owner cannot execute native patch',adminRole,"set session authorization cp_excel_owner;select public.ga_roadmap_native_patch('[]');",/permission denied for function/);
+   check('Excel owner has no focused privileges',`select not exists(select from pg_class c where c.oid in ('public.roadmap_tasks'::regclass,'public.roadmap_study_sessions'::regclass,'public.akatsuki_requests'::regclass,'public.akatsuki_links'::regclass,'public.akatsuki_cursors'::regclass,'public.weekly_focus_entries'::regclass) and (has_table_privilege('cp_excel_owner',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') or has_any_column_privilege('cp_excel_owner',c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))) and not has_sequence_privilege('cp_excel_owner','public.akatsuki_seq','USAGE,SELECT,UPDATE');`);
+   denied('BYPASSRLS operator cannot delete protected child','postgres',`delete from public.roadmap_tasks where id=${lit(id(401))};`,/RM_MIN_CHECKED_WRITER_REQUIRED/);
+   assert.equal(data(),before);
+  }
   for(const r of ['postgres','anon','authenticated','service_role','authenticator'])denied(r+' cannot currently SET writer',r,'set role rm_min_writer;',/permission denied to set role/);
   denied('browser cannot call bridge','authenticated',claims(a)+'select ga_private.rm_min_request_actor();',/permission denied/);
   denied('writer cannot read Auth',adminRole,'set session authorization rm_min_writer;select id from auth.users;',/permission denied/);
@@ -241,7 +269,7 @@ delete from public.roadmap_tasks where id=${lit(id(31))};`);
   denied('inverse refuses genuine synthetic admissions','postgres',marker+inverseSql,/RM_MANAGED_INVERSE_NONEMPTY/);
   denied('integrated inverse refuses genuine synthetic admissions','postgres',marker+integratedInverse,/RM_MANAGED_INVERSE_NONEMPTY/);
   assert.equal(data(),postPilotData);assert.equal(catalog(),postPilotCatalog);
-  console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,preAdmissionPostcommitInverse:true,integratedTransactionRollback:true,integratedPreAdmissionPostcommitInverse:true,sixInboundForeignKeysTested:true,fourLegacyReplacements:true,scopedPrivilegeCells:30,nonemptyInverseRefused:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
+  console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),observedOperatorProfileModel:observed,syntheticDdlSideEffectTests:observed,exactHostedEventTriggersQualified:false,fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,preAdmissionPostcommitInverse:true,integratedTransactionRollback:true,integratedPreAdmissionPostcommitInverse:true,sixInboundForeignKeysTested:true,fourLegacyReplacements:true,scopedPrivilegeCells:30,nonemptyInverseRefused:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
  }finally{if(created)docker(['rm','-f',db]);}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)await run();
