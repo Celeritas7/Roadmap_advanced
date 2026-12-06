@@ -105,7 +105,13 @@ export function browserRoots(capture){
    const grants=b.routine_privileges.filter(p=>identity(p)===identity(r)&&browser.includes(p.role));
    return {identity:JSON.parse(identity(r)),bodySha256:r.body_sha256,definitionSha256:r.definition_sha256,
     definitionMetadataSha256:sha(JSON.stringify(r)),privilegesSha256:sha(JSON.stringify(grants)),
-    browserExecuteRoles:grants.filter(p=>p.execute_allowed).map(p=>p.role).sort()};
+    browserExecuteRoles:grants.filter(p=>p.execute_allowed).map(p=>p.role).sort(),
+    // Only catalog-observed associations. PL/pgSQL, dynamic SQL and
+    // trigger paths can be absent from pg_depend; retain this limitation.
+    catalogDependencies:b.dependencies.filter(x=>(x.class==='pg_catalog.pg_proc'&&x.object_oid===r.oid)||
+      (x.referenced_class==='pg_catalog.pg_proc'&&x.referenced_oid===r.oid)).map(x=>sha(JSON.stringify(x))),
+    triggerAssociations:b.triggers.filter(t=>t.function_schema===r.schema&&t.function_name===r.name&&t.function_types===r.types)
+      .map(x=>({relation:x.schema+'.'+x.relation,definitionSha256:x.definition_sha256,functionBodySha256:x.function_body_sha256}))};
   }).sort((a,b)=>JSON.stringify(a.identity).localeCompare(JSON.stringify(b.identity)));
 }
 
@@ -129,6 +135,54 @@ export function bindPrivateEvidence(roots,records){
  }
  return roots.map(r=>({...r,...(evidence.get(JSON.stringify(r.identity))??{bodyMatched:false,definitionMatched:false}),
   disposition:'REVIEW_REQUIRED',indirectClosureVerified:false}));
+}
+
+// Consume retained private body JSON and original SQL source files without
+// re-asking the operator to copy 68 bodies into a new format. Match the bytes
+// to observed fingerprints, not a lexical match or an asserted hash. A match
+// shared by two signatures is evidence of the bytes only, not of identity,
+// definition, grants or safety. No evidence body is emitted in the packet.
+export function collectExactEvidence(roots,inputs){
+ const byBody=new Set(roots.map(r=>r.bodySha256)),byDefinition=new Set(roots.map(r=>r.definitionSha256));
+ const bodies=new Map(),definitions=new Map();
+ const consider=s=>{
+  const h=sha(s.replaceAll('\r',''));
+  if(byBody.has(h))bodies.set(h,s);
+  const d=sha(s);
+  if(byDefinition.has(d))definitions.set(d,s);
+ };
+ const sql=s=>{
+  consider(s);
+  // Exact dollar-quoted text, without interpreting or executing SQL.
+  const pattern=/\$[A-Za-z_][A-Za-z_0-9]*\$|\$\$/g;
+  let m;
+  while((m=pattern.exec(s))){
+   const end=s.indexOf(m[0],pattern.lastIndex);
+   if(end===-1)break;
+   consider(s.slice(pattern.lastIndex,end));
+   pattern.lastIndex=end+m[0].length;
+  }
+ };
+ let visited=0;
+ for(const input of inputs){
+  assert.equal(typeof input,'string');
+  assert.ok(Buffer.byteLength(input)<=32*1024*1024);
+  const trimmed=input.trimStart();
+  if(trimmed.startsWith('{')||trimmed.startsWith('[')){
+   let value;
+   try{value=JSON.parse(input)}catch{throw Error('Invalid retained evidence JSON');}
+   const stack=[value];
+   while(stack.length){
+    const v=stack.pop();assert.ok(++visited<=1000000);
+    if(typeof v==='string')sql(v);
+    else if(v&&typeof v==='object')for(const child of Object.values(v))stack.push(child);
+   }
+  }else sql(input);
+ }
+ return roots.filter(r=>bodies.has(r.bodySha256)).map(r=>({
+  identity:r.identity,body:bodies.get(r.bodySha256),
+  ...(definitions.has(r.definitionSha256)?{definition:definitions.get(r.definitionSha256)}:{})
+ }));
 }
 
 // Source-reviewed registry routes: preserve existing registry behavior. The
@@ -185,8 +239,8 @@ async function privateFile(path,cap){
  return readFile(path);
 }
 async function main(){
- const [mode,rawPath,evidencePath,registrationPath,releasePath,outPath,...rest]=process.argv.slice(2);
- assert.ok(mode==='--private'&&rawPath&&evidencePath&&registrationPath&&releasePath&&outPath&&!rest.length);
+ const [mode,rawPath,registrationPath,releasePath,outPath,...evidencePaths]=process.argv.slice(2);
+ assert.ok(mode==='--private'&&rawPath&&registrationPath&&releasePath&&outPath&&evidencePaths.length&&evidencePaths.length<=256);
  const {parseInstallCatalog,verifySourceManifest}=await import('../minimum-install-review/review.mjs');
  const {sqlSha256}=await verifySourceManifest();
  assert.equal(sqlSha256,'2b80b6a836c66197bdda3c45dc78569f23ef9ca1833705f74a6f33216e09d783');
@@ -195,10 +249,17 @@ async function main(){
  const c=parseInstallCatalog(raw.toString('utf8'));
  assert.equal(c.broad.catalogDigest,captured.broad);assert.equal(c.supplement.catalogDigest,captured.focused);
  const roots=browserRoots(c);assert.equal(roots.length,68);
- const records=JSON.parse((await privateFile(evidencePath,32*1024*1024)).toString('utf8'));
+ const registrationBytes=await privateFile(registrationPath,4*1024*1024),releaseBytes=await privateFile(releasePath,4*1024*1024);
+ const inputs=[registrationBytes.toString('utf8'),releaseBytes.toString('utf8')];
+ let total=registrationBytes.length+releaseBytes.length;
+ for(const path of evidencePaths){
+  const bytes=await privateFile(path,32*1024*1024);total+=bytes.length;
+  assert.ok(total<=128*1024*1024);inputs.push(bytes.toString('utf8'));
+ }
+ const records=collectExactEvidence(roots,inputs);
  const dispositions=bindPrivateEvidence(roots,records);
  const acl=prepareAcl(c);
- const registry=registryWitness(c.broad,await privateFile(registrationPath,4*1024*1024),await privateFile(releasePath,4*1024*1024));
+ const registry=registryWitness(c.broad,registrationBytes,releaseBytes);
  const base=fileURLToPath(new URL('../../',import.meta.url));
  const parent=await realpath(dirname(resolve(outPath)));
  const output=resolve(parent,resolve(outPath).split(/[/\\]/).at(-1));
