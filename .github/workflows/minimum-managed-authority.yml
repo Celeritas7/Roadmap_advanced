@@ -46,6 +46,8 @@ jobs:
           node --check access/minimum-closure/managed-authority.mjs
           node --check access/minimum-closure/integrated-rollback.mjs
           node access/minimum-closure/managed-authority.mjs --disposable-only
+          node --check access/minimum-closure/observed-authority.mjs
+          node access/minimum-closure/managed-authority.mjs --disposable-only --observed-profile
         env:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-managed-authority
           RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-managed-authority
