@@ -50,6 +50,8 @@ jobs:
           node access/minimum-closure/managed-authority.mjs --disposable-only
           node --check access/minimum-closure/observed-authority.mjs
           node --check access/minimum-closure/production-candidate.mjs
+          node --check access/minimum-closure/final-qualification.mjs
+          node --check access/minimum-closure/final-transaction-fixture.mjs
           node access/minimum-closure/managed-authority.mjs --disposable-only --observed-profile
         env:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-managed-authority

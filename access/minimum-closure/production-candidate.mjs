@@ -206,23 +206,35 @@ function replaceBlock(sql,delimiter,code,replacement){
  const hits=[...sql.matchAll(re)].filter(x=>x[0].includes(code));need(hits.length===1,'RM_FINAL_GUARD_ANCHOR');
  return exact(sql,hits[0][0],replacement);
 }
-function renderReview(packet,meta,query,events){
- const before=snapshot(meta),after=postSnapshot(meta,packet),profile=actualProfile;
+// Shared renderer: the local private path retains its hard-coded digests.
+function renderGuardedReview(packet,meta,query,events,profile,pins){
+ const before=snapshot(meta),after=postSnapshot(meta,packet);
+ const permitted={...exclusions,memberships:[{...custody,grantor:profile.bootstrap}]};
  let f=packet.forward_review_transaction,i=packet.inverse_review_transaction;
- need(sha(f)===forwardPin&&sha(i)===inversePin,'RM_FINAL_TRANSACTION_PINS');
+ need(sha(f)===pins.forward&&sha(i)===pins.inverse,'RM_FINAL_TRANSACTION_PINS');
  need(f.includes('RM_A5C_REVIEW_ONLY_NOT_APPROVED')&&i.includes('RM_A5C_REVIEW_ONLY_NOT_APPROVED'),'RM_FINAL_REFUSAL_LOST');
  f=replaceBlock(f,'fixture','RM_MIN_DISPOSABLE_ONLY',settings+targetGuard(profile,false)+lockSql+eventGuard(events)+snapshotGuard(query,before)+startWitness());
  const admin="'rm_fixture_admin'::regrole";
  need(f.split(admin).length===3,'RM_FINAL_CREATOR_ANCHORS');f=f.replaceAll(admin,lit(profile.bootstrap)+"::regrole");
  f=exact(f,"set local rm_native_safety.fixture='synthetic-only';\n",'');
  f=replaceBlock(f,'guard','RM_NATIVE_DISPOSABLE_ONLY',targetGuard(profile,true)+custodyGuard(profile));
- const post="set local search_path='';\n"+targetGuard(profile,true)+eventGuard(events)+custodyGuard(profile)+fullInstalledGuard(profile)+newObjectsGuard(f)+snapshotGuard(query,after,exclusions)+finishWitness();
+ const post="set local search_path='';\n"+targetGuard(profile,true)+eventGuard(events)+custodyGuard(profile)+fullInstalledGuard(profile)+newObjectsGuard(f)+snapshotGuard(query,after,permitted)+finishWitness();
  f=exact(f,"\nrollback;\n","\n"+post+"rollback;\n");
- i=replaceBlock(i,'guard','RM_MANAGED_INVERSE_DISPOSABLE_ONLY',settings+targetGuard(profile,true)+lockSql+privateLock+eventGuard(events)+custodyGuard(profile)+fullInstalledGuard(profile)+newObjectsGuard(f)+snapshotGuard(query,after,exclusions)+startWitness());
+ i=replaceBlock(i,'guard','RM_MANAGED_INVERSE_DISPOSABLE_ONLY',settings+targetGuard(profile,true)+lockSql+privateLock+eventGuard(events)+custodyGuard(profile)+fullInstalledGuard(profile)+newObjectsGuard(f)+snapshotGuard(query,after,permitted)+startWitness());
  i=exact(i,"\nrollback;\n","\nset local search_path='';\n"+targetGuard(profile,false)+eventGuard(events)+snapshotGuard(query,before)+finishWitness()+"rollback;\n");
  need(i.indexOf('RM_MANAGED_INVERSE_NONEMPTY')>=0&&i.indexOf('RM_MANAGED_INVERSE_NONEMPTY')<i.indexOf('drop trigger rm_min_fence on public.roadmap_tasks restrict;'),'RM_FINAL_INVERSE_GUARD_ORDER');
  for(const sql of [f,i])need((sql.match(/^begin;$/gm)||[]).length===1&&(sql.match(/^rollback;$/gm)||[]).length===1&&!/^commit;$/m.test(sql)&&sql.includes('RM_A5C_REVIEW_ONLY_NOT_APPROVED'),'RM_FINAL_REVIEW_BOUNDARY');
  return {f,i};
+}
+function renderReview(packet,meta,query,events){
+ return renderGuardedReview(packet,meta,query,events,actualProfile,{forward:forwardPin,inverse:inversePin});
+}
+// Test-only renderer; the execution adapter separately guards the owned
+// synthetic database. Does not read any actual private catalog.
+export function renderFixtureReview(packet,meta,query,events){
+ return renderGuardedReview(packet,meta,query,events,{database:'rm_min_fixture',bootstrap:'rm_fixture_admin',tls:false},{
+  forward:sha(packet.forward_review_transaction),inverse:sha(packet.inverse_review_transaction)
+ });
 }
 // Add the same new SQL checks to the established disposable integrated runner.
 export function fixtureGuardedForward(sql,events,bootstrap){
