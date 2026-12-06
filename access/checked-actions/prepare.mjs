@@ -23,7 +23,11 @@ export async function actionDelta(){
   if (tg_op<>'INSERT' and old.from_app='rm' and old.to_app='wf' and old.kind in ('task.done','task.skipped'))
    or (tg_op<>'DELETE' and new.from_app='rm' and new.to_app='wf' and new.kind in ('task.done','task.skipped')) then
    if current_user='authenticated' and tg_op<>'DELETE' then
-    decision:=ga_private.rm_min_command_guard(tg_op,old,new);
+    if tg_op='INSERT' then
+     decision:=ga_private.rm_min_command_guard(tg_op,null::public.akatsuki_requests,new);
+    else
+     decision:=ga_private.rm_min_command_guard(tg_op,old,new);
+    end if;
     if decision=1 then return new;elsif decision=2 then return old;end if;
    end if;
    raise exception 'RM_MIN_CHECKED_WRITER_REQUIRED' using errcode='42501';
