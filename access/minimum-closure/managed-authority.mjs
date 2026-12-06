@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
 import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 const fixturePin='996aacf70e165325fd3414a4262d8c409837ed72';
 const companionPin='d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a';
@@ -198,4 +199,4 @@ delete from public.roadmap_tasks where id=${lit(id(31))};`);
   console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,preAdmissionPostcommitInverse:true,nonemptyInverseRefused:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
  }finally{if(created)docker(['rm','-f',db]);}
 }
-await run();
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)await run();
