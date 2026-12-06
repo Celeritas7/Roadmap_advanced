@@ -193,14 +193,14 @@ export const registryPin=Object.freeze({
  releaseBlob:'93bb50e801ae511328556c8a8c954bdd04832f5d'
 });
 const registry='akatsuki_contract_';
-const reg=(name,types,writes,calls=[],root=true)=>({name:registry+name,types,writes:writes.map(x=>registry+x),calls:calls.map(x=>registry+x),root});
+const reg=(name,types,writes,calls=[],root=true,reads=[])=>({name:registry+name,types,writes:writes.map(x=>registry+x),reads:reads.map(x=>registry+x),calls:calls.map(x=>registry+x),root});
 export const registryRoutes=Object.freeze([
  reg('register','text, jsonb',['apps','services']),
- reg('version_change_text','text, text, text, text, integer, text',[],['version_change']),
- reg('request_change','text, uuid, integer, jsonb',['requests','request_events']),
- reg('dependency_change','text, integer, jsonb',['dependencies','dependency_events']),
- reg('health_report','integer, jsonb',['health','health_events']),
- reg('version_change','text, text, text, text, integer, jsonb',['versions','version_events'],[],false),
+ reg('version_change_text','text, text, text, text, integer, text',[],['version_change'],true,['services','versions']),
+ reg('request_change','text, uuid, integer, jsonb',['requests','request_events'],[],true,['requests','apps','services','versions']),
+ reg('dependency_change','text, integer, jsonb',['dependencies','dependency_events'],[],true,['dependencies','apps','services']),
+ reg('health_report','integer, jsonb',['health','health_events'],[],true,['health','apps','services','dependencies','versions']),
+ reg('version_change','text, text, text, text, integer, jsonb',['versions','version_events'],[],false,['services','versions']),
  reg('version_immutable','',[],[],false)
 ]);
 function lastBody(sql,name){
@@ -221,14 +221,15 @@ export function registryWitness(broad,registrationBytes,releaseBytes){
   assert.equal(r.security_definer,route.name!==registry+'version_immutable');
   // Full definition equality is not inferred from body and selected fields.
   const touched=new Set(route.writes);
-  const observedRelations=b.relations.filter(x=>x.schema==='public'&&touched.has(x.name));
+  const mentioned=new Set([...route.writes,...route.reads]);
+  const observedRelations=b.relations.filter(x=>x.schema==='public'&&mentioned.has(x.name));
   const triggers=b.triggers.filter(x=>x.schema==='public'&&touched.has(x.relation));
   const foreignKeys=b.constraints.filter(x=>x.type==='f'&&
     ((x.schema==='public'&&touched.has(x.relation))||(x.target_schema==='public'&&touched.has(x.target_relation))));
   return {...route,bodyMatched:true,observedRelations:observedRelations.length,
-   missingRelations:route.writes.filter(x=>!observedRelations.some(r=>r.name===x)),
-   triggerFingerprints:triggers.map(x=>({relation:x.relation,name:x.name,definitionSha256:x.definition_sha256,functionBodySha256:x.function_body_sha256})),
-   foreignKeyFingerprints:foreignKeys.map(x=>({relation:x.relation,name:x.name,target:x.target_relation,
+   missingRelations:[...mentioned].filter(x=>!observedRelations.some(r=>r.name===x)),
+   triggerFingerprints:triggers.map(x=>({relation:x.schema+'.'+x.relation,name:x.name,enabled:x.enabled,internal:x.internal,functionIdentity:[x.function_schema,x.function_name,x.function_types],definitionSha256:x.definition_sha256,functionBodySha256:x.function_body_sha256})),
+   foreignKeyFingerprints:foreignKeys.map(x=>({relation:x.schema+'.'+x.relation,name:x.name,target:x.target_schema+'.'+x.target_relation,
     deleteAction:x.delete_action,updateAction:x.update_action,definitionSha256:x.definition_sha256})),
    sourceDisposition:'REGISTRY_SCOPE_ONLY_PENDING_INSTALLED_DEPENDENCIES',installedClosureVerified:false};
  });
