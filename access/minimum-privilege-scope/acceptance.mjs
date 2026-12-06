@@ -63,7 +63,7 @@ const unchangedSql="select jsonb_build_object("+
  "'routines',(select jsonb_agg(jsonb_build_array(p.oid,p.proowner,p.proacl::text) order by p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('auth','public','ga_private'))"+
  ")::text;";
 const sort=rows=>[...rows].sort((a,b)=>key(a).localeCompare(key(b)));
-export function rehearseScopedPrivileges(context){
+export function rehearseScopedPrivileges(context,preparePlan){
  const {sql,t,publicState,protectedState}=context;
  assert.match(context.names,/^rm-min-[0-9a-f]{12}$/);
  assert.equal(context.db,context.names+'-db');assert.match(context.origin,/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -76,6 +76,23 @@ export function rehearseScopedPrivileges(context){
  sql(transaction(grant));
  const direct=()=>JSON.parse(sql(aclSql)),effective=()=>JSON.parse(sql(effectiveSql)),unchanged=()=>sql(unchangedSql);
  const before={direct:direct(),effective:effective(),other:unchanged()};
+ const prepared=preparePlan?.();
+ const byCode={a:'INSERT',r:'SELECT',w:'UPDATE',d:'DELETE',D:'TRUNCATE',t:'TRIGGER',m:'MAINTAIN',x:'REFERENCES',U:'USAGE'};
+ const normalize=rows=>rows.map(r=>JSON.stringify([r.schema,r.relation,r.role,r.grantor,r.privilege,r.grant_option])).sort();
+ const checkPrepared=(phase,actual)=>{
+  if(!prepared)return;
+  const proposed=prepared.relations.flatMap(r=>{
+   const [schema,relation]=r.relation.split('.');
+   return r[phase].map(c=>({schema,relation,role:c.role,grantor:c.grantor,
+    privilege:byCode[c.code],grant_option:c.grantOption}));
+  });
+  assert.deepEqual(normalize(proposed),normalize(actual.filter(r=>prepared.relations.some(x=>x.relation===r.schema+'.'+r.relation))));
+ };
+ if(prepared){
+  assert.equal(prepared.forward.length,30);assert.equal(prepared.inverse.length,30);
+  assert.equal(prepared.directInverseReconstructed,true);assert.equal(prepared.effectiveDeltaVerified,false);
+  checkPrepared('before',before.direct);
+ }
  for(const d of descriptors){
   const k=key(d);
   const entries=before.direct.filter(x=>key(x)===k);
@@ -96,8 +113,8 @@ export function rehearseScopedPrivileges(context){
  // and no blanket role changes. Real hosted inverse still needs grantor review.
  assert.throws(()=>sql(transaction(revoke+"\ndo $$begin raise exception 'RM_ACL_SYNTHETIC_ABORT';end$$;")),/RM_ACL_SYNTHETIC_ABORT/);
  verify(before,'failed transaction');
- sql(transaction(revoke));verify(expected,'forward');
- sql(transaction(grant));verify(before,'exact inverse');
+ sql(transaction(revoke));verify(expected,'forward');checkPrepared('expectedDirectAfter',direct());
+ sql(transaction(grant));verify(before,'exact inverse');checkPrepared('before',direct());
  sql(transaction(revoke));verify(expected,'reapplied containment');
  const noReset=sql("select last_value::text||':'||is_called::text from public.akatsuki_seq;");
  for(const role of seqRoles){
@@ -113,7 +130,7 @@ export function rehearseScopedPrivileges(context){
  t.diagnostic(JSON.stringify({scopedPrivilegeRehearsal:{exactFixtureCells:delta.size,tableCells:28,sequenceCells:2,
   allRoleEffectiveCells:rows.length,directAclEntriesPreserved:true,unrelatedPrivilegeCellsPreserved:true,
   inverseExact:true,failedTransactionRestored:true,sequenceSetvalDenied:true,sequenceUsagePreserved:true,
-  fixtureGrantorOnly:true,productionQualified:false,installedClosureVerified:false}}));
+  fixtureGrantorOnly:true,catalogBoundPreparationVerified:!!prepared,productionQualified:false,installedClosureVerified:false}}));
  // Keep the reduction in place for the original full signed integration suite.
  return Object.freeze({verifyScopedAcl(){
   const filter=rows=>rows.filter(x=>tables.includes(x.relation)||x.relation==='akatsuki_seq');
