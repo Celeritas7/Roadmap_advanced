@@ -21,7 +21,7 @@ const same=(a:unknown,b:unknown)=>JSON.stringify(canonical(a))===JSON.stringify(
 const refused=()=>Error('Action not confirmed. The original saved request was retained.')
 function need(ok:unknown):asserts ok{if(!ok)throw refused()}
 const validInput=(p:unknown):p is Input=>object(p)&&uuid(p.taskId)&&positive(p.baseSeq)&&
- ['task.done','task.skipped'].includes(String(p.kind))&&(p.suggestionId===null||typeof p.suggestionId==='string'&&p.suggestionId.trim().length>0&&bytes(p.suggestionId)<=200)&&
+ (p.kind==='task.done'||p.kind==='task.skipped')&&(p.suggestionId===null||typeof p.suggestionId==='string'&&p.suggestionId.trim().length>0&&bytes(p.suggestionId)<=200)&&
  (p.kind==='task.done'?p.reason===null:typeof p.reason==='string'&&p.reason.trim()===p.reason&&!!p.reason&&bytes(p.reason)<=500)
 const exactInput=(p:Input):Input=>({taskId:p.taskId,baseSeq:p.baseSeq,kind:p.kind,suggestionId:p.suggestionId,reason:p.reason})
 function parse(raw:string,owner:string,taskId:string):Saved{
