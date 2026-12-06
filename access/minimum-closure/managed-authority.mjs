@@ -1,6 +1,7 @@
 // RM-A5C exact-source managed-authority comparison. Never a hosted installer.
 import assert from 'node:assert/strict';
 import {inverseSql} from './managed-inverse.mjs';
+import {eventWitness,eventGuard,fixtureGuardedForward,fixtureSnapshotTests} from './production-candidate.mjs';
 import {preservationDigest,preservationGuard,guardedForward,simulatedEvents} from './observed-authority.mjs';
 import {prepareIntegrated,dependencyTables,aclWitnessSql,fkShapeSql,seedDependencies,protectedDependenciesSql,ordinaryDeleteWitnessSql} from './integrated-rollback.mjs';
 import {readFile} from 'node:fs/promises';
@@ -172,6 +173,12 @@ grant execute on function public.rm_fixture_excel_entry() to anon;`);
   if(observed){
    unchangedDigest=op(preservationDigest+';');
    integratedForward=guardedForward(integratedForward,unchangedDigest);
+   const eventRows=JSON.parse(op("set search_path='';select "+eventWitness+';'));
+   assert.equal(eventRows.length,2);
+   fixtureSnapshotTests(op,denied,marker);
+   const wrongEvents=structuredClone(eventRows);wrongEvents[0].body_sha256='0'.repeat(64);
+   denied('candidate event fingerprint drift refuses transaction','postgres',marker+"begin;set local search_path='';\n"+eventGuard(wrongEvents)+'rollback;',/RM_FINAL_EVENT_DRIFT/);
+   integratedForward=fixtureGuardedForward(integratedForward,eventRows,adminRole);
    // Establish the clean control before injecting either side effect; never
    // accept a generic guard error in place of the expected negative case.
    op(marker+exact(integratedForward,'\ncommit;','\nrollback;'));
