@@ -1,0 +1,23 @@
+name: RM-A5C normal application integration
+on:
+  pull_request:
+    paths:
+      - 'access/application-integration/**'
+      - '.github/workflows/application-integration.yml'
+permissions:
+  contents: read
+jobs:
+  disposable-application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Identity and stale-response regression
+        run: node --experimental-strip-types --test access/application-integration/plan-filter.test.mjs
+      - name: Compose and typecheck the normal application
+        run: node access/application-integration/build-acceptance.mjs --fixture
