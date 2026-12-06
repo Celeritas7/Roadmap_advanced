@@ -34,24 +34,35 @@ const oidList=a=>a.map(s=>'to_regprocedure('+lit(s)+')').join(',');
 const legacyOids=oidList(legacy);
 const newPublicOids=oidList(functions.filter(x=>x[0].startsWith('public.')).map(x=>x[0]));
 const routineMeta="case when p.oid in ("+legacyOids+") then (to_jsonb(p)-'prosrc'-'prosqlbody'-'proargdefaults')||jsonb_build_object('arguments',pg_get_function_arguments(p.oid),'result',pg_get_function_result(p.oid)) else to_jsonb(p) end";
+// The receiver intentionally grants exactly one public-schema USAGE cell
+// to the new writer. Remove only that cell from the preservation comparison;
+// installedGuard must separately prove its exact grantor, scope and options.
+// Canonical ACL cell ordering is semantic, not storage order. Other schemas
+// retain their complete original metadata.
+const intendedPublicUsage="exists(select from pg_roles w where w.rolname='rm_min_writer' and w.oid=a.grantee) and a.grantor='postgres'::regrole and a.privilege_type='USAGE' and not a.is_grantable";
+const schemaMeta="case when n.nspname='public' then (to_jsonb(n)-'nspacl')||jsonb_build_object('acl_cells',(select coalesce(jsonb_agg(jsonb_build_array(a.grantee,a.grantor,a.privilege_type,a.is_grantable) order by a.grantee,a.grantor,a.privilege_type,a.is_grantable),'[]') from aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a where not ("+intendedPublicUsage+"))) else to_jsonb(n) end";
 const sectionSql={
  routines:"(select coalesce(jsonb_object_agg(n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',encode(sha256(convert_to(("+routineMeta+")::text,'UTF8')),'hex')),'{}') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname not in ('pg_catalog','information_schema','ga_private') and n.nspname not like 'pg_toast%' and n.nspname not like 'pg_temp%' and not exists(select from unnest(array["+newPublicOids+"]) x where x=p.oid))",
  defaults:"(select coalesce(jsonb_agg(to_jsonb(d) order by d.oid),'[]') from pg_default_acl d)",
  events:"(select coalesce(jsonb_agg(to_jsonb(e) order by e.oid),'[]') from pg_event_trigger e)",
- schemas:"(select coalesce(jsonb_agg(to_jsonb(n) order by n.oid),'[]') from pg_namespace n where n.nspname not in ('ga_private','pg_catalog','information_schema') and n.nspname not like 'pg_temp%' and n.nspname not like 'pg_toast%')",
+ schemas:"(select coalesce(jsonb_object_agg(n.nspname,encode(sha256(convert_to(("+schemaMeta+")::text,'UTF8')),'hex')),'{}') from pg_namespace n where n.nspname not in ('ga_private','pg_catalog','information_schema') and n.nspname not like 'pg_temp%' and n.nspname not like 'pg_toast%')",
  roles:"(select jsonb_agg(to_jsonb(r)-'rolpassword' order by r.oid) from pg_roles r where r.rolname<>'rm_min_writer')",
  members:"(select coalesce(jsonb_agg(to_jsonb(m) order by m.roleid,m.member,m.grantor),'[]') from pg_auth_members m where not exists(select from pg_roles r where r.rolname='rm_min_writer' and r.oid in (m.roleid,m.member,m.grantor)))",
 };
 const shaExpr=expr=>"encode(sha256(convert_to(("+expr+")::text,'UTF8')),'hex')";
-const witness="jsonb_build_object("+Object.entries(sectionSql).map(([name,expr])=>lit(name)+','+(name==='routines'?expr:shaExpr(expr))).join(',')+")";
+const keyedSections=['routines','schemas'];
+const witness="jsonb_build_object("+Object.entries(sectionSql).map(([name,expr])=>lit(name)+','+(keyedSections.includes(name)?expr:shaExpr(expr))).join(',')+")";
 export const preservationDigest="set search_path='';select "+witness;
 const guardPrefix="do $profile$ begin if current_database()<>'rm_min_fixture' or current_user<>'postgres' or session_user<>'postgres' or current_setting('rm_min.fixture',true) is distinct from 'synthetic-only' then raise exception 'RM_PROFILE_DISPOSABLE_ONLY';end if;\n";
 export function preservationGuard(serialized){
  const expected=JSON.parse(serialized);
  assert.deepEqual(Object.keys(expected).sort(),Object.keys(sectionSql).sort());
  assert.ok(Object.keys(expected.routines).length>0);
- for(const [key,value] of Object.entries(expected))if(key!=='routines')assert.match(value,/^[0-9a-f]{64}$/);
- for(const value of Object.values(expected.routines))assert.match(value,/^[0-9a-f]{64}$/);
+ assert.ok(Object.hasOwn(expected.schemas,'public'));
+ for(const [key,value] of Object.entries(expected)){
+  if(keyedSections.includes(key)){for(const digest of Object.values(value))assert.match(digest,/^[0-9a-f]{64}$/);}
+  else assert.match(value,/^[0-9a-f]{64}$/);
+ }
  // Diagnostics contain fixture-only routine identities and section labels,
  // not stored bodies or application rows. Each section is still mandatory.
  const guard="do $preserve$ declare wanted jsonb:="+lit(serialized)+"::jsonb; actual jsonb; changes text; section text; begin\n"+
@@ -59,7 +70,7 @@ export function preservationGuard(serialized){
  "actual:="+witness+";\n"+
  "for section in select jsonb_object_keys(wanted) loop\n"+
  " if actual->section is distinct from wanted->section then\n"+
- "  if section='routines' then select string_agg(k,', ' order by k) into changes from (select jsonb_object_keys(wanted->'routines') k union select jsonb_object_keys(actual->'routines') k) u where wanted->'routines'->k is distinct from actual->'routines'->k; end if;\n"+
+ "  if section in ('routines','schemas') then select string_agg(k,', ' order by k) into changes from (select jsonb_object_keys(wanted->section) k union select jsonb_object_keys(actual->section) k) u where wanted->section->k is distinct from actual->section->k; end if;\n"+
  "  raise exception 'RM_PROFILE_UNRELATED_METADATA_DRIFT: % %',section,coalesce(changes,'');\n"+
  " end if;\nend loop;\nend $preserve$;";
  return "set local search_path='';\n"+guard;
@@ -102,6 +113,9 @@ export function installedGuard(){
   require((use?'':'not ')+"has_schema_privilege("+lit(actor)+",'ga_private','USAGE')","RM_PROFILE_SCHEMA_USAGE");
  }
  require("not exists(select from pg_namespace n cross join lateral aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a where n.nspname='ga_private' and (a.grantee=0 or pg_get_userbyid(a.grantee) not in ('postgres','rm_min_writer','anon','authenticated','service_role') or (a.grantee<>n.nspowner and (a.privilege_type<>'USAGE' or a.is_grantable))))","RM_PROFILE_SCHEMA_ACL");
+ subject='public';
+ require("(select count(*)=1 from pg_namespace n cross join lateral aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a where n.nspname='public' and "+intendedPublicUsage+")","RM_PROFILE_PUBLIC_WRITER_USAGE_CELL");
+ require("has_schema_privilege('rm_min_writer','public','USAGE') and not has_schema_privilege('rm_min_writer','public','USAGE WITH GRANT OPTION') and not has_schema_privilege('rm_min_writer','public','CREATE')","RM_PROFILE_PUBLIC_WRITER_EFFECTIVE");
  subject='rm_min_writer';
  require("(select count(*)=1 from pg_auth_members where roleid='rm_min_writer'::regrole or member='rm_min_writer'::regrole) and exists(select from pg_auth_members where roleid='rm_min_writer'::regrole and member='postgres'::regrole and grantor='rm_fixture_admin'::regrole and admin_option and not set_option and not inherit_option)","RM_PROFILE_CREATOR_CUSTODY");
  require("not pg_has_role('postgres','rm_min_writer','SET') and not pg_has_role('postgres','rm_min_writer','USAGE')","RM_PROFILE_OPERATOR_ROLE");
@@ -128,6 +142,8 @@ begin
    grant execute on function public.ga_roadmap_native_patch(jsonb) to cp_excel_owner;
   elsif current_setting('rm_fixture.ddl_mode',true)='old_acl' then
    grant execute on function public.rm_fixture_excel_entry() to authenticated;
+  elsif current_setting('rm_fixture.ddl_mode',true)='schema_acl' then
+   grant create on schema public to cp_excel_owner;
   end if;
  end if;
 end $event$;
