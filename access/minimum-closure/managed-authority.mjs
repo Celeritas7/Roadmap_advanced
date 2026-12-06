@@ -40,6 +40,13 @@ create function ga_private.rm_min_actor() returns uuid
 language plpgsql security invoker set search_path='' as $actor$
 begin return ga_private.rm_min_request_actor();end $actor$;
 revoke all on function ga_private.rm_min_actor() from public,anon,authenticated,service_role;`);
+ // A non-superuser cannot change the new owner's ACL after the transfer.
+ // Finalize callable ACLs as the original owner first; ownership change
+ // rewrites the owner/grantor rather than broadening the grants.
+ const acl=s.match(/revoke all on function ga_private\.rm_min_actor\(\),ga_private\.rm_min_validate\(uuid,bigint\),\n[\s\S]*?grant execute on function public\.ga_roadmap_receive_task_event\(bigint\),public\.ga_roadmap_ack_task_event\(bigint\),public\.ga_roadmap_stream_next\(\) to authenticated;/g);
+ assert.equal(acl?.length,1);
+ s=exact(s,acl[0],'');
+ s=exact(s,'grant create on schema public,ga_private to rm_min_writer;',acl[0]+'\ngrant create on schema public,ga_private to rm_min_writer;');
  s=exact(s,'grant create on schema public,ga_private to rm_min_writer;',custody+'\ngrant rm_min_writer to postgres with set true, inherit false granted by postgres;\ngrant create on schema public,ga_private to rm_min_writer;');
  s=exact(s,'revoke create on schema public,ga_private from rm_min_writer;','revoke create on schema public,ga_private from rm_min_writer;\nrevoke rm_min_writer from postgres granted by postgres;\n'+custody);
  assert.equal(s.split('auth.uid()').length-1,1);
@@ -131,6 +138,7 @@ insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,p
   check('private bridge owner and execute scope',`select (select proowner='postgres'::regrole and prosecdef from pg_proc where oid='ga_private.rm_min_request_actor()'::regprocedure)
    and has_function_privilege('rm_min_writer','ga_private.rm_min_request_actor()','EXECUTE')
    and not exists(select from pg_roles where rolname in ('anon','authenticated','service_role','authenticator') and has_function_privilege(rolname,'ga_private.rm_min_request_actor()','EXECUTE'));`);
+  check('exact checked RPC execution scope',`select (select count(*)=3 from pg_proc where oid in (${transfers.slice(2).map(s=>lit(s)+'::regprocedure').join(',')}) and has_function_privilege('authenticated',oid,'EXECUTE') and not has_function_privilege('anon',oid,'EXECUTE') and not has_function_privilege('service_role',oid,'EXECUTE'));`);
   check('only automatic administrator custody remains',`select (select count(*)=1 from pg_auth_members where roleid='rm_min_writer'::regrole or member='rm_min_writer'::regrole)
    and exists(select from pg_auth_members where roleid='rm_min_writer'::regrole and member='postgres'::regrole and grantor='rm_fixture_admin'::regrole and admin_option and not set_option and not inherit_option)
    and not pg_has_role('postgres','rm_min_writer','SET') and not pg_has_role('postgres','rm_min_writer','USAGE')
