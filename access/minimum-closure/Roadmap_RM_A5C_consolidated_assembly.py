@@ -235,27 +235,43 @@ def review(catalog,worksheet,review_blobs):
             continue
         writes,calls,dynamic=scan(parts[1],relation_names,set(by_name))
         details[k]={"body_rebound":True,"writes":sorted(writes),"calls":sorted(calls),"dynamic":sorted(dynamic)}
+    rules_by_relation=defaultdict(list)
+    defaults_by_relation=defaultdict(list)
+    for r in catalog["rules"]:rules_by_relation[r["relation"].lower()].append(r)
+    for r in catalog["columns"]:
+        if r["default_expression"] is not None:defaults_by_relation[r["relation"].lower()].append(r)
     lead_reports=[]
     for root in sorted(roots):
-        queue=deque([root]);seen=set();writes=set();dynamic=set();unknown=set();effects=set()
-        while queue:
-            k=queue.popleft()
-            if k in seen:continue
-            seen.add(k)
-            d=details.get(k)
-            if not d or not d["body_rebound"]:unknown.add(k);continue
-            writes.update(d["writes"]);dynamic.update(d["dynamic"])
-            for name in d["calls"]:queue.extend(by_name[name]-seen)
-            for rel in d["writes"]:
-                for t in trig_by_relation[rel]:
-                    tk=(t["function_schema"],t["function_name"],t["function_types"])
-                    effects.add(("trigger",t["schema"],t["relation"],t["name"]))
-                    if tk in routines and routines[tk]["body_sha256"]==t["function_body_sha256"]:queue.append(tk)
-                    else:unknown.add(tk)
-                for fk in fk_by_target[rel]:
-                    if fk["delete_action"] in {"c","n","d"} or fk["update_action"] in {"c","n","d"}:
-                        effects.add(("foreign-key",fk["schema"],fk["relation"],fk["name"]))
-        lead_reports.append({"identity":root,"reachable_candidates":[signature(k) for k in sorted(seen)],"protected_write_leads":sorted(writes&CORE),"all_write_leads":sorted(writes),"dynamic_ddl_sequence_leads":sorted(dynamic),"unbound_candidate_callees":[signature(k) for k in sorted(unknown)],"trigger_fk_leads":sorted(effects),"disposition":"REVIEW_REQUIRED"})
+        queue=deque([root]);relqueue=deque();seen=set();seenrel=set();writes=set();dynamic=set();unknown=set();effects=set()
+        while queue or relqueue:
+            if queue:
+                k=queue.popleft()
+                if k in seen:continue
+                seen.add(k)
+                d=details.get(k)
+                if not d or not d["body_rebound"]:unknown.add(k);continue
+                writes.update(d["writes"]);dynamic.update(d["dynamic"]);relqueue.extend(d["writes"])
+                for name in d["calls"]:queue.extend(by_name[name]-seen)
+                continue
+            rel=relqueue.popleft()
+            if rel in seenrel:continue
+            seenrel.add(rel)
+            for t in trig_by_relation[rel]:
+                tk=(t["function_schema"],t["function_name"],t["function_types"])
+                effects.add(("trigger",t["schema"],t["relation"],t["name"]))
+                if tk in routines and routines[tk]["body_sha256"]==t["function_body_sha256"]:queue.append(tk)
+                else:unknown.add(tk)
+            for fk in fk_by_target[rel]:
+                if fk["delete_action"] in {"c","n","d"} or fk["update_action"] in {"c","n","d"}:
+                    effects.add(("foreign-key",fk["schema"],fk["relation"],fk["name"]))
+                    relqueue.append(fk["relation"].lower())
+            for kind,items,field in (("rule",rules_by_relation[rel],"definition"),("column-default",defaults_by_relation[rel],"default_expression")):
+                for item in items:
+                    effects.add((kind,item["schema"],item["relation"],item["name"]))
+                    rw,rc,rd=scan(item[field],relation_names,set(by_name))
+                    writes.update(rw);relqueue.extend(rw);dynamic.update(rd)
+                    for name in rc:queue.extend(by_name[name]-seen)
+        lead_reports.append({"identity":root,"reachable_candidates":[signature(k) for k in sorted(seen)],"protected_write_leads":sorted(seenrel&CORE),"all_write_leads":sorted(writes),"all_relation_effect_leads":sorted(seenrel),"dynamic_ddl_sequence_leads":sorted(dynamic),"unbound_candidate_callees":[signature(k) for k in sorted(unknown)],"trigger_fk_rule_default_leads":sorted(effects),"disposition":"REVIEW_REQUIRED"})
     inbound=[fk for fk in catalog["foreign_keys"] if fk["target_schema"]=="public" and fk["target_relation"]=="roadmap_tasks" and fk["delete_action"] in {"c","n","d"}]
     trigger_rows=[t for t in catalog["triggers"] if t["schema"]=="public" and t["relation"] in CORE]
     return routines,defs,details,lead_reports,sorted(roots),wanted,inbound,trigger_rows
@@ -291,7 +307,23 @@ def self_test():
     need(scan("insert into public.roadmap_tasks values (x); perform nested(); EXECUTE s;",{"roadmap_tasks"},{"nested"})==({"roadmap_tasks"},{"nested"},{"execute"}),"SELFTEST_LEADS")
     need(all(x.startswith("-- ") for x in inert("title",[("sql","begin;\r\nselect 1;\ncommit;")]).splitlines()),"SELFTEST_INERT")
     need(RECEIVER.count("auth.uid()")==1 and "RM_MIN_DISPOSABLE_ONLY" in RECEIVER and "RM_NATIVE_DISPOSABLE_ONLY" in NATIVE and "RM_MANAGED_INVERSE_NONEMPTY" in ADDITIVE_INVERSE,"SELFTEST_FIXTURE_PINS")
-    print("PASS: exact legacy CRLF transform, lexical leads, inert rendering and fixture guards")
+    # Validate every reviewed privilege, then fail closed for an alternate
+    # grantor. Synthetic ACL inputs contain no hosted metadata.
+    table_names=["roadmap_tasks","roadmap_study_sessions","akatsuki_links","akatsuki_requests","akatsuki_cursors","weekly_focus_entries"]
+    sample={"relations":[],"effective_relation_privileges":[]}
+    for t in table_names+["akatsuki_seq"]:
+        seq=t=="akatsuki_seq"
+        privileges=["UPDATE"] if seq else ["TRUNCATE","TRIGGER","MAINTAIN","REFERENCES"]
+        acl="w" if seq else "Dtmx"
+        roles=["anon","authenticated"] if t in {"roadmap_tasks","akatsuki_seq"} else ["authenticated"]
+        sample["relations"].append({"schema":"public","name":t,"owner":"postgres","partition":False,"acl":[r+"="+acl+"/postgres" for r in roles]})
+        for r in roles:sample["effective_relation_privileges"].append({"schema":"public","name":t,"role":r,"privileges":privileges,"grant_options":[],"inherits_owner":False,"can_set_owner":False,"any_column_grant_options":[]})
+    f,i=acl_plan(sample);need(len(f)==len(i)==30,"SELFTEST_ACL")
+    sample["relations"][0]["acl"][0]="anon=Dtmx/unreviewed"
+    try:acl_plan(sample)
+    except Hold:pass
+    else:raise Hold("SELFTEST_ACL_GRANTOR")
+    print("PASS: exact legacy CRLF transform, lexical leads, exact 30-cell ACL reconstruction, wrong-grantor denial, inert rendering and fixture guards")
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument("--self-test",action="store_true");ap.add_argument("--fixture-json",action="store_true",help=argparse.SUPPRESS);a=ap.parse_args()
     if a.self_test:self_test();return
@@ -331,7 +363,17 @@ def main():
         f=inert("PRIVATE ordered forward component review",forward_sections)
         i=inert("PRIVATE ordered inverse component review",inverse_sections)
         write_new(out/"forward-components-PRIVATE.txt",f);write_new(out/"inverse-components-PRIVATE.txt",i)
-        summary.update(forward_review_sha256=sha(f),inverse_review_sha256=sha(i),writer_review_sha256=sha(report),private_review_prepared=True,fixture_guard_retained=True,status="HOLD_CONSOLIDATED_OFFLINE_REVIEW_PREPARED" if matched==4 else "HOLD_LEGACY_PACKET_BINDING_INCOMPLETE")
+        # The commented review normalizes line breaks for reading. Preserve
+        # byte-exact original CRLF bodies/definitions in the JSON packet too.
+        packet={"protocol":"rm.a5c.consolidated-assembly-review.v1","status":"HOLD","source_revision":REV,"retained_pins":PINS,
+          "legacy":[{"signature":sig,"before":before,"after":after,"before_sha256":sha(before),"after_sha256":sha(after),"retained_packet_match":bound} for sig,before,after,bound in legacy],
+          "exact_fixture_components":{"receiver":RECEIVER,"native":NATIVE,"managed_inverse":ADDITIVE_INVERSE},
+          "forward_order":[label for label,_ in forward_sections],"inverse_order":[label for label,_ in inverse_sections],
+          "forward_privileges":forward_acl,"inverse_privileges":inverse_acl,"native_inverse_review":NATIVE_INVERSE,
+          "production_gate_unresolved":True,"postadmission_inverse_authorized":False,"installed_closure_verified":False,"executable_sql_emitted":False}
+        packet_text=json.dumps(packet,indent=2,ensure_ascii=False)+"\n"
+        write_new(out/"assembly-components-PRIVATE.json",packet_text)
+        summary.update(assembly_packet_sha256=sha(packet_text),forward_review_sha256=sha(f),inverse_review_sha256=sha(i),writer_review_sha256=sha(report),private_review_prepared=True,fixture_guard_retained=True,status="HOLD_CONSOLIDATED_OFFLINE_REVIEW_PREPARED" if matched==4 else "HOLD_LEGACY_PACKET_BINDING_INCOMPLETE")
         print("Private review directory (keep local):",out)
     except Hold as e:summary["blocker"]=str(e)
     except (OSError,ValueError,KeyError,TypeError,UnicodeError) as e:summary["blocker"]="PRIVATE_EVIDENCE_FORMAT_OR_PATH_HOLD";summary["error_category"]=type(e).__name__
