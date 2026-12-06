@@ -15,9 +15,13 @@ const browser=['anon','authenticated'];
 const chars={TRUNCATE:'D',TRIGGER:'t',MAINTAIN:'m',REFERENCES:'x',UPDATE:'w'};
 const captured=Object.freeze({
  raw:'1b03483355bbea9021e9a7be566e25a2e3dcdd63088f5840d00233520a6ce4a8',
- broad:'4977bed933c1dfc384b3473e146d23776c2eca745d24342e59f7e33db81f3dbd',
+ broad:'4977bed933c1dfc384b3473e146d24776c2eca745d24342e59f7e33db81f3dbd',
  focused:'64a3594a34277a0938e216a2b078f43506832d08e02a960ceb080babc8ff525a'
 });
+// Cross-check the independently retained broad-catalog observation before any private input is opened.
+export function assertCaptureManifest(manifest){
+ assert.equal(manifest.priorObservation.catalogDigest,captured.broad,'Broad capture pin differs from reviewed source manifest');
+}
 const authority=Object.freeze({productionQualified:false,installedClosureVerified:false,installationAuthorized:false,
  hostedExecutionAllowed:false,deploymentAllowed:false,admissionEnabled:false,activationAllowed:false});
 const requireOne=(rows,fn)=>{const a=rows.filter(fn);assert.equal(a.length,1);return a[0];};
@@ -243,7 +247,8 @@ async function main(){
  const [mode,rawPath,registrationPath,releasePath,outPath,...evidencePaths]=process.argv.slice(2);
  assert.ok(mode==='--private'&&rawPath&&registrationPath&&releasePath&&outPath&&evidencePaths.length&&evidencePaths.length<=256);
  const {parseInstallCatalog,verifySourceManifest}=await import('../minimum-install-review/review.mjs');
- const {sqlSha256}=await verifySourceManifest();
+ const {manifest,sqlSha256}=await verifySourceManifest();
+ assertCaptureManifest(manifest);
  assert.equal(sqlSha256,'2b80b6a836c66197bdda3c45dc78569f23ef9ca1833705f74a6f33216e09d783');
  const raw=await privateFile(rawPath,16*1024*1024);
  assert.equal(sha(raw),captured.raw);

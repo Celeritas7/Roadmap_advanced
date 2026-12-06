@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {descriptors} from '../minimum-privilege-scope/acceptance.mjs';
-import {parseSimpleAcl,prepareAcl,browserRoots,bindPrivateEvidence,collectExactEvidence,registryWitness,registryRoutes} from './prepare.mjs';
+import {assertCaptureManifest,parseSimpleAcl,prepareAcl,browserRoots,bindPrivateEvidence,collectExactEvidence,registryWitness,registryRoutes} from './prepare.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const codes={TRUNCATE:'D',TRIGGER:'t',MAINTAIN:'m',REFERENCES:'x',UPDATE:'w'};
 function fixture(){
@@ -146,4 +146,12 @@ test('pinned Akatsuki source: five roots, lifecycle callee and immutable trigger
  assert.throws(()=>registryWitness(broad,Buffer.concat([registration,Buffer.from('\n')]),release));
  const altered=JSON.parse(broad.catalogText);altered.routines[0].body_sha256=sha('changed');
  assert.throws(()=>registryWitness({catalogText:JSON.stringify(altered)},registration,release));
+});
+
+test('retained broad capture pin agrees with independent reviewed source manifest',async()=>{
+ const manifest=JSON.parse(await readFile(new URL('../minimum-install-review/source-manifest.json',import.meta.url),'utf8'));
+ assert.doesNotThrow(()=>assertCaptureManifest(manifest));
+ const changed=structuredClone(manifest);
+ changed.priorObservation.catalogDigest='493'+manifest.priorObservation.catalogDigest.slice(3);
+ assert.throws(()=>assertCaptureManifest(changed),/Broad capture pin differs/);
 });
