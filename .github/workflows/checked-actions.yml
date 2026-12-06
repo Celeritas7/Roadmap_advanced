@@ -32,9 +32,16 @@ jobs:
           node-version: '22'
       - name: Exact-source and checked action client regressions
         run: node --experimental-strip-types --test access/checked-actions/client.test.mjs
+      # Match the exact companion repository's verified Task foundation CI.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Actual Weekly Focus C6 handler regressions
         working-directory: .staging/weekly-focus-checked-actions
         run: node --test tests/roadmap-ack.cjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Managed PostgreSQL checked action acceptance
         run: node access/checked-actions/run.mjs --fixture
         env:
