@@ -142,16 +142,28 @@ def bind_fk(old, cur, assembly):
                      lambda r: (r["schema"], r["relation"], r["name"]))
     a, b = selected(old), selected(cur)
     need(set(a) == set(b) and len(b) == 6, "INBOUND_FK_SCOPE_DRIFT")
-    fields = ("target_schema", "target_relation", "delete_action", "update_action", "columns",
-              "target_columns", "validated", "deferrable", "initially_deferred")
+    # Original foreign_keys captured actions and definition, not column
+    # arrays. Deferral flags are in the original constraints collection.
+    # Retain final column arrays without inventing a prior comparison.
+    constraints = index(old["constraints"], lambda r: (r["schema"], r["relation"], r["name"]))
+    fields = ("target_schema", "target_relation", "delete_action", "update_action", "validated")
     for k in b:
         need(all(f in a[k] and f in b[k] and a[k][f] == b[k][f] for f in fields),
-             "INBOUND_FK_SHAPE_DRIFT")
+             "INBOUND_FK_ACTION_DRIFT")
+        c = constraints[k]
+        need(c["type"] == "f" and c["definition"] == a[k]["definition"] and
+             c["validated"] == b[k]["validated"] and
+             c["deferrable"] == b[k]["deferrable"] and c["initially_deferred"] == b[k]["initially_deferred"],
+             "INBOUND_FK_CONSTRAINT_DRIFT")
+        need(isinstance(b[k]["columns"], list) and isinstance(b[k]["target_columns"], list) and
+             len(b[k]["columns"]) == len(b[k]["target_columns"]) > 0, "INBOUND_FK_COLUMN_SHAPE")
     outside = {r["relation"] for r in b.values() if r["relation"] not in assembly.CORE}
     need(outside == DEPENDENCIES, "EXTERNAL_DEPENDENCY_SCOPE_DRIFT")
     need(Counter(r["delete_action"] for r in b.values()) == {"c": 3, "n": 3} and
          all(r["update_action"] == "a" for r in b.values()), "INBOUND_FK_ACTION_DRIFT")
-    return [b[k] for k in sorted(b)]
+    return [{"current": b[k], "original_definition": a[k]["definition"],
+             "common_actions_and_deferral_match": True,
+             "historical_column_array_comparison_available": False} for k in sorted(b)]
 
 def single_transaction(sql):
     # Reviewed components have exactly one top-level literal 'begin;' and
@@ -243,8 +255,11 @@ def main():
         return
     os.umask(0o077)
     print("OFFLINE ONLY: bind the retained private candidate and authority evidence in one operation.", flush=True)
-    old, cur = authority.load()
-    bound = authority.bind(old, cur)
+    try:
+        old, cur = authority.load()
+        bound = authority.bind(old, cur)
+    except authority.Hold as e:
+        raise Hold("AUTHORITY_" + str(e)) from None
     raw = authority.read(authority.ASSEMBLY / "assembly-components-PRIVATE.json")
     packet = authority.strict_json(raw)
     need(packet["protocol"] == "rm.a5c.consolidated-assembly-review.v1" and
@@ -257,13 +272,16 @@ def main():
          packet["native_inverse_review"] == assembly.NATIVE_INVERSE, "ASSEMBLY_FIXTURE_BYTES")
     # Reuse sealed legacy draft and recovery summary. No archive or row read.
     cd = authority.ASSEMBLY.parent
-    _, draft = assembly.find_pin(assembly.pin_candidates([cd]), assembly.PINS["draft"],
-                                 "SEALED_DRAFT_NOT_UNIQUE", authority.ROOT)
-    _, recovery = assembly.find_pin(
-        assembly.pin_candidates(cd.parent.glob("actual-row-rehearsal-*")),
-        assembly.PINS["actual_rehearsal"], "RECOVERY_SUMMARY_NOT_UNIQUE", authority.ROOT)
-    legacy = bind_legacy(packet, old, cur, assembly, draft)
-    forward, inverse, changes = bind_acl(packet, old, cur, assembly)
+    try:
+        _, draft = assembly.find_pin(assembly.pin_candidates([cd]), assembly.PINS["draft"],
+                                     "SEALED_DRAFT_NOT_UNIQUE", authority.ROOT)
+        _, recovery = assembly.find_pin(
+            assembly.pin_candidates(cd.parent.glob("actual-row-rehearsal-*")),
+            assembly.PINS["actual_rehearsal"], "RECOVERY_SUMMARY_NOT_UNIQUE", authority.ROOT)
+        legacy = bind_legacy(packet, old, cur, assembly, draft)
+        forward, inverse, changes = bind_acl(packet, old, cur, assembly)
+    except assembly.Hold as e:
+        raise Hold("ASSEMBLY_" + str(e)) from None
     fks = bind_fk(old, cur, assembly)
     f, i = transactions(assembly, legacy, forward, inverse)
     gates = {
@@ -319,6 +337,7 @@ def main():
                "legacy_replacements_and_inverses_bound": len(legacy),
                "legacy_pairs_directly_in_sealed_draft": sum(r["both_definitions_in_sealed_draft"] for r in legacy),
                "current_acl_cells_bound": len(changes), "inbound_fk_actions_bound": len(fks),
+               "historical_fk_column_array_comparison_available": False,
                "external_dependency_tables_bound": len(DEPENDENCIES),
                "function_default_cells_parsed": sum(len(x["cells"]) for x in bound["defaults"]["function_defaults"]),
                "execution_comparison": bound["execution"]["by_role"],
@@ -360,11 +379,18 @@ def self_test(authority, assembly):
                          delete_action="c" if n < 3 else "n", update_action="a",
                          columns=[1], target_columns=[1], validated=True, deferrable=False,
                          initially_deferred=False))
+    # Exercise the real historical/final projection difference.
+    original = {"foreign_keys": [dict({k: v for k, v in r.items() if k not in
+                                      ("columns", "target_columns", "deferrable", "initially_deferred")},
+                                     definition="FOREIGN KEY (x) REFERENCES roadmap_tasks(id)") for r in rows],
+                "constraints": [dict(schema=r["schema"], relation=r["relation"], name=r["name"],
+                                     type="f", validated=True, deferrable=False, initially_deferred=False,
+                                     definition="FOREIGN KEY (x) REFERENCES roadmap_tasks(id)") for r in rows]}
     fixture = {"foreign_keys": rows}
-    assert len(bind_fk(fixture, fixture, assembly)) == 6
+    assert len(bind_fk(original, fixture, assembly)) == 6
     changed = {"foreign_keys": [dict(rows[0], delete_action="a")] + rows[1:]}
     try:
-        bind_fk(fixture, changed, assembly)
+        bind_fk(original, changed, assembly)
     except Hold:
         pass
     else:
