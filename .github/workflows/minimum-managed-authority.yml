@@ -49,6 +49,7 @@ jobs:
           node --check access/minimum-closure/integrated-rollback.mjs
           node access/minimum-closure/managed-authority.mjs --disposable-only
           node --check access/minimum-closure/observed-authority.mjs
+          node --check access/minimum-closure/production-candidate.mjs
           node access/minimum-closure/managed-authority.mjs --disposable-only --observed-profile
         env:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-managed-authority
