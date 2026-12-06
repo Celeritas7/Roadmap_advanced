@@ -111,7 +111,7 @@ test('browser roots are selected by exact identity, effective EXECUTE and define
  assert.equal(roots[0].catalogDependencies.length,1);assert.equal(roots[0].triggerAssociations.length,1);
 });
 test('pinned Akatsuki source: five roots, lifecycle callee and immutable trigger',async()=>{
- const root=process.env.RM_A5C_AKATSUki_REGISTRY_EVIDENCE_ROOT;
+ const root=process.env.RM_A5C_AKATSUKI_REGISTRY_EVIDENCE_ROOT;
  assert.ok(root,'CI must supply the separately pinned registry source');
  const registration=await readFile(join(root,'sql/akatsuki_contract_registry_sec2_f1.sql'));
  const release=await readFile(join(root,'sql/release/akatsuki-contract-registry-b6a.sql'));
