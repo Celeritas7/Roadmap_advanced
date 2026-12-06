@@ -1,9 +1,11 @@
 // RM-A5C exact-source managed-authority comparison. Never a hosted installer.
 import assert from 'node:assert/strict';
+import {inverseSql} from './managed-inverse.mjs';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
 import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 const fixturePin='996aacf70e165325fd3414a4262d8c409837ed72';
 const companionPin='d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a';
@@ -134,6 +136,14 @@ insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,p
   op(marker+exact(candidate,'\ncommit;','\nrollback;'));assert.equal(catalog(),meta);assert.equal(data(),before);console.log('PASS additive transaction rollback before admission');
   denied('injected transaction failure','postgres',marker+exact(candidate,'\ncommit;','\nselect 1/0;\ncommit;'),/division by zero/);assert.equal(catalog(),meta);assert.equal(data(),before);
   op(marker+candidate);assert.equal(data(),before);
+  // The first install commits. Rehearse the explicit inverse under the same
+  // nonsuperuser operator, compare the old metadata and rows, then reinstall
+  // the same candidate for the existing receiver qualification.
+  op(marker+inverseSql);
+  assert.equal(catalog(),meta,'Pre-admission postcommit inverse catalog mismatch');
+  assert.equal(data(),before,'Pre-admission postcommit inverse row mismatch');
+  console.log('PASS explicit pre-admission postcommit additive inverse');
+  op(marker+candidate);assert.equal(data(),before);
   check('five exact ownership transfers',`select count(*)=5 from pg_proc where oid in (${transfers.map(s=>lit(s)+'::regprocedure').join(',')}) and proowner='rm_min_writer'::regrole;`);
   check('private bridge owner and execute scope',`select (select proowner='postgres'::regrole and prosecdef from pg_proc where oid='ga_private.rm_min_request_actor()'::regprocedure)
    and has_function_privilege('rm_min_writer','ga_private.rm_min_request_actor()','EXECUTE')
@@ -183,7 +193,10 @@ insert into ga_private.rm_min_permits(owner_id,seq,source_id,before_image,review
 update public.roadmap_tasks set title='ordinary synthetic changed' where id=${lit(id(31))};
 delete from public.roadmap_tasks where id=${lit(id(31))};`);
   assert.equal(retained(),history);console.log('PASS ordinary task operations and retained history');
-  console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
+  const postPilotData=data(),postPilotCatalog=catalog();
+  denied('inverse refuses genuine synthetic admissions','postgres',marker+inverseSql,/RM_MANAGED_INVERSE_NONEMPTY/);
+  assert.equal(data(),postPilotData);assert.equal(catalog(),postPilotCatalog);
+  console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,preAdmissionPostcommitInverse:true,nonemptyInverseRefused:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
  }finally{if(created)docker(['rm','-f',db]);}
 }
-await run();
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)await run();

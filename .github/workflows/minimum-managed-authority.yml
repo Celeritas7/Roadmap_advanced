@@ -21,6 +21,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify offline helper and embedded exact-source components
+        run: |
+          python3 access/minimum-closure/Roadmap_RM_A5C_consolidated_assembly.py --self-test
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {execFileSync} from 'node:child_process';
+          import {render} from './access/minimum-closure/managed-authority.mjs';
+          import {inverseSql} from './access/minimum-closure/managed-inverse.mjs';
+          const embedded=JSON.parse(execFileSync('python3',['access/minimum-closure/Roadmap_RM_A5C_consolidated_assembly.py','--fixture-json'],{encoding:'utf8'}));
+          assert.equal(embedded.receiver,render(await readFile('access/minimum-enabled/enabled-fixture.sql','utf8')));
+          assert.equal(embedded.native,await readFile('access/minimum-native-safety/native-safety-fixture.sql','utf8'));
+          assert.equal(embedded.inverse,inverseSql);
+          console.log('PASS: all three embedded components match exact source');
+          JS
       - name: Exact-source syntax and disposable managed-authority comparison
         run: |
           node --check access/minimum-closure/managed-authority.mjs

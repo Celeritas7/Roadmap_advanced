@@ -1,0 +1,23 @@
+# RM-A5C consolidated private assembly review
+
+Continue merged #78 (b9fda83088ee036d124b9048f3290fc5b1012bf0). The exact PR #78 head passed all eight applicable workflows. No new numbered phase. Production remains HOLD.
+
+## One offline operator action after CI and merge
+
+The standalone `access/minimum-closure/Roadmap_RM_A5C_consolidated_assembly.py` is intended for the existing December 6 private recovery checkpoint. Download the exact reviewed script and run it using the existing Python 3 environment. Its default execution only reads bounded local metadata and draft files in the existing private recovery/review folders, matched against the previously reported SHA-256 pins. No hosted access, archive reads, repeated backups, database client, credential prompt, software download or repository mutation. It creates a new mode-0700 private output directory; existing evidence is preserved. Share only the printed aggregate JSON. Do not upload generated private HTML, component text, packet, definitions or catalogs.
+
+The helper rebinds the 68 browser-executable definer roots and 85 requested definitions, attempts to recover the four previously reused exact definitions from retained artifacts, and presents conservative transitive routine, relation, trigger, FK, rule and column-default effect leads. The count of matched definitions is **not** semantic closure. Lexical scanning can miss dynamic SQL and cannot resolve search paths, all overloads, execution semantics, role or DDL authority, or unknown functions. Every root retains REVIEW_REQUIRED, and actual hosted trigger definitions, role/default privileges, dependencies and deployed clients must be evaluated. Never relabel a root as safe merely because it lacks a lexical match.
+
+The four exact legacy body transformations preserve CRLF and non-body bytes; compare the derived definitions and original inverses to the retained private packet. Reconstruct the 30 scoped ACL removals and original grants from actual retained direct ACL and effective privilege evidence; hold on unsupported formats, wrong grantor, PUBLIC alternative or owner/grant paths. Record the precise unresolved dependencies outside focused recovery. Verify the sealed compatibility and actual-rehearsal summaries without recapturing data.
+
+The output is a private **ordered component dossier**, including the exact qualified managed receiver, native safety and legacy replacements, direct ACL changes and inverse, exact original definitions, native inverse review and the disposable additive inverse. Text views are fully commented; the JSON preserves exact bytes including CRLF. Do not concatenate fixture transactions and run them: the fixture guards, synthetic custody grantor, current production gates and integrated whole-transaction qualification remain unresolved. The candidate does not admit sources, pairs, permits, roots or receipts. The output always remains HOLD; no executable production installer is emitted.
+
+## Additional disposable inverse test
+
+A fresh managed-authority fixture commits the exact additive receiver, performs explicit RESTRICT-only inverse as the same non-superuser operator, removes only the new objects/role and compares original rows, sequence, relation ACL/owner/RLS, routines, policies, triggers and role memberships. Reinstall the same receiver for existing signed identity, checked writer, retry and preservation tests. An attempted inverse after synthetic admission must fail without changing rows or metadata. The inverse is fixture-only: do not use it to delete actual admissions or reopen duplicate writers. It does not prove complete integrated native/legacy/ACL postcommit reversal or recovery of external dependencies.
+
+CI additionally checks Python self-tests and exact equality of the three embedded source components with the repository's renderer and fixture files. All original caller and regression workflows remain applicable. A CI result verifies the synthetic test, not the user's private files.
+
+## Remaining gate
+
+Use the consolidated shareable result to resolve semantic writer closure and scope limits; minimize additional local work. Bind actual role custody, actual catalog freshness, exact integrated forward and inverse, legacy/deployed compatibility, preservation and recovery limitations before asking for separate production approval. Do not assume a current production backup, exact managed membership-grantor reconstruction or full schema recovery. Preserve all 241 links, 69 unresolved historical candidates, four folders and A1 history. No production inspection, installation, writes, cleanup, activation, admission, deployment or expenditure authorized.
