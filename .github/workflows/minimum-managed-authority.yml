@@ -1,0 +1,33 @@
+name: RM-A5C managed authority qualification
+on:
+  pull_request:
+    paths: ['access/minimum-closure/**','access/minimum-enabled/enabled-fixture.sql','.github/workflows/minimum-managed-authority.yml','access/acceptance/RM-A5C-MANAGED-AUTHORITY.md']
+  push:
+    branches: [main]
+    paths: ['access/minimum-closure/**','access/minimum-enabled/enabled-fixture.sql','.github/workflows/minimum-managed-authority.yml','access/acceptance/RM-A5C-MANAGED-AUTHORITY.md']
+permissions:
+  contents: read
+jobs:
+  managed-authority:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-managed-authority
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact-source syntax and disposable managed-authority comparison
+        run: |
+          node --check access/minimum-closure/managed-authority.mjs
+          node access/minimum-closure/managed-authority.mjs --disposable-only
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-managed-authority
+      - name: Original sources unchanged
+        run: |
+          git diff --exit-code
+          git -C .staging/commonplace-managed-authority diff --exit-code

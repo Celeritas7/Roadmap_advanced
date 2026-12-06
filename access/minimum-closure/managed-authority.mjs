@@ -1,0 +1,189 @@
+// RM-A5C exact-source managed-authority comparison. Never a hosted installer.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {createHash,randomBytes} from 'node:crypto';
+import {resolve,join} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+const fixturePin='996aacf70e165325fd3414a4262d8c409837ed72';
+const companionPin='d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a';
+const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const exact=(s,a,b)=>{assert.equal(s.split(a).length,2,'Fixture anchor changed');return s.replace(a,()=>b);};
+const transfers=['ga_private.rm_min_actor()','ga_private.rm_min_validate(uuid,bigint)','public.ga_roadmap_receive_task_event(bigint)','public.ga_roadmap_ack_task_event(bigint)','public.ga_roadmap_stream_next()'];
+const lit=s=>"'"+String(s).replaceAll("'","''")+"'";
+const json=v=>lit(JSON.stringify(v))+'::jsonb';
+const custody=`do $custody$ begin
+ if (select count(*) from pg_auth_members where roleid='rm_min_writer'::regrole or member='rm_min_writer'::regrole)<>1
+ or not exists(select from pg_auth_members where roleid='rm_min_writer'::regrole and member='postgres'::regrole
+ and grantor='rm_fixture_admin'::regrole and admin_option and not set_option and not inherit_option)
+ or pg_has_role('postgres','rm_min_writer','SET') or pg_has_role('postgres','rm_min_writer','USAGE')
+ then raise exception 'RM_MANAGED_CREATOR_CUSTODY_MISMATCH';end if;
+end $custody$;`;
+export function render(source){
+ assert.equal(blob(source),fixturePin);
+ const actor=source.match(/create function ga_private\.rm_min_actor\(\) returns uuid\n[\s\S]*?end \$actor\$;/g);
+ assert.equal(actor?.length,1);
+ const bridge=exact(exact(actor[0],'ga_private.rm_min_actor()','ga_private.rm_min_request_actor()'),"language plpgsql set search_path=''","language plpgsql security definer set search_path=''");
+ let s=exact(source,actor[0],'');
+ const direct=`grant usage on schema public,auth to rm_min_writer;
+grant execute on function auth.uid() to rm_min_writer;
+grant select(id,email_confirmed_at,is_anonymous) on auth.users to rm_min_writer;`;
+ s=exact(s,direct,'-- RM_MANAGED_AUTH_BRIDGE_ANCHOR');
+ assert.equal(s.split('auth.uid()').length-1,8);
+ s=s.replaceAll('auth.uid()','ga_private.rm_min_actor()');
+ s=exact(s,'-- RM_MANAGED_AUTH_BRIDGE_ANCHOR',`grant usage on schema public to rm_min_writer;
+${bridge}
+revoke all on function ga_private.rm_min_request_actor() from public,anon,authenticated,service_role;
+grant execute on function ga_private.rm_min_request_actor() to rm_min_writer;
+create function ga_private.rm_min_actor() returns uuid
+language plpgsql security invoker set search_path='' as $actor$
+begin return ga_private.rm_min_request_actor();end $actor$;
+revoke all on function ga_private.rm_min_actor() from public,anon,authenticated,service_role;`);
+ // A non-superuser cannot change the new owner's ACL after the transfer.
+ // Finalize callable ACLs as the original owner first; ownership change
+ // rewrites the owner/grantor rather than broadening the grants.
+ const acl=s.match(/revoke all on function ga_private\.rm_min_actor\(\),ga_private\.rm_min_validate\(uuid,bigint\),\n[\s\S]*?grant execute on function public\.ga_roadmap_receive_task_event\(bigint\),public\.ga_roadmap_ack_task_event\(bigint\),public\.ga_roadmap_stream_next\(\) to authenticated;/g);
+ assert.equal(acl?.length,1);
+ s=exact(s,acl[0],'');
+ s=exact(s,'grant create on schema public,ga_private to rm_min_writer;',acl[0]+'\ngrant create on schema public,ga_private to rm_min_writer;');
+ s=exact(s,'grant create on schema public,ga_private to rm_min_writer;',custody+'\ngrant rm_min_writer to postgres with set true, inherit false granted by postgres;\ngrant create on schema public,ga_private to rm_min_writer;');
+ s=exact(s,'revoke create on schema public,ga_private from rm_min_writer;','revoke create on schema public,ga_private from rm_min_writer;\nrevoke rm_min_writer from postgres granted by postgres;\n'+custody);
+ assert.equal(s.split('auth.uid()').length-1,1);
+ assert.ok(s.includes('RM_MIN_DISPOSABLE_ONLY'));
+ for(const sig of transfers)assert.ok(s.includes('alter function '+sig+' owner to rm_min_writer;'));
+ return s;
+}
+const a='a5c00000-0000-4000-8000-000000000001',b='a5c00000-0000-4000-8000-000000000002',unconfirmed='a5c00000-0000-4000-8000-000000000003',anonymous='a5c00000-0000-4000-8000-000000000004',unknown='a5c00000-0000-4000-8000-000000000005';
+const id=n=>'a5c10000-0000-4000-8000-'+String(n).padStart(12,'0');
+const claims=(who,anon=false)=>'set request.jwt.claims='+lit(JSON.stringify({sub:who,role:'authenticated',is_anonymous:anon}))+';\n';
+const addr={board_id:'synthetic-managed',item_key:'app:synthetic',sub_id:'1'};
+const adminRole='rm_fixture_admin';
+async function run(){
+ assert.deepEqual(process.argv.slice(2),['--disposable-only']);
+ const root=resolve(process.env.RM_A5C_COMMONPLACE_ROOT??'missing');
+ assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),companionPin);
+ const pins={'roadmap-session-fixture.sql':'82dded76c2d4120bb80190c1a67d1c03e7593c21','roadmap-hub-fixture.sql':'de3704a42eeae4d680a2efec23fa970fb216dff4','roadmap-hub-protocol-fixture.sql':'c0d55ba8c96932965da52db8589af00529b003a4','rm-a3b-audio-fixture.sql':'7fa4477d9740ada271306e00ca8086f794da436d'};
+ const legacy=[];for(const [file,pin] of Object.entries(pins)){const s=await readFile(join(root,'platform/tests',file),'utf8');assert.equal(blob(s),pin,file);legacy.push(s);}
+ const source=await readFile(new URL('../minimum-enabled/enabled-fixture.sql',import.meta.url),'utf8'),candidate=render(source);
+ assert.throws(()=>render(source+'\n'));
+ const db='rm-managed-'+randomBytes(8).toString('hex'),password=randomBytes(24).toString('hex');
+ const docker=(args,input)=>execFileSync('docker',args,{input,encoding:'utf8',stdio:['pipe','pipe','pipe'],timeout:180000,maxBuffer:8*1024*1024}).trim();
+ const sql=(role,s)=>docker(['exec','-i',db,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U',role,'-d','rm_min_fixture'],s);
+ const op=s=>sql('postgres',s),admin=s=>sql(adminRole,s);
+ const check=(name,s,role='postgres')=>{assert.equal(sql(role,s),'t',name);console.log('PASS '+name);};
+ const denied=(name,role,s,pattern)=>{assert.throws(()=>sql(role,s),e=>pattern.test(String(e.stderr??e.message)),name);console.log('PASS '+name);};
+ const marker="set rm_min.fixture='synthetic-only';\n";
+ let created=false;
+ try{
+  docker(['run','-d','--name',db,'--network','none','-e','POSTGRES_USER='+adminRole,'-e','POSTGRES_PASSWORD='+password,'-e','POSTGRES_DB=rm_min_fixture','postgres:17.6']);created=true;
+  let ready=false;for(let n=0;n<120;n++){try{ready=docker(['exec',db,'pg_isready','-h','127.0.0.1','-U',adminRole,'-d','rm_min_fixture']).includes('accepting connections')&&admin('select current_database();')==='rm_min_fixture';if(ready)break;}catch{}await delay(250);}assert.ok(ready);
+  check('exact PostgreSQL version',"select current_setting('server_version_num')::int=170006;",adminRole);
+  admin(`create role postgres login nosuperuser createrole nocreatedb noinherit nobypassrls;
+create role rm_fixture_auth nologin nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
+create role anon login nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
+create role authenticated login nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
+create role service_role login nosuperuser nocreaterole nocreatedb noinherit bypassrls;
+create role authenticator login nosuperuser nocreaterole nocreatedb noinherit nobypassrls;
+grant anon,authenticated,service_role to authenticator with inherit false,set true;
+alter database rm_min_fixture owner to postgres;
+revoke create on schema public from public;
+grant usage on schema public to anon,authenticated,service_role;
+create schema auth authorization rm_fixture_auth;
+set role rm_fixture_auth;
+revoke all on schema auth from public;
+create table auth.users(id uuid primary key,email_confirmed_at timestamptz,is_anonymous boolean not null default false,private_fixture_value text not null default 'synthetic');
+create function auth.uid() returns uuid language sql stable set search_path='' as $uid$
+ select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid
+$uid$;
+revoke all on function auth.uid() from public;
+grant usage on schema auth to postgres,anon,authenticated,service_role;
+grant execute on function auth.uid() to postgres,anon,authenticated,service_role;
+grant select(id,email_confirmed_at,is_anonymous) on auth.users to postgres with grant option;
+insert into auth.users(id,email_confirmed_at,is_anonymous) values (${lit(a)},now(),false),(${lit(b)},now(),false),(${lit(unconfirmed)},null,false),(${lit(anonymous)},now(),true);
+reset role;`);
+  check('managed operator authority',`select current_user='postgres' and session_user='postgres'
+   and (select rolcreaterole and not rolsuper and not rolbypassrls and not rolinherit from pg_roles where rolname=current_user)
+   and has_database_privilege(current_user,current_database(),'CREATE') and has_schema_privilege(current_user,'public','CREATE')
+   and has_schema_privilege(current_user,'auth','USAGE') and not has_schema_privilege(current_user,'auth','USAGE WITH GRANT OPTION')
+   and has_function_privilege(current_user,'auth.uid()','EXECUTE') and not has_function_privilege(current_user,'auth.uid()','EXECUTE WITH GRANT OPTION')
+   and has_column_privilege(current_user,'auth.users','id','SELECT WITH GRANT OPTION')
+   and has_column_privilege(current_user,'auth.users','email_confirmed_at','SELECT WITH GRANT OPTION')
+   and has_column_privilege(current_user,'auth.users','is_anonymous','SELECT WITH GRANT OPTION')
+   and not has_column_privilege(current_user,'auth.users','private_fixture_value','SELECT');`);
+  op(`alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
+alter default privileges grant execute on functions to anon,authenticated,service_role;
+create table public.roadmap_tasks(id uuid);create table public.roadmap_study_sessions(id uuid);`);
+  for(const s of legacy)op(s);
+  op(`insert into public.roadmap_tasks(id,user_id,title,kind,tags,parent_id) values
+   (${lit(id(1))},${lit(a)},'synthetic root A','group',array['dx'],null),(${lit(id(2))},${lit(b)},'synthetic root B','group',array['dx'],null),(${lit(id(3))},${lit(a)},'synthetic retained task','task',array['wf'],${lit(id(1))});
+insert into public.roadmap_study_sessions(id,user_id,task_id,day_key,source) values(${lit(id(4))},${lit(a)},${lit(id(3))},'2099-01-01','synthetic');
+insert into public.akatsuki_links(id,user_id,a_app,a_addr,b_app,b_addr,kind,seq) values(${lit(id(5))},${lit(a)},'wf','{"board_id":"old","item_key":"app:old","sub_id":"1"}','rm',${json({id:id(3)})},'task.upsert',10);
+insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values(10,${lit(a)},'wf','rm','task.upsert','{"board_id":"old","item_key":"app:old","sub_id":"1"}','{"title":"historical"}','old:10');`);
+  const rows=(table,where='true')=>"(select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from public."+table+" t where "+where+")";
+  const data=()=>op('select jsonb_build_array('+['roadmap_tasks','roadmap_study_sessions','akatsuki_links','akatsuki_requests','akatsuki_cursors','akatsuki_state','akatsuki_audio'].map(t=>rows(t)).join(',')+');');
+  const retained=()=>op('select jsonb_build_array('+[rows('roadmap_tasks','id in ('+[1,2,3].map(n=>lit(id(n))).join(',')+')'),rows('roadmap_study_sessions','id='+lit(id(4))),rows('akatsuki_links','id='+lit(id(5))),rows('akatsuki_requests','seq=10')].join(',')+');');
+  const catalog=()=>op(`select jsonb_build_object('schema',to_regnamespace('ga_private') is null,'writer',not exists(select from pg_roles where rolname='rm_min_writer'),
+   'roles',(select jsonb_agg(to_jsonb(m) order by roleid,member,grantor) from pg_auth_members m),
+   'routines',(select jsonb_agg(jsonb_build_array(p.oid,pg_get_functiondef(p.oid),p.proacl,p.proowner) order by p.oid) from pg_proc p where pronamespace='public'::regnamespace and prokind='f'),
+   'policies',(select jsonb_agg(to_jsonb(p) order by tablename,policyname) from pg_policies p where schemaname='public'),
+   'triggers',(select jsonb_agg(jsonb_build_array(t.oid,pg_get_triggerdef(t.oid),t.tgenabled) order by t.oid) from pg_trigger t join pg_class r on r.oid=t.tgrelid where r.relnamespace='public'::regnamespace),
+   'relations',(select jsonb_agg(jsonb_build_array(oid,relname,relowner,relacl,relrowsecurity) order by oid) from pg_class where relnamespace='public'::regnamespace),
+   'seq',(select jsonb_build_array(last_value,is_called) from public.akatsuki_seq));`);
+  const before=data(),meta=catalog(),history=retained();
+  op(marker+exact(candidate,'\ncommit;','\nrollback;'));assert.equal(catalog(),meta);assert.equal(data(),before);console.log('PASS additive transaction rollback before admission');
+  denied('injected transaction failure','postgres',marker+exact(candidate,'\ncommit;','\nselect 1/0;\ncommit;'),/division by zero/);assert.equal(catalog(),meta);assert.equal(data(),before);
+  op(marker+candidate);assert.equal(data(),before);
+  check('five exact ownership transfers',`select count(*)=5 from pg_proc where oid in (${transfers.map(s=>lit(s)+'::regprocedure').join(',')}) and proowner='rm_min_writer'::regrole;`);
+  check('private bridge owner and execute scope',`select (select proowner='postgres'::regrole and prosecdef from pg_proc where oid='ga_private.rm_min_request_actor()'::regprocedure)
+   and has_function_privilege('rm_min_writer','ga_private.rm_min_request_actor()','EXECUTE')
+   and not exists(select from pg_roles where rolname in ('anon','authenticated','service_role','authenticator') and has_function_privilege(rolname,'ga_private.rm_min_request_actor()','EXECUTE'));`);
+  check('exact checked RPC execution scope',`select (select count(*)=3 from pg_proc where oid in (${transfers.slice(2).map(s=>lit(s)+'::regprocedure').join(',')}) and has_function_privilege('authenticated',oid,'EXECUTE') and not has_function_privilege('anon',oid,'EXECUTE') and not has_function_privilege('service_role',oid,'EXECUTE'));`);
+  check('only automatic administrator custody remains',`select (select count(*)=1 from pg_auth_members where roleid='rm_min_writer'::regrole or member='rm_min_writer'::regrole)
+   and exists(select from pg_auth_members where roleid='rm_min_writer'::regrole and member='postgres'::regrole and grantor='rm_fixture_admin'::regrole and admin_option and not set_option and not inherit_option)
+   and not pg_has_role('postgres','rm_min_writer','SET') and not pg_has_role('postgres','rm_min_writer','USAGE')
+   and not exists(select from pg_roles where rolname in ('anon','authenticated','service_role','authenticator') and (pg_has_role(rolname,'postgres','MEMBER') or pg_has_role(rolname,'rm_min_writer','MEMBER')));`);
+  check('writer has no broad privileges',`select (select not rolcanlogin and not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolreplication and not rolinherit from pg_roles where rolname='rm_min_writer')
+   and not has_schema_privilege('rm_min_writer','auth','USAGE') and not has_function_privilege('rm_min_writer','auth.uid()','EXECUTE')
+   and not has_any_column_privilege('rm_min_writer','auth.users','SELECT') and not has_schema_privilege('rm_min_writer','public','CREATE')
+   and not has_schema_privilege('rm_min_writer','ga_private','CREATE') and not has_database_privilege('rm_min_writer',current_database(),'CREATE');`);
+  for(const r of ['postgres','anon','authenticated','service_role','authenticator'])denied(r+' cannot currently SET writer',r,'set role rm_min_writer;',/permission denied to set role/);
+  denied('browser cannot call bridge','authenticated',claims(a)+'select ga_private.rm_min_request_actor();',/permission denied/);
+  denied('writer cannot read Auth',adminRole,'set session authorization rm_min_writer;select id from auth.users;',/permission denied/);
+  denied('writer cannot call Auth directly',adminRole,'set session authorization rm_min_writer;select auth.uid();',/permission denied/);
+  check('empty private state at installation',`select not exists(select from ga_private.rm_min_roots) and not exists(select from ga_private.rm_min_sources)
+   and not exists(select from ga_private.rm_min_permits) and not exists(select from ga_private.rm_min_pairs) and not exists(select from ga_private.rm_min_receipts);`);
+  // Only synthetic fresh sources are admitted to exercise the actual receiver.
+  for(const [who,root,sourceId,seq] of [[a,id(1),id(21),201],[b,id(2),id(22),202]]){
+   op(`insert into ga_private.rm_min_roots(owner_id,root_id,before_image) select user_id,id,to_jsonb(t) from public.roadmap_tasks t where id=${lit(root)};
+insert into ga_private.rm_min_sources(id,owner_id,address,root_id,first_seq,creation_review,enabled) values(${lit(sourceId)},${lit(who)},${json(addr)},${lit(root)},${seq},'synthetic independently reviewed',true);
+insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values(${seq},${lit(who)},'wf','rm','task.upsert',${json(addr)},'{"title":"synthetic managed task"}','synthetic-managed:'||${seq});
+insert into ga_private.rm_min_permits(owner_id,seq,source_id,before_image,review_ref) select user_id,seq,${lit(sourceId)},to_jsonb(e),'synthetic exact event' from public.akatsuki_requests e where seq=${seq};`);
+  }
+  const call=(who,fn,arg='')=>JSON.parse(sql('authenticated',claims(who)+'select public.'+fn+'('+arg+');'));
+  const targets=[];
+  for(const [who,seq] of [[a,201],[b,202]]){
+   assert.equal(call(who,'ga_roadmap_stream_next').owner_id,who);
+   const first=call(who,'ga_roadmap_receive_task_event',seq),retry=call(who,'ga_roadmap_receive_task_event',seq);
+   assert.equal(first.replayed,false);assert.equal(retry.replayed,true);assert.equal(first.task_id,retry.task_id);
+   assert.equal(call(who,'ga_roadmap_ack_task_event',seq).status,'delivered');assert.equal(call(who,'ga_roadmap_ack_task_event',seq).replayed,true);targets.push(first.task_id);
+  }
+  assert.notEqual(targets[0],targets[1]);
+  check('one checked mirror per owner',`select (select count(*)=2 and count(distinct task_id)=2 from ga_private.rm_min_pairs)
+   and (select count(*)=2 from ga_private.rm_min_receipts where ack_result is not null)
+   and (select count(*)=2 from public.akatsuki_links where seq in (201,202))
+   and (select count(*)=2 from public.roadmap_tasks where id in (${targets.map(lit).join(',')}));`);
+  denied('cross-account receive','authenticated',claims(b)+'select public.ga_roadmap_receive_task_event(201);',/RM_MIN_EXACT_REVIEW_REQUIRED/);
+  for(const [name,claim] of [['missing',"set request.jwt.claims='{}';"],['unknown',claims(unknown)],['unconfirmed',claims(unconfirmed)],['stored anonymous',claims(anonymous)],['anonymous claim',claims(a,true)]])
+   denied(name+' actor denied','authenticated',claim+'select public.ga_roadmap_stream_next();',/RM_MIN_ACTOR_DENIED/);
+  denied('anon RPC denied','anon','select public.ga_roadmap_stream_next();',/permission denied/);
+  denied('legacy duplicate held','authenticated',claims(a)+`insert into public.roadmap_tasks(id,title,kind,tags) values(${lit(id(30))},'synthetic duplicate','task',array['wf']);`,/RM_MIN_CHECKED_WRITER_REQUIRED/);
+  denied('root cascade held','authenticated',claims(a)+`delete from public.roadmap_tasks where id=${lit(id(1))};`,/RM_MIN_CHECKED_WRITER_REQUIRED/);
+  sql('authenticated',claims(a)+`insert into public.roadmap_tasks(id,title,kind,tags) values(${lit(id(31))},'ordinary synthetic task','task','{}');
+update public.roadmap_tasks set title='ordinary synthetic changed' where id=${lit(id(31))};
+delete from public.roadmap_tasks where id=${lit(id(31))};`);
+  assert.equal(retained(),history);console.log('PASS ordinary task operations and retained history');
+  console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
+ }finally{if(created)docker(['rm','-f',db]);}
+}
+await run();
