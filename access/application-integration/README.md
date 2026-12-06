@@ -1,0 +1,23 @@
+# RM-A5C — normal application integration (development candidate)
+
+Continue exact main `33ead2edc4b41b16f0f99116976fe161b6e3b9a4`, merged PR #85. No additional numbered phase. This work does not authorize database installation, activation, pilot admission, cleanup or deployment.
+
+## Implementation
+
+Reuse the previous actual-App / signed disposable native document and checked stream composition, not the read-only minimum preview. This candidate uses the original Plan folder list, Plan window, JourneyView and LanguageRoads. The ordinary Plan controls now offer All records and Linked mirrors only without entering the write-held delivery review. The existing complete owner-scoped assessment and ancestor-preserving projection are reused. Every task in the assessment must exactly match the current canonical store by identity and row values; the display keeps the original row references and order. No local storage, record mutation, guessed pairing, adoption or deletion is performed by the filter. Changed, stale, incomplete, denied and foreign assessments fall back to all records. The filter expires after 30 seconds; selecting Linked mirrors only requests a fresh assessment.
+
+The actual App retains the previously qualified native edit path outside mirror review. Checked delivery continues to use the existing durable owner-bound receive/readback/ACK controller and real Plan render proof. The review still pauses native operations until reload. The copied candidate adds explicit refusal at legacy onTask, tickMirror, pollReplies, applyReply and bootHub entrypoints. No legacy completion bytes, reply cursor or hub outbox are cleared. Old open documents are not recalled by a new build; cutover quiescence and retained queue review remain necessary. Original deployment paths and historical source pins are unchanged. This is a disposable source overlay, **not** a complete deployable release.
+
+## Concrete application/installation mismatches
+
+The final installation candidate's exact new public routines in `access/minimum-closure/production-candidate.mjs` are ga_roadmap_receive_task_event, ga_roadmap_ack_task_event, ga_roadmap_stream_next and ga_roadmap_native_patch. The application composition's complete projection RPC ga_roadmap_minimum_snapshot (and its dependent ga_roadmap_mirror_visibility) exists in the disposable `minimum-enabled/projection-fixture.mjs`, but is not listed in the production candidate's new routine inventory. Do not install the existing draft as though it supplies those routes. This observation is from repository source, not hosted inspection.
+
+Likewise, the prior durable completion controller in `access/staging/completion-contract.ts` calls ga_roadmap_done_recovery, ga_roadmap_prepare_done and ga_roadmap_reconcile_done; these are not listed in the final candidate. The legacy dispatch hold excludes completion/skip replies, so using the old reply path as a substitute is not safe. Completion and skip remain held, not delivered or silently cleared. Resolve just these concrete dependencies or qualify a narrow alternative using retained evidence; no full backup recapture or broad security redesign.
+
+## Acceptance scope
+
+Run `node --experimental-strip-types --test access/application-integration/plan-filter.test.mjs` and `node access/application-integration/build-acceptance.mjs --fixture` after npm ci. Tests cover actual identity projection, native row change, stale response, denied snapshot, foreign account, expiry and explicit reversal. The build composes and typechecks the real copied App, its original non-Plan screens, existing checked receiver and native edit adapter. The existing signed disposable fixture remains the evidence for receiver identity and lost-ACK recovery; this change does not claim a new hosted or signed end-to-end acceptance. Synthetic Auth and loopback-only transport remain intentionally unchanged. No real device queues or application records are used.
+
+## Remaining work within RM-A5C
+
+Bind the actual Google account lifecycle and signed production transport; implement a safe coordinated normal-app stream/reply transition and complete the checked completion/skip round trip and Akatsuki suggestion/reminder compatibility. Confirm the exact projection and completion dependencies against the private draft and resolve relevant writer-path dispositions using retained local evidence. Requalify the full application/installation candidate together. Keep installation, activation and deployment separately unauthorized. The new source overlay can be merged as preparation without deploying the normal app, but is not yet suitable for promotion.
