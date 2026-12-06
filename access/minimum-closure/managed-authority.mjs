@@ -1,6 +1,7 @@
 // RM-A5C exact-source managed-authority comparison. Never a hosted installer.
 import assert from 'node:assert/strict';
 import {inverseSql} from './managed-inverse.mjs';
+import {prepareIntegrated,dependencyTables,aclWitnessSql,fkShapeSql,seedDependencies,protectedDependenciesSql,ordinaryDeleteWitnessSql} from './integrated-rollback.mjs';
 import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
@@ -68,6 +69,8 @@ async function run(){
  const pins={'roadmap-session-fixture.sql':'82dded76c2d4120bb80190c1a67d1c03e7593c21','roadmap-hub-fixture.sql':'de3704a42eeae4d680a2efec23fa970fb216dff4','roadmap-hub-protocol-fixture.sql':'c0d55ba8c96932965da52db8589af00529b003a4','rm-a3b-audio-fixture.sql':'7fa4477d9740ada271306e00ca8086f794da436d'};
  const legacy=[];for(const [file,pin] of Object.entries(pins)){const s=await readFile(join(root,'platform/tests',file),'utf8');assert.equal(blob(s),pin,file);legacy.push(s);}
  const source=await readFile(new URL('../minimum-enabled/enabled-fixture.sql',import.meta.url),'utf8'),candidate=render(source);
+ const integrated=await prepareIntegrated({commonplaceRoot:root,akatsukiRoot:resolve(process.env.RM_A5C_AKATSUKI_ROOT??'missing')});
+ const integratedForward=integrated.forward(candidate);
  assert.throws(()=>render(source+'\n'));
  const db='rm-managed-'+randomBytes(8).toString('hex'),password=randomBytes(24).toString('hex');
  const docker=(args,input)=>execFileSync('docker',args,{input,encoding:'utf8',stdio:['pipe','pipe','pipe'],timeout:180000,maxBuffer:8*1024*1024}).trim();
@@ -117,13 +120,17 @@ reset role;`);
 alter default privileges grant execute on functions to anon,authenticated,service_role;
 create table public.roadmap_tasks(id uuid);create table public.roadmap_study_sessions(id uuid);`);
   for(const s of legacy)op(s);
+  op(marker+integrated.setup);
+  check('all six inbound task foreign keys use exact action shapes',fkShapeSql);
+  check('30 direct privilege cells and sequence usage before assembly',aclWitnessSql(true));
   op(`insert into public.roadmap_tasks(id,user_id,title,kind,tags,parent_id) values
    (${lit(id(1))},${lit(a)},'synthetic root A','group',array['dx'],null),(${lit(id(2))},${lit(b)},'synthetic root B','group',array['dx'],null),(${lit(id(3))},${lit(a)},'synthetic retained task','task',array['wf'],${lit(id(1))});
 insert into public.roadmap_study_sessions(id,user_id,task_id,day_key,source) values(${lit(id(4))},${lit(a)},${lit(id(3))},'2099-01-01','synthetic');
 insert into public.akatsuki_links(id,user_id,a_app,a_addr,b_app,b_addr,kind,seq) values(${lit(id(5))},${lit(a)},'wf','{"board_id":"old","item_key":"app:old","sub_id":"1"}','rm',${json({id:id(3)})},'task.upsert',10);
 insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values(10,${lit(a)},'wf','rm','task.upsert','{"board_id":"old","item_key":"app:old","sub_id":"1"}','{"title":"historical"}','old:10');`);
+  op(seedDependencies(a,id));
   const rows=(table,where='true')=>"(select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb) from public."+table+" t where "+where+")";
-  const data=()=>op('select jsonb_build_array('+['roadmap_tasks','roadmap_study_sessions','akatsuki_links','akatsuki_requests','akatsuki_cursors','akatsuki_state','akatsuki_audio'].map(t=>rows(t)).join(',')+');');
+  const data=()=>op('select jsonb_build_array('+['roadmap_tasks','roadmap_study_sessions','akatsuki_links','akatsuki_requests','akatsuki_cursors','akatsuki_state','akatsuki_audio',...dependencyTables].map(t=>rows(t)).join(',')+');');
   const retained=()=>op('select jsonb_build_array('+[rows('roadmap_tasks','id in ('+[1,2,3].map(n=>lit(id(n))).join(',')+')'),rows('roadmap_study_sessions','id='+lit(id(4))),rows('akatsuki_links','id='+lit(id(5))),rows('akatsuki_requests','seq=10')].join(',')+');');
   const catalog=()=>op(`select jsonb_build_object('schema',to_regnamespace('ga_private') is null,'writer',not exists(select from pg_roles where rolname='rm_min_writer'),
    'roles',(select jsonb_agg(to_jsonb(m) order by roleid,member,grantor) from pg_auth_members m),
@@ -131,6 +138,9 @@ insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,p
    'policies',(select jsonb_agg(to_jsonb(p) order by tablename,policyname) from pg_policies p where schemaname='public'),
    'triggers',(select jsonb_agg(jsonb_build_array(t.oid,pg_get_triggerdef(t.oid),t.tgenabled) order by t.oid) from pg_trigger t join pg_class r on r.oid=t.tgrelid where r.relnamespace='public'::regnamespace),
    'relations',(select jsonb_agg(jsonb_build_array(oid,relname,relowner,relacl,relrowsecurity) order by oid) from pg_class where relnamespace='public'::regnamespace),
+   'constraints',(select jsonb_agg(jsonb_build_array(k.oid,pg_get_constraintdef(k.oid),k.convalidated) order by k.oid) from pg_constraint k where k.connamespace='public'::regnamespace),
+   'defaults',(select coalesce(jsonb_agg(to_jsonb(d) order by d.oid),'[]'::jsonb) from pg_default_acl d),
+   'columns',(select jsonb_agg(jsonb_build_array(c.oid,a.attnum,a.attacl,a.atttypid,a.attnotnull,pg_get_expr(d.adbin,d.adrelid)) order by c.oid,a.attnum) from pg_class c join pg_attribute a on a.attrelid=c.oid left join pg_attrdef d on d.adrelid=c.oid and d.adnum=a.attnum where c.relnamespace='public'::regnamespace and a.attnum>0 and not a.attisdropped),
    'seq',(select jsonb_build_array(last_value,is_called) from public.akatsuki_seq));`);
   const before=data(),meta=catalog(),history=retained();
   op(marker+exact(candidate,'\ncommit;','\nrollback;'));assert.equal(catalog(),meta);assert.equal(data(),before);console.log('PASS additive transaction rollback before admission');
@@ -143,7 +153,31 @@ insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,p
   assert.equal(catalog(),meta,'Pre-admission postcommit inverse catalog mismatch');
   assert.equal(data(),before,'Pre-admission postcommit inverse row mismatch');
   console.log('PASS explicit pre-admission postcommit additive inverse');
-  op(marker+candidate);assert.equal(data(),before);
+  // The integrated witness compares semantic ACL ordering as well as the
+  // original byte-exact definitions and constraint metadata.
+  const canonicalCatalog=()=>{const m=JSON.parse(catalog());for(const row of m.relations)if(Array.isArray(row[3]))row[3].sort();return JSON.stringify(m);};
+  const integratedMeta=canonicalCatalog(),originalDefinitions=JSON.parse(op(integrated.captureDefinitionsSql));
+  op(marker+exact(integratedForward,'\ncommit;','\nrollback;'));
+  assert.equal(canonicalCatalog(),integratedMeta);assert.equal(data(),before);console.log('PASS integrated transaction rollback');
+  denied('integrated injected transaction failure','postgres',marker+exact(integratedForward,'\ncommit;','\nselect 1/0;\ncommit;'),/division by zero/);
+  assert.equal(canonicalCatalog(),integratedMeta);assert.equal(data(),before);
+  op(marker+integratedForward);assert.equal(data(),before);
+  check('30 direct privileges removed in combined transaction',aclWitnessSql(false));
+  const installedDefinitions=JSON.parse(op(integrated.captureDefinitionsSql));
+  for(const [sig,def] of originalDefinitions)assert.notEqual(installedDefinitions.find(x=>x[0]===sig)[1],def,'legacy body not replaced');
+  const integratedInverse=integrated.inverse(inverseSql,originalDefinitions,installedDefinitions);
+  op(marker+integratedInverse);
+  assert.equal(canonicalCatalog(),integratedMeta,'Integrated inverse catalog mismatch');assert.equal(data(),before,'Integrated inverse row mismatch');
+  assert.deepEqual(JSON.parse(op(integrated.captureDefinitionsSql)),originalDefinitions);
+  check('30 direct privileges restored by combined inverse',aclWitnessSql(true));
+  console.log('PASS complete fixture pre-admission postcommit inverse');
+  op(marker+integratedForward);assert.equal(data(),before);
+  assert.deepEqual(JSON.parse(op(integrated.captureDefinitionsSql)),installedDefinitions);
+  check('30 direct privileges recontained',aclWitnessSql(false));
+  assert.equal(sql('authenticated',claims(a)+"select seq from public.akatsuki_consume('rm',1);"),'11');
+  assert.equal(sql('authenticated',claims(a)+"select seq from public.akatsuki_replies('rm',null,0,1);"),'13');
+  denied('cross-owner legacy start','authenticated',claims(a)+`select public.roadmap_start_session(${lit(id(2))},'2099-01-03','synthetic');`,/RM_NATIVE_SESSION_TASK_REQUIRED/);
+  assert.equal(data(),before);
   check('five exact ownership transfers',`select count(*)=5 from pg_proc where oid in (${transfers.map(s=>lit(s)+'::regprocedure').join(',')}) and proowner='rm_min_writer'::regrole;`);
   check('private bridge owner and execute scope',`select (select proowner='postgres'::regrole and prosecdef from pg_proc where oid='ga_private.rm_min_request_actor()'::regprocedure)
    and has_function_privilege('rm_min_writer','ga_private.rm_min_request_actor()','EXECUTE')
@@ -189,14 +223,25 @@ insert into ga_private.rm_min_permits(owner_id,seq,source_id,before_image,review
   denied('anon RPC denied','anon','select public.ga_roadmap_stream_next();',/permission denied/);
   denied('legacy duplicate held','authenticated',claims(a)+`insert into public.roadmap_tasks(id,title,kind,tags) values(${lit(id(30))},'synthetic duplicate','task',array['wf']);`,/RM_MIN_CHECKED_WRITER_REQUIRED/);
   denied('root cascade held','authenticated',claims(a)+`delete from public.roadmap_tasks where id=${lit(id(1))};`,/RM_MIN_CHECKED_WRITER_REQUIRED/);
+  const allBeforeDelete=data(),protectedDependencies=op(protectedDependenciesSql(id));
+  denied('historical link-only protected child delete held','authenticated',claims(a)+`delete from public.roadmap_tasks where id=${lit(id(401))};`,/RM_MIN_CHECKED_WRITER_REQUIRED/);
+  assert.equal(data(),allBeforeDelete,'Blocked direct deletion changed dependencies');
+  denied('ordinary ancestor cascade to protected child held','authenticated',claims(a)+`delete from public.roadmap_tasks where id=${lit(id(400))};`,/RM_MIN_CHECKED_WRITER_REQUIRED/);
+  assert.equal(data(),allBeforeDelete,'Blocked cascade changed dependencies');
+  sql('authenticated',claims(a)+`delete from public.roadmap_tasks where id=${lit(id(402))};`);
+  check('ordinary cascade retains intended SET NULL and CASCADE behavior',ordinaryDeleteWitnessSql(id));
+  assert.equal(op(protectedDependenciesSql(id)),protectedDependencies,'Ordinary deletion affected protected dependencies');
   sql('authenticated',claims(a)+`insert into public.roadmap_tasks(id,title,kind,tags) values(${lit(id(31))},'ordinary synthetic task','task','{}');
 update public.roadmap_tasks set title='ordinary synthetic changed' where id=${lit(id(31))};
+select public.roadmap_start_session(${lit(id(31))},'2099-01-03','synthetic');
+select public.roadmap_complete_session(${lit(id(31))},'synthetic','2099-01-03',3,'{}','manual');
 delete from public.roadmap_tasks where id=${lit(id(31))};`);
   assert.equal(retained(),history);console.log('PASS ordinary task operations and retained history');
   const postPilotData=data(),postPilotCatalog=catalog();
   denied('inverse refuses genuine synthetic admissions','postgres',marker+inverseSql,/RM_MANAGED_INVERSE_NONEMPTY/);
+  denied('integrated inverse refuses genuine synthetic admissions','postgres',marker+integratedInverse,/RM_MANAGED_INVERSE_NONEMPTY/);
   assert.equal(data(),postPilotData);assert.equal(catalog(),postPilotCatalog);
-  console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,preAdmissionPostcommitInverse:true,nonemptyInverseRefused:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
+  console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,preAdmissionPostcommitInverse:true,integratedTransactionRollback:true,integratedPreAdmissionPostcommitInverse:true,sixInboundForeignKeysTested:true,fourLegacyReplacements:true,scopedPrivilegeCells:30,nonemptyInverseRefused:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
  }finally{if(created)docker(['rm','-f',db]);}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)await run();
