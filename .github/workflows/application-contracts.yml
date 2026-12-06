@@ -1,0 +1,34 @@
+name: RM-A5C application contract compatibility
+on:
+  pull_request:
+    paths:
+      - 'access/application-contracts/**'
+      - '.github/workflows/application-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  managed-snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-app-contract
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact projection source and client regressions
+        run: |
+          node --test access/application-contracts/snapshot-contract.test.mjs access/minimum-enabled/task-view.test.mjs
+          node --experimental-strip-types --test access/application-integration/plan-filter.test.mjs
+      - name: Targeted managed-role snapshot acceptance
+        run: node access/application-contracts/managed-snapshot-acceptance.mjs --fixture
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-app-contract
+      - name: Source preservation
+        run: |
+          git diff --exit-code
+          git -C .staging/commonplace-app-contract diff --exit-code
