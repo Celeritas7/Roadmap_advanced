@@ -1,6 +1,7 @@
 // RM-A5C exact-source managed-authority comparison. Never a hosted installer.
 import assert from 'node:assert/strict';
 import {inverseSql} from './managed-inverse.mjs';
+import {qualifyFinalFixture} from './final-transaction-fixture.mjs';
 import {eventWitness,eventGuard,fixtureGuardedForward,fixtureSnapshotTests} from './production-candidate.mjs';
 import {preservationDigest,preservationGuard,guardedForward,simulatedEvents} from './observed-authority.mjs';
 import {prepareIntegrated,dependencyTables,aclWitnessSql,fkShapeSql,seedDependencies,protectedDependenciesSql,ordinaryDeleteWitnessSql} from './integrated-rollback.mjs';
@@ -169,11 +170,11 @@ grant execute on function public.rm_fixture_excel_entry() to anon;`);
   // original byte-exact definitions and constraint metadata.
   const canonicalCatalog=()=>{const m=JSON.parse(catalog());for(const row of m.relations)if(Array.isArray(row[3]))row[3].sort();return JSON.stringify(m);};
   const integratedMeta=canonicalCatalog(),originalDefinitions=JSON.parse(op(integrated.captureDefinitionsSql));
-  let unchangedDigest;
+  let unchangedDigest,finalExecutable,eventRows;
   if(observed){
    unchangedDigest=op(preservationDigest+';');
    integratedForward=guardedForward(integratedForward,unchangedDigest);
-   const eventRows=JSON.parse(op("set search_path='';select "+eventWitness+';'));
+   eventRows=JSON.parse(op("set search_path='';select "+eventWitness+';'));
    assert.equal(eventRows.length,2);
    fixtureSnapshotTests(op,denied,marker);
    const wrongEvents=structuredClone(eventRows);wrongEvents[0].body_sha256='0'.repeat(64);
@@ -206,7 +207,8 @@ grant execute on function public.rm_fixture_excel_entry() to anon;`);
   assert.deepEqual(JSON.parse(op(integrated.captureDefinitionsSql)),originalDefinitions);
   check('30 direct privileges restored by combined inverse',aclWitnessSql(true));
   console.log('PASS complete fixture pre-admission postcommit inverse');
-  op(marker+integratedForward);assert.equal(data(),before);
+  if(observed)finalExecutable=qualifyFinalFixture({op,denied,marker,originalDefinitions,installedDefinitions,eventRows,catalog:canonicalCatalog,data,expectedCatalog:integratedMeta,expectedData:before});
+  op(marker+(finalExecutable?.f??integratedForward));assert.equal(data(),before);
   assert.deepEqual(JSON.parse(op(integrated.captureDefinitionsSql)),installedDefinitions);
   check('30 direct privileges recontained',aclWitnessSql(false));
   assert.equal(sql('authenticated',claims(a)+"select seq from public.akatsuki_consume('rm',1);"),'11');
@@ -281,6 +283,7 @@ delete from public.roadmap_tasks where id=${lit(id(31))};`);
   const postPilotData=data(),postPilotCatalog=catalog();
   denied('inverse refuses genuine synthetic admissions','postgres',marker+inverseSql,/RM_MANAGED_INVERSE_NONEMPTY/);
   denied('integrated inverse refuses genuine synthetic admissions','postgres',marker+integratedInverse,/RM_MANAGED_INVERSE_NONEMPTY/);
+  if(finalExecutable)denied('full rendered inverse refuses genuine synthetic admissions','postgres',marker+finalExecutable.i,/RM_FINAL_PRIVATE_STATE_NONEMPTY|RM_MANAGED_INVERSE_NONEMPTY/);
   assert.equal(data(),postPilotData);assert.equal(catalog(),postPilotCatalog);
   console.log(JSON.stringify({status:'PASS_DISPOSABLE_MANAGED_AUTHORITY_ONLY',candidateSha256:sha(candidate),observedOperatorProfileModel:observed,syntheticDdlSideEffectTests:observed,exactHostedEventTriggersQualified:false,fiveOwnershipTransfers:true,automaticAdminMembershipRetained:true,temporarySetAndInheritRemoved:true,preAdmissionRollback:true,preAdmissionPostcommitInverse:true,integratedTransactionRollback:true,integratedPreAdmissionPostcommitInverse:true,sixInboundForeignKeysTested:true,fourLegacyReplacements:true,scopedPrivilegeCells:30,nonemptyInverseRefused:true,syntheticOnly:true,installedWriterClosureVerified:false,hostedAuthVerified:false,productionQualified:false,installationAuthorized:false},null,2));
  }finally{if(created)docker(['rm','-f',db]);}
