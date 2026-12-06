@@ -37,9 +37,10 @@ const routineMeta="case when p.oid in ("+legacyOids+") then (to_jsonb(p)-'prosrc
 // The receiver intentionally grants exactly one public-schema USAGE cell
 // to the new writer. Remove only that cell from the preservation comparison;
 // installedGuard must separately prove its exact grantor, scope and options.
+// The fixture's public owner is pg_database_owner, not the operator name.
 // Canonical ACL cell ordering is semantic, not storage order. Other schemas
 // retain their complete original metadata.
-const intendedPublicUsage="exists(select from pg_roles w where w.rolname='rm_min_writer' and w.oid=a.grantee) and a.grantor='postgres'::regrole and a.privilege_type='USAGE' and not a.is_grantable";
+const intendedPublicUsage="exists(select from pg_roles w where w.rolname='rm_min_writer' and w.oid=a.grantee) and a.grantor=n.nspowner and a.privilege_type='USAGE' and not a.is_grantable";
 const schemaMeta="case when n.nspname='public' then (to_jsonb(n)-'nspacl')||jsonb_build_object('acl_cells',(select coalesce(jsonb_agg(jsonb_build_array(a.grantee,a.grantor,a.privilege_type,a.is_grantable) order by a.grantee,a.grantor,a.privilege_type,a.is_grantable),'[]') from aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a where not ("+intendedPublicUsage+"))) else to_jsonb(n) end";
 const sectionSql={
  routines:"(select coalesce(jsonb_object_agg(n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')',encode(sha256(convert_to(("+routineMeta+")::text,'UTF8')),'hex')),'{}') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname not in ('pg_catalog','information_schema','ga_private') and n.nspname not like 'pg_toast%' and n.nspname not like 'pg_temp%' and not exists(select from unnest(array["+newPublicOids+"]) x where x=p.oid))",
