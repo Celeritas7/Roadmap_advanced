@@ -205,9 +205,16 @@ test('minimum enabled path: signed independent requests, preservation, retry and
       if(installReview){const {createInstallReviewWitness}=await import('../minimum-install-review/acceptance.mjs');installWitness=await createInstallReviewWitness(context);}
       let aclWitness=null;
       const acl=privilegeScope?await import('../minimum-privilege-scope/acceptance.mjs'):null;
+      let preparePlan=null;
+      if(privilegeScope){
+        const {prepareAcl}=await import('../minimum-closure/prepare.mjs');
+        const {parseInstallCatalog}=await import('../minimum-install-review/review.mjs');
+        const query=await readFile(new URL('../minimum-install-review/catalog-metadata.sql',import.meta.url),'utf8');
+        preparePlan=()=>prepareAcl(parseInstallCatalog(context.sql(query)));
+      }
       await callerModule.callerCompatibilityAcceptance({...context,installReviewBefore:()=>{
         installWitness?.before();
-        if(acl)aclWitness=acl.rehearseScopedPrivileges(context);
+        if(acl)aclWitness=acl.rehearseScopedPrivileges(context,preparePlan);
       }});
       const {nativeSafetyAcceptance}=await import('../minimum-native-safety/acceptance.mjs');
       await nativeSafetyAcceptance(context);

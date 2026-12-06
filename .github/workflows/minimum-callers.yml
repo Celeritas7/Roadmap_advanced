@@ -1,10 +1,10 @@
 name: RM-A5C native callers and legacy containment
 on:
   pull_request:
-    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-install-review/**','access/minimum-privilege-scope/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-install-review/**','access/minimum-privilege-scope/**','access/minimum-closure/**','access/acceptance/RM-A5C-CONSOLIDATED-PREPARATION.md','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
   push:
     branches: [main]
-    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-install-review/**','access/minimum-privilege-scope/**','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
+    paths: ['access/minimum-callers/**','access/minimum-native-safety/**','access/minimum-document/**','access/minimum-app-stream/**','access/minimum-source-witness/**','access/minimum-install-review/**','access/minimum-privilege-scope/**','access/minimum-closure/**','access/acceptance/RM-A5C-CONSOLIDATED-PREPARATION.md','access/minimum-enabled/**','access/acceptance/RM-A5C-CALLER-COMPATIBILITY.md','.github/workflows/minimum-callers.yml','src/**','public/akatsuki/**','package*.json']
 permissions:
   contents: read
 jobs:
@@ -28,12 +28,23 @@ jobs:
           repository: Celeritas7/Weekly_focus
           ref: 7b942851df6598c474d84a45f99666d6a18036f6
           path: .staging/weekly-minimum-source
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Akatsuki
+          ref: fc1e57bbf6d29b8f09909710b27ecbe15ddf677b
+          path: .staging/akatsuki-registry-evidence
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - name: Native document lifecycle contract
         run: node --experimental-strip-types --test access/minimum-document/owner-document.test.mjs
+      - name: Consolidated private-source and exact ACL preparation tests
+        run: |
+          test "$(git -C .staging/akatsuki-registry-evidence rev-parse HEAD)" = fc1e57bbf6d29b8f09909710b27ecbe15ddf677b
+          node --test access/minimum-closure/prepare.test.mjs
+        env:
+          RM_A5C_AKATSUKI_REGISTRY_EVIDENCE_ROOT: .staging/akatsuki-registry-evidence
       - name: Verify exact non-executable installation review inputs
         run: node access/minimum-install-review/review.mjs --review-only
       - run: npx playwright install --with-deps chromium
@@ -48,5 +59,6 @@ jobs:
           node access/focused-cutover/pins.mjs --review-only
           git -C .staging/commonplace-minimum-callers diff --exit-code
           git -C .staging/akatsuki-minimum-callers diff --exit-code
+          git -C .staging/akatsuki-registry-evidence diff --exit-code
           git -C .staging/weekly-minimum-source diff --exit-code
           git diff --exit-code
