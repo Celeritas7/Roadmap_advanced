@@ -67,14 +67,15 @@ grant select on public.akatsuki_docs to authenticated;`];
  (${lit(actor)},'kind','task.skipped',${json({required:['board_id','item_key','sub_id','reason','at']})},${json({closed_statuses:['applied','already','unknown']})});`);
  // Source-pinned R072 status view, not the scheduling engine. The two
  // broadcast relations are deliberately minimal synthetic read dependencies.
- // No due-time eligibility is simulated: the stub throws if it is reached.
+ // No due-time eligibility is simulated: NULL outer-join rows return NULL;
+ // the stub throws if any actual occurrence reaches eligibility evaluation.
  const authFK=' references auth.users(id) on delete cascade';
  const taskTable=excerpt(task,'create table public.akatsuki_tasks (','table');
  assert.equal(taskTable.split(authFK).length,2);
  statements.push(taskTable.replace(authFK,''),
   `create table public.akatsuki_broadcasts(id uuid primary key,user_id uuid not null,task_id uuid not null,title text,state text,show_at timestamptz,snoozed_until timestamptz,done_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());
 create table public.akatsuki_broadcast_rules(id uuid primary key,user_id uuid not null,task_id uuid not null,title text,state text,updated_at timestamptz default now());
-create function public.akatsuki_broadcast_eligible(uuid) returns boolean language plpgsql set search_path='' as $$begin raise exception 'FIXTURE_DUE_CONDITIONS_NOT_QUALIFIED';end $$;`);
+create function public.akatsuki_broadcast_eligible(uuid) returns boolean language plpgsql strict set search_path='' as $begin raise exception 'FIXTURE_DUE_CONDITIONS_NOT_QUALIFIED';end $$;`);
  for(const name of ['akatsuki_tasks','akatsuki_broadcasts','akatsuki_broadcast_rules'])statements.push(
   'alter table public.'+name+' enable row level security;',
   'create policy combined_owner_read on public.'+name+' for select to authenticated using(user_id=(select auth.uid()));',

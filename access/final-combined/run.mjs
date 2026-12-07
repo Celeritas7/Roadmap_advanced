@@ -77,8 +77,7 @@ app=exact(app,"   await page.reload();await box(task).waitFor();assert.equal(awa
     [lit(id(994+i)),lit(a),lit(reminder),lit(title),lit('done'),"now()-interval '1 day'","now()-interval '1 day'","now()-interval '1 day'"].join(',')+');');
    const reminderBefore=rows('public.akatsuki_broadcasts','task_id='+lit(reminder));
    const reminderRead=await fetch(origin+'/akatsuki_task_status?source_app=eq.wf&source_task_id=eq.'+encodeURIComponent(sourceKey),{headers:{authorization:'Bearer '+otherToken}});
-   assert.equal(reminderRead.status,200);
-   const otherReminders=await reminderRead.json();assert.equal(otherReminders.length,1);assert.equal(otherReminders[0].id,foreignReminder);
+   const otherReminders=await reminderRead.json();assert.equal(reminderRead.status,200,JSON.stringify(otherReminders));assert.equal(otherReminders.length,1);assert.equal(otherReminders[0].id,foreignReminder);
    await page.getByRole('button',{name:'Reminder schedule and status for '+title,exact:true}).click();
    await page.getByTestId('source-reminder-status').filter({hasText:'Last reminder result: done'}).waitFor();
    assert.equal(await box(task).getAttribute('aria-pressed'),'false');
