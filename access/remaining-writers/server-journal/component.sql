@@ -58,12 +58,12 @@ begin
  if tg_op<>'INSERT' then
   if left(old.item_key,length('__rm_request:'))='__rm_request:' then
    raise exception 'RM_WF_LEGACY_JOURNAL_HELD' using errcode='42501';end if;
-  old_task:=old.item_key ~ '^(app|study|office):.+';
+  old_task:=old.item_key ~ '^(app|study|office):.+' and old.item_key<>'app:cost-requests';
  end if;
  if tg_op<>'DELETE' then
   if left(new.item_key,length('__rm_request:'))='__rm_request:' then
    raise exception 'RM_WF_LEGACY_JOURNAL_HELD' using errcode='42501';end if;
-  new_task:=new.item_key ~ '^(app|study|office):.+';
+  new_task:=new.item_key ~ '^(app|study|office):.+' and new.item_key<>'app:cost-requests';
  end if;
  if tg_op='INSERT' then
   if new_task and new.payload?'wfRoadmapCommits' then raise exception 'RM_WF_MARKER_HELD' using errcode='42501';end if;
@@ -176,7 +176,8 @@ begin
  then raise exception 'RM_WF_COMMAND_REQUIRED' using errcode='42501';end if;
  select * into c from ga_private.rm_min_commands where owner_id=actor and 'rm:checked:'||request_id::text=q.idempotency_key;
  if not found or not ga_private.rm_min_command_matches(actor,q,c.source_id)
- or c.address->>'item_key' !~ '^(app|study|office):.+' or jsonb_typeof(c.address->'sub_id') is distinct from 'string'
+ or c.address->>'item_key' !~ '^(app|study|office):.+' or c.address->>'item_key'='app:cost-requests'
+ or jsonb_typeof(c.address->'sub_id') is distinct from 'string'
  then raise exception 'RM_WF_COMMAND_REQUIRED' using errcode='42501';end if;
  identity_value:=ga_private.rm_wf_command_identity(q);
  select * into receipt from ga_private.rm_wf_server_receipts where owner_id=actor and seq=p_seq;
