@@ -21,7 +21,11 @@ export async function prepareCheckedActionsUi(){
  const put=async(path,value)=>{await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),value)};
  const edit=async(path,fn)=>put(path,fn(await readFile(join(root,path),'utf8')));
  try{
-  await put('access/checked-actions/client.ts',await readFile(join(repo,'access/checked-actions/client.ts')));
+  // Preserve #88's exact source pin and runtime validation. TypeScript's
+  // Input predicate narrows away the independently validated requestId field;
+  // this type-only assertion restores that information in the generated copy.
+  const checked=await readFile(join(repo,'access/checked-actions/client.ts'),'utf8');
+  await put('access/checked-actions/client.ts',replace(checked,'requestId:p.requestId as string','requestId:(p as Input&{requestId:string}).requestId'));
   for(const name of ['selection.ts','evidence.ts','runtime.ts','ActionPanel.tsx'])
    await put('access/checked-actions-ui/'+name,await readFile(new URL('./'+name,import.meta.url)));
   await edit('src/store/useStore.ts',s=>{
