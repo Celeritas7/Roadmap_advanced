@@ -8,7 +8,7 @@ type Status='checking'|'signed-out'|'verified'|'unavailable'|'reload-required'
 type View=Readonly<{status:Status;owner:string|null;email:string|null;reason:string}>
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 const refused=()=>Error('A verified current account is required.')
-export function createSdkAccountGate(port:Port,{online=()=>true,now=()=>Date.now(),defer=(f:()=>void)=>queueMicrotask(f)}={}){
+export function createSdkAccountGate(port:Port,{online=()=>true,now=()=>Date.now(),defer=(f:()=>void)=>queueMicrotask(f)}:{online?:()=>boolean;now?:()=>number;defer?:(f:()=>void)=>void}={}){
  let view:View=Object.freeze({status:'checking',owner:null,email:null,reason:'initial-session'})
  let revision=0,started=false,terminal=false,explicit=false
  let doc:ReturnType<typeof createOwnerDocument>|null=null
