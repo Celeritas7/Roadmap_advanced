@@ -59,7 +59,7 @@ export function createSdkAccountGate(port:Port,{online=()=>true,now=()=>Date.now
     const user=await port.verify(next.session.token)
     if(terminal||ticket!==revision)return
     if(!user||user.id!==next.session.owner||user.is_anonymous===true||!online()||next.expires*1000<=now())throw refused()
-    doc=createOwnerDocument(next.session,{online})
+    doc=createOwnerDocument(next.session,{online:()=>online()&&next.expires*1000>now()})
     doc.subscribe(()=>{if(doc&&!doc.active())finishRetirement(doc.snapshot().reason)})
     pending=null
     publish('verified','verified-user',next.session.owner,typeof user.email==='string'?user.email:null)
