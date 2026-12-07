@@ -75,7 +75,7 @@ grant select on public.akatsuki_docs to authenticated;`];
  statements.push(taskTable.replace(authFK,''),
   `create table public.akatsuki_broadcasts(id uuid primary key,user_id uuid not null,task_id uuid not null,title text,state text,show_at timestamptz,snoozed_until timestamptz,done_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());
 create table public.akatsuki_broadcast_rules(id uuid primary key,user_id uuid not null,task_id uuid not null,title text,state text,updated_at timestamptz default now());
-create function public.akatsuki_broadcast_eligible(uuid) returns boolean language plpgsql strict set search_path='' as $begin raise exception 'FIXTURE_DUE_CONDITIONS_NOT_QUALIFIED';end $$;`);
+create function public.akatsuki_broadcast_eligible(uuid) returns boolean language plpgsql strict set search_path='' as $$begin raise exception 'FIXTURE_DUE_CONDITIONS_NOT_QUALIFIED';end $$;`);
  for(const name of ['akatsuki_tasks','akatsuki_broadcasts','akatsuki_broadcast_rules'])statements.push(
   'alter table public.'+name+' enable row level security;',
   'create policy combined_owner_read on public.'+name+' for select to authenticated using(user_id=(select auth.uid()));',
