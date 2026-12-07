@@ -127,7 +127,7 @@ def bind_definitions(old, cur, fresh, prior, source, body_parts):
         rows.append(n)
     return rows,counts
 
-def main():
+def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--capture-dir",required=True,type=Path)
     p.add_argument("--capture-sha256",required=True)
@@ -135,7 +135,7 @@ def main():
     p.add_argument("--decisions-sha256",required=True)
     p.add_argument("--commonplace-root",required=True,type=Path)
     p.add_argument("--akatsuki-root",required=True,type=Path)
-    args=p.parse_args()
+    args=p.parse_args(argv)
     os.umask(0o077)
     root=HERE.parent.parent
     rev=subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
@@ -222,6 +222,7 @@ def main():
                       "database_connected":False,"hosted_writes":False,
                       "private_semantic_writer_closure_verified":False,
                       "installation_authorized":False,"activation_authorized":False},indent=2))
+    return out/"successor-overlay-PRIVATE.json",r.sha(raw)
 
 if __name__=="__main__":
     try: main()
