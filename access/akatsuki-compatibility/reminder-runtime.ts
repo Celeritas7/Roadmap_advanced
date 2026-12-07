@@ -20,8 +20,13 @@ useStore.subscribe((s,p)=>{if(s.tree!==p.tree&&view.id)close()})
 function ready(){return documentAccount.active()&&documentAccount.snapshot().status==='ready'&&navigator.onLine!==false&&!nativeReviewHeld()}
 export async function openTaskReminder(task:TaskRow){
  if(!ready())throw Error('Sign in and refresh Roadmap before checking reminders.')
+ // The Plan renderer wraps the canonical row with an empty children array.
+ // Compare the entire task row after removing that presentation-only field.
+ const {children,...rendered}=task as TaskRow&{children?:unknown}
  const rows=useStore.getState().tree,original=rows.find(t=>t.id===task.id)
- if(!original||!sameRow(original,task))throw Error('The task changed. Refresh before checking reminders.')
+ if(!original||!sameRow(original,rendered)||(children!==undefined&&(!Array.isArray(children)||children.length!==0))){
+  close();publish({...empty,id:task.id,title:task.title,message:'The task changed. Refresh before checking reminders.'});return
+ }
  close()
  const n=++ticket,started=Date.now(),lease=documentAccount.capture(true),end=nativeRequest()
  const assert=()=>{
