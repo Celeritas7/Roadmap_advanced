@@ -1,0 +1,33 @@
+name: RM-A5C remaining writer resolution
+on:
+  pull_request:
+    paths:
+      - 'access/remaining-writers/**'
+      - '.github/workflows/remaining-writers.yml'
+permissions:
+  contents: read
+jobs:
+  remaining-writers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Akatsuki
+          ref: 902a6670676db8ae1cad282cb81f1ad83373038c
+          path: .staging/akatsuki-remaining
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Weekly_focus
+          ref: ff49e530615c8c614002a6f820f326d6cfd4ab58
+          path: .staging/weekly-focus-remaining
+      - name: Exact supplemental reference qualification
+        run: python3 access/remaining-writers/resolve.py --verify-references --akatsuki-root .staging/akatsuki-remaining --weekly-focus-root .staging/weekly-focus-remaining
+      - name: Synthetic fail-closed evidence regressions
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s access/remaining-writers -p '*_test.py' -v
+      - name: Preserve original sources
+        run: |
+          git diff --exit-code
+          git -C .staging/akatsuki-remaining diff --exit-code
+          git -C .staging/weekly-focus-remaining diff --exit-code
