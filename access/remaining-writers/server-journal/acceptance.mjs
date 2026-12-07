@@ -51,11 +51,13 @@ export async function serverJournalAcceptance({op,sql,admin,claims,lit,json,id,a
   [a,historyKey,historical],[a,historyClaim,{format:1,type:'intent',intent:{seq:'77'},outcome:'apply'}],
   [a,markedKey,{subtasks:[{id:'old',t:'Old',done:true,u:1}],wfRoadmapCommits:{'77':{historic:true}}}],
   [a,'__vault:synthetic',{record:'keep'}],[a,'__chat:synthetic',{record:'keep'}],
+  [a,'app:cost-requests',{subtasks:[{id:'cost_1',t:'Cost request',u:0}],notes:'retain cost lane'}],
   [b,addr.item_key,{subtasks:[{id:addr.sub_id,t:'Foreign',done:false,u:1}],notes:'foreign'}]];
  op('insert into public.weekly_focus_entries(user_id,board_id,item_key,payload) values '+
   fixtureRows.map(([owner,key,p])=>'('+[lit(owner),lit(addr.board_id),lit(key),json(p)].join(',')+')').join(',')+';');
  const before=entries(),otherBefore=row(addr.item_key,b),oldHistory=row(historyKey),oldClaim=row(historyClaim);
  const vaultBefore=row('__vault:synthetic'),chatBefore=row('__chat:synthetic');
+ const costBefore=row('app:cost-requests');
  denial('missing disposable marker refuses journal delta',()=>op(delta),/RM_WF_SERVER_JOURNAL_DISPOSABLE_ONLY/);
  op(marker+delta.replace(/commit;\n$/,'rollback;\n'));
  assert.equal(entries(),before);assert.equal(op("select to_regclass('ga_private.rm_wf_server_receipts') is null;"),'t');
@@ -82,7 +84,11 @@ export async function serverJournalAcceptance({op,sql,admin,claims,lit,json,id,a
  }
  const changed={...payload,subtasks:payload.subtasks.map(s=>s.id===addr.sub_id?{...s,t:'Changed'}:s)};
  denial('different reviewed projection held',()=>plan(changed,'task.done',planner.projection(payload,addr.sub_id)),/RM_WF_SOURCE_CHANGED/);
- console.log('PASS exact pinned Weekly Focus done/skip planner parity');
+ const aliasPayload={...payload,subtasks:payload.subtasks.map(s=>s.id===addr.sub_id?{...s,ctx:['@old',' @train ','@train']}:s)};
+ const normalizedProjection=planner.projection(aliasPayload,addr.sub_id,[['@old','Old','old','@train']]);
+ assert.deepEqual(normalizedProjection.ctx,['@train']);
+ denial('context normalization ambiguity held rather than rewritten',()=>plan(aliasPayload,'task.done',normalizedProjection),/RM_WF_SOURCE_CHANGED/);
+ console.log('PASS exact pinned Weekly Focus done/skip planner parity for canonical flat rows');
  // Historic reserved rows cannot be inserted, edited, deleted, or renamed;
  // no marker can be injected or stripped by a browser, definer or operator.
  const insert=(key,p)=>as(a,'insert into public.weekly_focus_entries(user_id,board_id,item_key,payload) values('+
@@ -166,6 +172,9 @@ export async function serverJournalAcceptance({op,sql,admin,claims,lit,json,id,a
  denial('operator cannot truncate immutable server receipts',()=>op('truncate ga_private.rm_wf_server_receipts;'),/RM_MIN_REVIEW_IMMUTABLE/);
  assert.deepEqual(row(addr.item_key,b),otherBefore);assert.deepEqual(row(historyKey),oldHistory);assert.deepEqual(row(historyClaim),oldClaim);
  assert.deepEqual(row('__vault:synthetic'),vaultBefore);assert.deepEqual(row('__chat:synthetic'),chatBefore);
+ assert.deepEqual(row('app:cost-requests'),costBefore);
+ assert.equal(cas(costBefore,{...costBefore.payload,notes:'ordinary Cost note'},'app:cost-requests'),'app:cost-requests');
+ assert.equal(row('app:cost-requests').payload.notes,'ordinary Cost note');
  assert.equal(snap(a).tasks.filter(x=>x.id===task).length,1);
  console.log(JSON.stringify({status:'PASS_DISPOSABLE_SERVER_JOURNAL',sameOwnerConcurrentReplay:true,immutableServerReceipts:2,
   actualPlannerParity:true,crossOwnerDenied:true,legacyForgeryDenied:true,ordinaryCasPreserved:true,
