@@ -36,7 +36,17 @@ proc_scope as materialized (
  (select e.extname from pg_depend d join pg_extension e on e.oid=d.refobjid
   where d.classid='pg_proc'::regclass and d.objid=p.oid and d.refclassid='pg_extension'::regclass and d.deptype='e' limit 1) extension
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
- where exists(select from guard) and n.nspname in (select schema from wanted union select 'ga_private')
+ where exists(select from guard) and (
+ n.nspname in ('public','ga_private','cp_excel_private','cp_excel_rpc_private')
+ or exists(select from wanted w where (w.schema,w.name,w.types)=(n.nspname,p.proname,oidvectortypes(p.proargtypes)))
+ or (p.prosecdef and n.nspname not in ('pg_catalog','information_schema')
+     and n.nspname not like 'pg_temp_%' and n.nspname not like 'pg_toast%'
+     and exists(select from actors a where a.rolname in ('anon','authenticated')
+       and has_schema_privilege(a.oid,n.oid,'USAGE') and has_function_privilege(a.oid,p.oid,'EXECUTE')))
+ or p.oid in (select t.tgfoid from pg_trigger t join pg_class c on c.oid=t.tgrelid
+               join pg_namespace z on z.oid=c.relnamespace
+               where not t.tgisinternal and z.nspname='public' and c.relname in (select name from targets))
+ )
 ),
 routine_rows as materialized (
  select p.schema,p.proname name,p.types,p.prokind kind,p.language,pg_get_userbyid(p.proowner) owner,

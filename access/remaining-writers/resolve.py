@@ -119,8 +119,21 @@ def freshness(cur,fresh,targets):
       ("default_acls",lambda r:True,lambda r:(r["owner"],r["schema"],r["kind"]),("acl",)),
       ("event_triggers",lambda r:True,lambda r:r["name"],("event","enabled","owner","routine","routine_schema","routine_body_sha256"))]
     out={}
+    retained_relations={(r["schema"],r["name"]) for r in cur["relations"]}
+    prior_inbound={"roadmap_tasks","roadmap_study_sessions","akatsuki_links","akatsuki_requests",
+                  "akatsuki_cursors","weekly_focus_entries","akatsuki_seq","roadmap_comparisons",
+                  "roadmap_daily_logs","roadmap_suggestions","roadmap_task_resources","roadmap_comparison_items"}
+    def prior_fk_scope(r):
+        return ((r["schema"],r["relation"]) in retained_relations or
+                (r["target_schema"]=="public" and r["target_relation"] in prior_inbound))
     for name,predicate,key,fields in specs:
-        out[name]=compare([r for r in cur[name] if predicate(r)],fresh[name],key,fields)
+        old=[r for r in cur[name] if predicate(r)]
+        new=fresh[name]
+        if name=="foreign_keys":
+            # Keep newly measured inbound dependencies in the private capture,
+            # not as false changes outside the sealed query's earlier scope.
+            new=[r for r in new if prior_fk_scope(r)]
+        out[name]=compare(old,new,key,fields)
     # The previous matrix intentionally omitted cells. Compare exactly its
     # retained intersection; extra measured cells are new evidence, not drift.
     prev=[r for r in cur["acl_cells"] if r["name"] in targets]
