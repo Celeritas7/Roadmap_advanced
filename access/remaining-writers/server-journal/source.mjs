@@ -11,10 +11,14 @@ const pins={'weekly-focus-app.js':'4868d1d50db3ce13d5a34e5a15345e9286a48614',
  'wf-task-data.js':'e523f431594539983b93c7aea4a14946c3f96fab','wf-task-engine.js':'ca9088fb048d378ec49a53491b3b2c8741d270ea'};
 const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
 const copy=x=>JSON.parse(JSON.stringify(x));
-export async function loadPlanner(){
+export async function loadSources(){
  const root=resolve(process.env.RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT??'missing');
  assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),wfRevision);
  const files={};for(const [name,pin] of Object.entries(pins)){const s=await readFile(join(root,'js',name),'utf8');assert.equal(blob(s),pin,name);files[name]=s}
+ return files;
+}
+export async function loadPlanner(){
+ const files=await loadSources();
  const source=files['weekly-focus-app.js'];
  const between=(a,b)=>{assert.equal(source.split(a).length,2,a);const start=source.indexOf(a),end=source.indexOf(b,start);assert.ok(end>start,b);return source.slice(start,end)};
  const c=vm.createContext({Date,console});
