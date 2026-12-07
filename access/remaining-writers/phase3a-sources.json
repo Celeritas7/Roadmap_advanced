@@ -1,0 +1,164 @@
+{
+  "protocol": "rm.a5c.cross-app-drift.v1",
+  "commonplace": {
+    "revision": "d341ee8aad1e4e1b108554780e19d2dc4785517f",
+    "forward_sha256": "9052f2b818a5cc1b9fe10b7ba41440822ec163319ab2798f9596d04529cff164",
+    "rollback_sha256": "e2f0f62881eb7209073764720f157a375ca4c95cfb4f84028f625dba65a3cfa5"
+  },
+  "akatsuki": {
+    "revision": "00679d5350c58135dd0f59c0900dcc0d7256e021",
+    "release_sha256": "80b39a3a7f0bc6b2149f661c8a8dbed5a77394adbc116c163993210f3df4e1a6",
+    "correction_sha256": "3f4bf516c16af671eb2d428d4324cf92926c58574bc6e5bf5518ad0695744528"
+  },
+  "routines": [
+    {
+      "schema": "cp_excel_private",
+      "name": "http_learner_package",
+      "types": "text, text",
+      "before": null,
+      "after": "e21a68077aeb91be46549f4d58edcd47304c45def372dbed8651b636bf542877",
+      "language": "plpgsql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false,
+      "grantee": "cp_excel_delivery"
+    },
+    {
+      "schema": "cp_excel_private",
+      "name": "package_assign",
+      "types": "uuid, integer, uuid, integer",
+      "before": null,
+      "after": "39486b24f2c80b7ce88529b7d3fac754009cc1aa73ea11110508a28118d67b89",
+      "language": "plpgsql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false,
+      "grantee": "cp_excel_admin"
+    },
+    {
+      "schema": "cp_excel_private",
+      "name": "package_publish",
+      "types": "text, integer, text, text, text",
+      "before": null,
+      "after": "67a333aad48687a2a84381fab848db7089de4fd2aae2b5fd49291b7fcf85814d",
+      "language": "plpgsql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false,
+      "grantee": "cp_excel_admin"
+    },
+    {
+      "schema": "cp_excel_private",
+      "name": "package_snapshot",
+      "types": "",
+      "before": null,
+      "after": "911db0cd42a5f837ff04908103c4ff178b09d6b3f28499205f0d0b36c3988b0e",
+      "language": "sql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false,
+      "grantee": "cp_excel_admin"
+    },
+    {
+      "schema": "cp_excel_private",
+      "name": "observe_google",
+      "types": "text, text, text",
+      "before": "d541f7502e83d8624cdf1bdfbd9c07e3319f1a44dc31730660d97796828332c5",
+      "after": "13b1ccd96642fcced9103e103fc605fd6366a57db70e948ac66baa18d9b6c870",
+      "language": "plpgsql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false
+    },
+    {
+      "schema": "cp_excel_private",
+      "name": "review_signup",
+      "types": "uuid, integer, text",
+      "before": "495da7d1c4abcabbb3e105eb52ed7c9c994df139e7b7d3dc39f4dea55662187f",
+      "after": "3967a8820063d60d9e00b946b23af4fba2b9da0f5d09e993e7cf8c94e68e3803",
+      "language": "plpgsql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false
+    },
+    {
+      "schema": "cp_excel_private",
+      "name": "signup_window",
+      "types": "integer",
+      "before": "394d81d0d93d81aef6c69bd3e127a8866dbadd55b278c73be44c1865291e02a1",
+      "after": "bf3b43fed1b3ba594f584684d5cc37b55d00259eea32a1a037b606a286acadee",
+      "language": "plpgsql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false
+    },
+    {
+      "schema": "cp_excel_private",
+      "name": "studio_snapshot",
+      "types": "",
+      "before": "8a33d7ccfcabbb44028e21e7d4e94917d06dfb147c65de20ecd89c6f4a0d257a",
+      "after": "0a9bbf3704eb6548d3b6f63c5aaa3658726523f2e8814429fb12ef1d8445805c",
+      "language": "sql",
+      "owner": "cp_excel_owner",
+      "browser_execute": false
+    },
+    {
+      "schema": "cp_excel_rpc_private",
+      "name": "invoke",
+      "types": "text, bigint, text, text, text",
+      "before": "5220ca01cffbd6b94b684dc65f0b2020e7668c09148cdee5bcac09e4a30990b1",
+      "after": "280c69551b728fabc2716ebfd03da8bc5b59e152134f1c44c748d962be190d07",
+      "language": "plpgsql",
+      "owner": "cp_excel_owner",
+      "browser_execute": true
+    },
+    {
+      "schema": "public",
+      "name": "akatsuki_contract_version_change",
+      "types": "text, text, text, text, integer, jsonb",
+      "before": "c5a8bff6bd33acd552798ac2dd6709e8ee1ab8ce35707d9c81ca5d0b9f187ab7",
+      "after": "05cbaefe34b83ff3af81d897fe01a817a3642c7ed543290af2665a29b9b5de94",
+      "language": "plpgsql",
+      "owner": "postgres",
+      "browser_execute": false,
+      "sites": 1
+    },
+    {
+      "schema": "public",
+      "name": "akatsuki_contract_version_change_text",
+      "types": "text, text, text, text, integer, text",
+      "before": "5061eb006c3ffbb868ef5f9f5802b9f3df9b44034b402701e9b17454cf5c3dbf",
+      "after": "0e780041a8bc7f1e5935e347ec35925568411b78a01b8e629ec9d3eaed534eda",
+      "language": "plpgsql",
+      "owner": "postgres",
+      "browser_execute": true,
+      "sites": 1
+    },
+    {
+      "schema": "public",
+      "name": "akatsuki_contract_request_change",
+      "types": "text, uuid, integer, jsonb",
+      "before": "3d694432da6cec5eb7d791d241a1ac93f7f3a1e8f7fcdef3e1378870427a4bb5",
+      "after": "ffd48d44a0cd3ec2007d9f6ae201b7e8c3e332e25a3b4fdbe11c0e0d5a52c83a",
+      "language": "plpgsql",
+      "owner": "postgres",
+      "browser_execute": true,
+      "sites": 1
+    },
+    {
+      "schema": "public",
+      "name": "akatsuki_contract_dependency_change",
+      "types": "text, integer, jsonb",
+      "before": "15edc7008bd3741a7539a5bff22e57e815d8e131479d9876fc7aa944c6f4b10a",
+      "after": "c4eccdbcfd4e765028984aec2b8b92ee79eee3ddbeabe5d2b48049c7e175b622",
+      "language": "plpgsql",
+      "owner": "postgres",
+      "browser_execute": true,
+      "sites": 1
+    },
+    {
+      "schema": "public",
+      "name": "akatsuki_contract_health_report",
+      "types": "integer, jsonb",
+      "before": "e76ae58f5dc4283f72c1d3bc74313809a1f8b4aa9507614bba155b96b29b0c6c",
+      "after": "3742e4993501e7868fa7a47129944681ee415bb8aad8ecbc827425f392be923b",
+      "language": "plpgsql",
+      "owner": "postgres",
+      "browser_execute": true,
+      "sites": 2
+    }
+  ]
+}
