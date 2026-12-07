@@ -1,0 +1,34 @@
+name: RM-A5C private writer dispositions
+on:
+  pull_request:
+    paths:
+      - 'access/private-writer-dispositions/**'
+      - '.github/workflows/private-writer-dispositions.yml'
+permissions:
+  contents: read
+jobs:
+  exact-reference-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-writers
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Akatsuki
+          ref: 902a6670676db8ae1cad282cb81f1ad83373038c
+          path: .staging/akatsuki-writers
+      - name: Verify exact reference identities, body bytes and original pins
+        run: python3 access/private-writer-dispositions/review.py --verify-references --commonplace-root .staging/commonplace-writers --akatsuki-root .staging/akatsuki-writers
+      - name: Review rules and fail-closed regressions
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s access/private-writer-dispositions -p '*_test.py' -v
+      - name: Original source preservation
+        run: |
+          git diff --exit-code
+          git -C .staging/commonplace-writers diff --exit-code
+          git -C .staging/akatsuki-writers diff --exit-code
