@@ -1,0 +1,62 @@
+[
+  {
+    "repo": "Akatsuki",
+    "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+    "path": "sql/akatsuki_conditions_status_R072.sql",
+    "blob": "b3c66423fcb3aa9299d1b424c011bd63ffcf74b8",
+    "name": "akatsuki_broadcast_shown",
+    "types": "uuid, timestamp with time zone, text",
+    "language": "plpgsql",
+    "definer": true,
+    "body": "76ffba884a3cf416264e00153a5fd267f91529c7aa109738a57ca89bdfdc5b0e",
+    "decision": "PRESERVE_REMINDER_SCOPE_REVIEW"
+  },
+  {
+    "repo": "Akatsuki",
+    "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+    "path": "sql/akatsuki_conditions_R070.sql",
+    "blob": "c32d3f52b10694d6aa20e395b0180435580530b0",
+    "name": "akatsuki_broadcast_eligible",
+    "types": "uuid, timestamp with time zone",
+    "language": "plpgsql",
+    "definer": false,
+    "body": "98b7acfe83ffb392c5b284fc2dd5dad11e0e46b19b6127bb9257fa0c30313672",
+    "decision": "PRESERVE_REMINDER_READ_DEPENDENCY"
+  },
+  {
+    "repo": "Weekly_focus",
+    "revision": "ff49e530615c8c614002a6f820f326d6cfd4ab58",
+    "path": "migrations/20261029_01_wf_code_shares.sql",
+    "blob": "15120112f195565f51fd5927b4a9c66a18d650ff",
+    "name": "wf_code_shared_list",
+    "types": "text",
+    "language": "sql",
+    "definer": true,
+    "body": "30bf63522aae8cb6c56a8864dd413e277770842a647751bbb45c149e0d88d0cc",
+    "decision": "PRESERVE_CODE_SHARE_READ_REVIEW"
+  },
+  {
+    "repo": "Weekly_focus",
+    "revision": "ff49e530615c8c614002a6f820f326d6cfd4ab58",
+    "path": "migrations/20261029_01_wf_code_shares.sql",
+    "blob": "15120112f195565f51fd5927b4a9c66a18d650ff",
+    "name": "wf_code_shared_file",
+    "types": "text, text",
+    "language": "sql",
+    "definer": true,
+    "body": "cd267202b5ffbded10a9b51f3f1e81dce8ca05b107fde7f11b7ce7547f4a9261",
+    "decision": "PRESERVE_CODE_SHARE_READ_REVIEW"
+  },
+  {
+    "repo": "Weekly_focus",
+    "revision": "ff49e530615c8c614002a6f820f326d6cfd4ab58",
+    "path": "migrations/20261015_01_wf_keep_history_records_always.sql",
+    "blob": "95e7d4b1b7924a3d74f811d804e6fd97a76c67ac",
+    "name": "wf_keep_history",
+    "types": "",
+    "language": "plpgsql",
+    "definer": true,
+    "body": "7194daefa9abf0dff8faec331724cf2e35a470312985c4d6caa51e366d9fe319",
+    "decision": "PRESERVE_HISTORY_TRIGGER_REVIEW"
+  }
+]
