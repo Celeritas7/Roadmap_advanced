@@ -36,7 +36,8 @@ jobs:
       - name: Offline pins and private disposition regression
         run: |
           node --test access/private-package-successor/compose.test.mjs
-          python3 access/private-writer-dispositions/review_test.py
+          python3 access/private-writer-dispositions/review.py --verify-references --commonplace-root .staging/commonplace-combined --akatsuki-root .staging/akatsuki-combined
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s access/private-writer-dispositions -p '*_test.py' -v
           node --check access/final-combined/caller-fixture.mjs
       - name: Complete composed transaction and signed application acceptance
         run: node access/final-combined/run.mjs --fixture
