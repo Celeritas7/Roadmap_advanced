@@ -137,6 +137,11 @@ def main():
     p.add_argument("--akatsuki-root",required=True,type=Path)
     args=p.parse_args()
     os.umask(0o077)
+    root=HERE.parent.parent
+    rev=subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
+    r.need(subprocess.run(["git","merge-base","--is-ancestor","448509a8997f24da6ef210070ca19bf2fc59aa2d",rev],cwd=root).returncode==0
+           and not subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],cwd=root,text=True).strip(),
+           "PHASE3A_CHECKOUT_HOLD")
     review=r.local_review()
     authority=review.module("minimum-closure/Roadmap_RM_A5C_final_authority.py","phase3a_authority")
     assembly=review.module("minimum-closure/Roadmap_RM_A5C_consolidated_assembly.py","phase3a_assembly")
@@ -181,7 +186,7 @@ def main():
     r.need(check_routine_drift(cur,fresh,m)==drift["routines"], "PHASE3A_DRIFT_MISMATCH")
     findings=r.relation_findings(fresh,cur["acl_cells"],targets)
     refs=r.reference_decisions(fresh)
-    r.need(findings==report["relation_findings"] and json.loads(json.dumps(refs))==report["supplemental_references"]
+    r.need(json.loads(json.dumps(findings))==report["relation_findings"] and json.loads(json.dumps(refs))==report["supplemental_references"]
            and all(v["matched"] for v in refs) and findings["reminder_view_metadata_matches"],
            "PHASE3A_RELATION_REFERENCE_HOLD")
     proc=subprocess.run(["node",str(HERE/"phase3a-source.mjs"),str(args.commonplace_root.expanduser()),
@@ -208,7 +213,7 @@ def main():
             "old_authority_recomputed":False,"database_connected":False,"hosted_writes":False,
             "installation_authorized":False,"activation_authorized":False}
     raw=(json.dumps(result,sort_keys=True,ensure_ascii=False,indent=2)+"\n").encode()
-    r.need(len(raw)<=2*r.CAP,"PHASE3A_OVERLAY_CAP")
+    r.need(len(raw)<=r.CAP,"PHASE3A_OVERLAY_CAP")
     out=Path(tempfile.mkdtemp(prefix="phase3a-successor-",dir=authority.ASSEMBLY))
     r.write(out/"successor-overlay-PRIVATE.json",raw)
     print("Private successor overlay (keep local):",out)
