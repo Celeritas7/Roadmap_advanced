@@ -39,7 +39,7 @@ function proof(r,d){
  const dynamic=/\bexecute\b/i.test(d.body);
  need(!dynamic,'SOURCE_DYNAMIC_REVIEW_HOLD');
  need(refs.every(x=>r.schema==='public'?(x==='auth.uid'||/^public\.akatsuki_contract_/.test(x)||x.startsWith('pg_catalog.')):/^(?:cp_excel_private|cp_excel_rpc_private|pg_catalog)\./.test(x)),'SOURCE_DIRECT_SCOPE_HOLD');
- return {...r,body:d.body,qualified_reference_leads:refs,dynamic_lexical_lead:dynamic};
+ return {...r,body:d.body,source_header:d.header,qualified_reference_leads:refs,dynamic_lexical_lead:dynamic};
 }
 export async function verifySources(cpRoot,akRoot){
  need(manifest.routines.length===14,'SOURCE_MANIFEST_SCOPE');
