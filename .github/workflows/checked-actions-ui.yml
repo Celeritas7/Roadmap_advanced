@@ -1,0 +1,29 @@
+name: RM-A5C checked actions UI
+on:
+  pull_request:
+    paths:
+      - 'access/checked-actions-ui/**'
+      - '.github/workflows/checked-actions-ui.yml'
+permissions:
+  contents: read
+jobs:
+  checked-actions-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Evidence and original action regressions
+        run: node --experimental-strip-types --test access/checked-actions-ui/evidence.test.mjs access/checked-actions/client.test.mjs
+      - name: Actual App typecheck and build
+        run: node access/checked-actions-ui/build-acceptance.mjs --fixture
+      - name: Install locked Chromium
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Actual App checked action browser acceptance
+        run: node access/checked-actions-ui/browser-acceptance.mjs --fixture
+      - name: Source preservation
+        run: git diff --exit-code

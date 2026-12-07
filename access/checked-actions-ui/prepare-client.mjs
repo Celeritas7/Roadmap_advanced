@@ -42,7 +42,7 @@ export async function prepareCheckedActionsUi(){
    s=replace(s,'<><NormalPlanFilter /><MirrorReviewPlan><PlanWindow projectId={planParam} /></MirrorReviewPlan></>','<><ActionPanel /><NormalPlanFilter /><MirrorReviewPlan><PlanWindow projectId={planParam} /></MirrorReviewPlan></>');
    // The original App home and inbox views share the same global task
    // checkbox path. A single panel on each normal document owns selection.
-   return replace(s,'<CaptureSheet />','<ActionPanel /><CaptureSheet />');
+   return replace(s,'              {error && (','              <ActionPanel />\n              {error && (');
   });
   await put('CHECKED-ACTIONS-UI.json',JSON.stringify({phase:'RM-A5C',base:'24c5c14087fc0dcd866cf713f4c74f6ffff09907',sourcePins:pins,
    actualApp:true,checkedActionControllerReused:true,legacyLanesHeld:true,syntheticAuth:true,

@@ -41,7 +41,7 @@ function publish(){
  const selected=actionSelection.snapshot()
  let ids:string[]=[]
  try{ids=savedIds()}catch{message='Saved action storage is unavailable. Nothing was removed.'}
- view=Object.freeze({taskId:selected.taskId,busy:selected.busy,evidence,message,savedIds:ids,eligible:!!evidence&&canStart(evidence)})
+ view=Object.freeze({taskId:selected.taskId,busy:selected.busy,evidence,message,savedIds:ids,eligible:available()&&!!evidence&&canStart(evidence)})
  for(const f of listeners)f()
 }
 function clear(reason:string,notice:string){
@@ -71,6 +71,12 @@ window.addEventListener('storage',e=>{
 })
 async function request(name:string,args:Record<string,unknown>,header:string,signal:AbortSignal){
  if(!working||!available()||!routes.has(name))throw Error('Checked action transport is held.')
+ // Recheck at the actual publication boundary, including after a lock wait
+ // or a prepare/status round trip. Never borrow stale evidence or old work.
+ if(name==='akatsuki_publish'){
+  if(!fresh()||!canStart(evidence))throw Error('Current mirror evidence changed. Refresh before sending.')
+  assertNoOlderWork(localStorage,fixtureOwner)
+ }
  const doc=documentAccount.capture(true)
  if(doc.header!==header)throw Error('Original document credential changed.')
  const response=await fetch(fixtureOrigin+'/rpc/'+name,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',

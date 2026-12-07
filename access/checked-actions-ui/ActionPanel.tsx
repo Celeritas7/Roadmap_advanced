@@ -7,8 +7,8 @@ export function ActionPanel(){
  const task=tree.find(t=>t.id===view.taskId)
  const saved=view.taskId!==null&&view.savedIds.includes(view.taskId)
  const [reason,setReason]=useState(''),[error,setError]=useState('')
- const proof=useRef<HTMLDivElement>(null)
- useLayoutEffect(()=>{setReason('');setError('')},[view.taskId])
+ const proof=useRef<HTMLDivElement>(null),panel=useRef<HTMLElement>(null)
+ useLayoutEffect(()=>{setReason('');setError('');if(view.taskId)panel.current?.scrollIntoView({block:'nearest'})},[view.taskId])
  useLayoutEffect(()=>{
   if(view.evidence&&proof.current&&!review.held)return actionControl.rendered(view.evidence,proof.current)
  },[view.evidence,review.held])
@@ -16,7 +16,7 @@ export function ActionPanel(){
  const act=(work:()=>Promise<void>)=>{setError('');void work().catch(e=>setError(e instanceof Error?e.message:String(e)))}
  const e=view.evidence
  const disabled=view.busy||!e
- return <section aria-label="Weekly Focus task actions" style={{padding:'12px',borderBottom:'1px solid currentColor'}}>
+ return <section ref={panel} aria-label="Weekly Focus task actions" style={{padding:'12px',borderBottom:'1px solid currentColor'}}>
   <h2>Weekly Focus task actions</h2>
   {view.savedIds.length>0&&<div aria-label="Saved checked requests">
    <p>Saved requests ({view.savedIds.length})</p>
