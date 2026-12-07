@@ -1,0 +1,47 @@
+name: RM-A5C signed cross-application roundtrip
+on:
+  pull_request:
+    paths:
+      - 'access/signed-cross-app/**'
+      - '.github/workflows/signed-cross-app.yml'
+permissions:
+  contents: read
+jobs:
+  signed-roundtrip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-signed
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Akatsuki
+          ref: 902a6670676db8ae1cad282cb81f1ad83373038c
+          path: .staging/akatsuki-signed
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Weekly_focus
+          ref: 0968f656a465af74ed2e6ae68062aa65407f4417
+          path: .staging/weekly-focus-signed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Original managed rehearsals and signed application roundtrip
+        run: node access/signed-cross-app/run.mjs --fixture
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-signed
+          RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-signed
+          RM_A5C_WEEKLY_FOCUS_ROOT: .staging/weekly-focus-signed
+      - name: Original source preservation
+        run: |
+          git diff --exit-code
+          git -C .staging/commonplace-signed diff --exit-code
+          git -C .staging/akatsuki-signed diff --exit-code
+          git -C .staging/weekly-focus-signed diff --exit-code
