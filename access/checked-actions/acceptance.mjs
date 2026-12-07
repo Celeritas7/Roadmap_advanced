@@ -7,7 +7,22 @@ import {actionDelta} from './prepare.mjs';
 export async function checkedActionAcceptance({op,sql,admin,claims,lit,json,id,a,b,addr,task,call,snap,data}){
  const fixtureMarker="set rm_checked_actions.fixture='synthetic-only';\n";
  const {sql:catalog}=await minimumCallerCatalogSql({});
- op(catalog);
+ // The retained catalog creates real FK definitions referencing auth.users(id).
+ // Only the isolated fixture's Auth table owner can grant REFERENCES; the
+ // managed operator has deliberately limited SELECT privileges. Supply only
+ // the missing column REFERENCES for synthetic catalog construction, then
+ // restore the baseline before exercising any candidate operation.
+ const fixtureAuthAcl=()=>admin("select coalesce(attacl::text,'') from pg_attribute where attrelid='auth.users'::regclass and attname='id';");
+ const beforeAuthAcl=fixtureAuthAcl();
+ assert.equal(op("select has_column_privilege('postgres','auth.users','id','REFERENCES');"),'f');
+ admin("grant references(id) on auth.users to postgres;");
+ try{
+  assert.equal(op("select has_column_privilege('postgres','auth.users','id','REFERENCES');"),'t');
+  op(catalog);
+ }finally{admin("revoke references(id) on auth.users from postgres restrict;")}
+ assert.equal(fixtureAuthAcl(),beforeAuthAcl);
+ assert.equal(op("select has_column_privilege('postgres','auth.users','id','REFERENCES');"),'f');
+ console.log('PASS synthetic catalog foreign-key construction and exact Auth column ACL restoration');
  const {sql:dispatch}=await legacyDispatchSql({});
  op(dispatch);
  // Synthetic counterparts of WF's owner-scoped entries write policies.
