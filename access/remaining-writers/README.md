@@ -45,3 +45,33 @@ PYTHONDONTWRITEBYTECODE=1 python3 access/remaining-writers/phase3a.py \
 This command uses no database connection, credentials, hosted write, network request, backup, or new capture. It revalidates the retained authority and prior packet hashes, transport attestation, exact drift scope, the relation/column matrix and five supplemental references. It creates a separate mode-private successor overlay beside the old evidence, not a replacement of sealed input or an install package. Only share its sanitized summary/hash. Exact canonical definitions are retained/rebound only when both definition and body digests match the fresh row; source-only exact bodies are retained separately and **never** mislabeled as actual pg_get_functiondef bytes. Missing canonical definitions, source-only headers/configuration and any indirect/dynamic closure gaps stay explicit. If evidence does not match, stop; no broad recapture or silent downgrade.
 
 Phase 3B must recompute authority/writer classifications against the expanded catalog (no bypass of the historical 524/68 assertions), review the ten additional ACL candidates and resolve the protected suggestion/history and Weekly Focus journal lanes. This overlay deliberately remains `HOLD_PHASE3B_REQUIRED` with semantic closure, installation and activation false. The existing successor forward/inverse, admission refusal, previous capture, and application sources are unchanged. No production installation or synchronization authorization.
+
+## Phase 3B1 — expanded private writer and privilege review
+
+This repository-only step begins Phase 3B after merged #98. The historical 524 disposition records, 68 public browser-definer roots, four exact replacements and 30 reviewed ACL cells remain bound; do not relax or reuse those counts as the expanded catalog's counts. The new runner revalidates the sealed capture, transport and decisions, retained packet hashes, and Phase 3A source overlay. It recomputes each observed routine's five-role EXECUTE matrix, explicit INHERIT/SET paths, owner/admin leads, NULL-vs-explicit ACLs and discrepancies. It includes added/private routines and column-only direct writer entries. It inventories conservative nested call/overload, protected table write, trigger, cascading FK, policy, retained rule/default, dynamic and opaque effects. Unmeasured relation/constraint/index/view effects, missing canonical definition/configuration, and schema/API exposure remain held, not assumed safe. It does not execute SQL or claim semantic closure.
+
+The ten additional privilege candidates are precisely authenticated TRUNCATE/TRIGGER/REFERENCES/MAINTAIN on the two suggestion tables and anon/authenticated UPDATE on the suggestion-answer ID sequence. Each review retains the exact raw before-image, grantor/grant option, candidate direct remove/restore cell (only if exact), residual PUBLIC/inherited/SET paths, owner/ADMIN/CREATE leads, REFERENCES column grants and sequence ownership link. Any unknown format or scope discrepancy stops. An exact direct cell remains HOLD pending dependency checks, disposable post-revoke/inverse qualification and actual caller compatibility. No blanket revocation; ordinary DML, read, sequence USAGE, old receipts and all historical data remain unchanged.
+
+### Group the existing private operations
+
+After this PR is manually merged and its mandatory checks pass, use a clean verified checkout. If Phase 3A has **not** been run against the actual private capture yet, run the following single command with the existing three private pins and two clean exact installed-source checkouts. It calls the unchanged Phase 3A checks and then Phase 3B1; no hosted read or password prompt.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 access/remaining-writers/phase3b.py \
+  --capture-dir "$EXISTING_REMAINING_WRITERS_DIR" \
+  --capture-sha256 "$CAPTURE_SHA256" \
+  --transport-sha256 "$TRANSPORT_SHA256" \
+  --decisions-sha256 "$DECISIONS_SHA256" \
+  --commonplace-root "$EXACT_INSTALLED_COMMONPLACE_CHECKOUT" \
+  --akatsuki-root "$EXACT_INSTALLED_AKATSUKI_CHECKOUT"
+```
+
+If Phase 3A already produced the verified private overlay, reuse it instead of regenerating it: replace the last two source-root arguments with `--overlay "$EXISTING_PHASE3A_OVERLAY" --overlay-sha256 "$OVERLAY_SHA256"`. The runner verifies the original capture and reconstructs the overlay contents before use. No original files are overwritten. Only share the sanitized final count/hash/status summary; keep the new `expanded-review-PRIVATE.json` and all earlier evidence private. Any verification failure stops; no recapture fallback.
+
+### Remaining Phase 3B implementation gates
+
+- **3B2 — checked journal:** the existing checked-action fixture and signed browser harness still rely on browser-created `__rm_request:` intent/receipt rows and `wfRoadmapCommits` markers. Replace this trust boundary with a server-validated owner/source/command-bound transition over the locked current task, reserved-key fences, immutable server receipt, and checked acknowledgement. The historical fixture remains evidence, not authority. Preserve the ordinary WF CAS writer, intentional reopen, pending outboxes, unsupported records, history trigger and code sharing. Qualify against the exact current Weekly Focus checkout and historical callers. Do not claim a browser header or client-written marker proves application identity.
+- **3B3 — suggestion and privilege containment:** `src/lib/suggester.ts` still reads/inserts suggestions, updates skip/missed/answer/done fields, and reads answer history. Preserve native and ordinary offer/answer paths, historical rows and actual pending work. Restrict only protected checked-lane identities/effects after exact source mapping; bind the ten candidate privileges and their scoped inverses in disposable PostgreSQL. Preserve existing reminder security-invoker view, underlying RLS and scheduling.
+- **3B4 — combined successor:** exact private canonical definitions/configuration and indirect paths still require review; recompute the private disposition and recovery packet, run combined signed Roadmap/Weekly Focus/Akatsuki acceptance with old-client and lost-response cases, and keep source admission inactive. No production installation or activation until separate explicit approval and final freshness checks.
+
+This PR produces only an offline held inventory and synthetic regressions. It does not add the server-validated journal transition, apply privilege changes, modify application code, alter the existing forward/inverse package, or authorize deployment. The owner-local Phase 3A/3B1 result is required before treating the actual private evidence as qualified.
