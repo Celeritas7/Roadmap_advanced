@@ -21,14 +21,16 @@ export async function loadPlanner(){
  const files=await loadSources();
  const source=files['weekly-focus-app.js'];
  const between=(a,b)=>{assert.equal(source.split(a).length,2,a);const start=source.indexOf(a),end=source.indexOf(b,start);assert.ok(end>start,b);return source.slice(start,end)};
- const c=vm.createContext({Date,console});
+ const c=vm.createContext({Date,console,CTX:[]});
  vm.runInContext(files['wf-task-data.js'],c);vm.runInContext(files['wf-task-engine.js'],c);
- c.TaskData=c.WFTaskData;c.TaskEngine=c.WFTaskEngine;c.normSubs=items=>c.TaskData.normalize(items);
+ c.TaskData=c.WFTaskData;c.TaskEngine=c.WFTaskEngine;
+ // Exact context vocabulary helpers; fixture sets the known context rows.
+ vm.runInContext(between('  function ctxRow(id) {','  function mergeSubs('),c);
  c.rmDefer=defer=>({defer});
  vm.runInContext(between('  function rmPayload(s) {','  function rmSeenKey('),c);
  vm.runInContext(between('  function rmPlan(payload,intent,at) {','  function rmReply('),c);
  return {
-  projection(payload,sub){const node=c.normSubs(payload.subtasks).find(s=>String(s.id)===sub);assert.ok(node);return copy(c.rmPayload(node))},
-  transition(payload,sub,kind,at){return copy(c.rmPlan(payload,{sub,kind,createdAt:at,requestedAt:at},at))}
+  projection(payload,sub,contexts=[]){c.CTX=copy(contexts);const node=c.normSubs(payload.subtasks).find(s=>String(s.id)===sub);assert.ok(node);return copy(c.rmPayload(node))},
+  transition(payload,sub,kind,at,contexts=[]){c.CTX=copy(contexts);return copy(c.rmPlan(payload,{sub,kind,createdAt:at,requestedAt:at},at))}
  };
 }
