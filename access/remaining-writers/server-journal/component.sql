@@ -80,7 +80,7 @@ begin
  return new;
 end $fence$;
 revoke all on function ga_private.rm_wf_legacy_fence() from public,anon,authenticated,service_role,authenticator,cp_excel_owner;
-create trigger rm_wf_legacy_fence before insert or update or delete on public.weekly_focus_entries for each row execute function ga_private.rm_wf_legacy_fence();
+create trigger rm_wf_legacy_fence after insert or update or delete on public.weekly_focus_entries for each row execute function ga_private.rm_wf_legacy_fence();
 create trigger rm_wf_legacy_no_truncate before truncate on public.weekly_focus_entries for each statement execute function ga_private.rm_wf_legacy_fence();
 alter table public.weekly_focus_entries enable always trigger rm_wf_legacy_fence;
 alter table public.weekly_focus_entries enable always trigger rm_wf_legacy_no_truncate;
@@ -223,6 +223,7 @@ begin
    where user_id=actor and board_id=p_board and item_key=c.address->>'item_key'
    and payload=row0.payload and updated_at=row0.updated_at returning * into row1;
   if not found or row1.payload is distinct from plan->'payload'
+   or row1.updated_at is distinct from stamp
    or (row1.user_id,row1.board_id,row1.item_key) is distinct from (row0.user_id,row0.board_id,row0.item_key)
   then raise exception 'RM_WF_COMMIT_CHANGED' using errcode='PT409';end if;
  else row1:=row0;end if;
