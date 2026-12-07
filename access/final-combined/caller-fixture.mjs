@@ -27,7 +27,22 @@ export async function callerSetup(root,a,b){
  const status=await source('akatsuki_conditions_status_R072.sql','b3c66423fcb3aa9299d1b424c011bd63ffcf74b8');
  // The core already installed the original consume/replies, WF entries,
  // suggestion rows and session functions. Never recreate or overwrite them.
- const statements=[await answerSetup(root,a),
+ const records=await readFile(join(root,'platform/tests/roadmap-records-fixture.sql'),'utf8');
+ assert.equal(blob(records),'1ab88d83f07de640f30c8eb1b2589935df0dddec');
+ // The real App load includes settings, roles and role locations. Reuse
+ // their exact legacy source shapes rather than mocking a successful read.
+ const settingsTables=['roadmap_user_settings','roadmap_roles','roadmap_role_locations'];
+ const settings=[...settingsTables.map(n=>excerpt(records,'create table public.'+n+' (','table'))];
+ for(const line of records.split('\n')){
+  if(settingsTables.some(n=>line.startsWith('alter table public.'+n+' ')||
+   line.startsWith('grant all on public.'+n+' ')||
+   (line.startsWith('create policy ')&&line.includes(' on public.'+n+' '))||
+   (line.startsWith('create trigger ')&&line.includes(' on public.'+n+' ')))){
+   if(line.toLowerCase().includes('references auth.users'))continue;
+   assert.ok(line.endsWith(';'));settings.push(line);
+  }
+ }
+ const statements=[await answerSetup(root,a),...settings,
   excerpt(schema,'create table if not exists akatsuki_apps (','table'),
   excerpt(schema,'create table if not exists akatsuki_routes (','table'),
   excerpt(schema,'create or replace view akatsuki_docs ','statement'),
