@@ -94,7 +94,7 @@ try{
  const state=()=>page.evaluate(()=>window.documentFixture.state());
  const queue=n=>page.evaluate(k=>localStorage.getItem(k),prefix+id(n));
  const click=name=>page.getByRole('button',{name,exact:true}).click();
- const msg=async s=>page.getByTestId('checked-action-message').filter({hasText:s}).waitFor();
+ const msg=async s=>{await page.getByTestId('checked-action-message').filter({hasText:s}).waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-label="Weekly Focus task actions"] button:disabled')||[...document.querySelectorAll('[aria-label="Weekly Focus task actions"] button')].some(b=>b.textContent==='Refresh task evidence'&&!b.disabled))};
  const box=n=>page.locator('[data-task="'+id(n)+'"] button.jck');
  const ready=()=>page.waitForFunction(()=>window.documentFixture?.state().account.status==='ready');
  const open=async n=>{await box(n).click();await page.getByRole('heading',{name:'Weekly Focus task actions'}).waitFor()};
@@ -112,7 +112,7 @@ try{
  await setOld('{"retained":"legacy work"}');await click('Send completion');await msg('Older synchronization work needs review');
  assert.equal(await oldValue(),'{"retained":"legacy work"}');assert.equal(await queue(2),null);assert.equal(publishCount(),0);
  // The fixture itself, not the application, resets its synthetic old queue.
- await setOld('{}');await refresh();lost=true;await click('Send completion');await page.getByRole('alert').filter({hasText:'Action not confirmed'}).waitFor();
+ await setOld('{}');await refresh();lost=true;await click('Send completion');await page.getByRole('alert').filter({hasText:'Action not confirmed. Any saved requests were retained.'}).waitFor();await msg('Action not confirmed. Any saved requests were retained.');
  const original=await queue(2);assert.ok(original);assert.equal(publishCount(),1);
  assert.equal(await box(2).getAttribute('aria-pressed'),'false');
  cases.durableLostResponse=true;
@@ -163,5 +163,5 @@ try{
  cases.nativeAndStaleSnapshot=true;
  assert.deepEqual(failures,[]);
  console.log(JSON.stringify({status:'PASS_CHECKED_ACTIONS_UI_BROWSER',cases,actualApp:true,syntheticHttp:true,signedServer:false,productionQualified:false}));
-} catch(e){throw Error(String(e.stack??e)+'\n'+JSON.stringify({cases,failures,requests:requests.slice(-30),state:page?await page.evaluate(()=>window.documentFixture?.state()).catch(()=>null):null}),{cause:e})}
+} catch(e){throw Error(String(e.stack??e)+'\n'+JSON.stringify({cases,failures,requests:requests.slice(-30),panel:page?await page.locator('[aria-label="Weekly Focus task actions"]').innerText({timeout:1000}).catch(()=>null):null,state:page?await page.evaluate(()=>window.documentFixture?.state()).catch(()=>null):null}),{cause:e})}
 finally{await browser?.close();await server?.close();await rm(workspace,{recursive:true,force:true})}

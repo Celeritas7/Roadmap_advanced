@@ -85,8 +85,14 @@ async function request(name:string,args:Record<string,unknown>,header:string,sig
  const text=await response.text()
  doc.assert()
  if(!working||!available()||signal.aborted||new TextEncoder().encode(text).length>4*1024*1024)throw Error('Checked response is no longer current.')
- const body=JSON.parse(text)
- return response.ok?{data:body,error:null}:{data:null,error:{code:typeof body?.code==='string'?body.code:'HTTP_ERROR',message:'Checked request not confirmed.'}}
+ // A denied or lost HTTP response is uncertainty, not evidence of a
+ // credential change. Throw before the controller's subsequent lease check
+ // can mask that distinction. Its existing catch still retires the lease.
+ const unconfirmed=()=>Error(name==='ga_roadmap_minimum_snapshot'?'Current mirror assessment unavailable.':'Action not confirmed. Any saved requests were retained.')
+ if(!response.ok)throw unconfirmed()
+ let body:unknown
+ try{body=JSON.parse(text)}catch{throw unconfirmed()}
+ return {data:body,error:null}
 }
 // The existing checked controller still binds the original account lease,
 // Authorization header and abort signal. No other app code gets this adapter.
