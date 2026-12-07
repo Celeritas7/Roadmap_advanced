@@ -1,0 +1,604 @@
+{
+  "protocol": "rm.a5c.writer-reference-v1",
+  "base": "10122ab6a0ba7771bd55e0f82977872a63c16c5b",
+  "sources": [
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_hub_hardening_R017.sql",
+      "git_blob": "f4d5ea846b64b7fbd097cd4e1eeda0e29c0cff7b",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_publish",
+            "jsonb"
+          ],
+          "source_arguments": "p jsonb",
+          "language": "plpgsql",
+          "definer": false,
+          "body_sha256": "1edbb6ca273de4c11eb4cd2ef6d499b040a2e21bb69351393927bd842ad2623e",
+          "disposition": "retain-hub-protocol"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_consume",
+            "text, integer"
+          ],
+          "source_arguments": "p_app text, p_limit int default 100",
+          "language": "sql",
+          "definer": false,
+          "body_sha256": "ea0ef066d2beb15c231ab181893b7c3c4bb77671d0220c4febd7127efd1b92f5",
+          "disposition": "replacement-if-exact-private-bind"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_replies",
+            "text, text, bigint, integer"
+          ],
+          "source_arguments": "p_app text, p_kind text default null, p_since bigint default 0, p_limit int default 200",
+          "language": "sql",
+          "definer": false,
+          "body_sha256": "be5239d0147114941706df28d511c86ff064ea8917cdb8d1d43ad797f36054b9",
+          "disposition": "replacement-if-exact-private-bind"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_ack",
+            "text, bigint, jsonb, jsonb, text"
+          ],
+          "source_arguments": "p_app text, p_seq bigint, p_b_addr jsonb default null, p_reply jsonb default null, p_status text default 'delivered'",
+          "language": "plpgsql",
+          "definer": false,
+          "body_sha256": "824d8ee5aa3cf000f923d596db0d90cb64e34e2a4e4f5ec5f62460e3446fe4dd",
+          "disposition": "retain-hub-protocol"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_defer",
+            "text, bigint, text"
+          ],
+          "source_arguments": "p_app text, p_seq bigint, p_reason text default null",
+          "language": "plpgsql",
+          "definer": false,
+          "body_sha256": "b11ed686b5f38d2e785debb1723850e741268a9a727daca54fadd7ff0d5d0025",
+          "disposition": "retain-hub-protocol"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_reply",
+            "text, text, text, jsonb, jsonb"
+          ],
+          "source_arguments": "p_app text, p_from_app text, p_kind text, p_src_addr jsonb, p_reply jsonb",
+          "language": "plpgsql",
+          "definer": false,
+          "body_sha256": "f1affd1d7badcccf182ab3241ca544cc19a31000c85cc43382dd9bfe571e0cfe",
+          "disposition": "retain-hub-protocol"
+        }
+      ]
+    },
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_link_cost_wf_R010.sql",
+      "git_blob": "a7858f3bf94e5f08f9338e6a68e00bc06e89a27b",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_ack",
+            "text, bigint, jsonb, jsonb, text"
+          ],
+          "source_arguments": "p_app text, p_seq bigint, p_b_addr jsonb default null, p_reply jsonb default null, p_status text default 'delivered'",
+          "language": "plpgsql",
+          "definer": false,
+          "body_sha256": "16dadb6cb5fcb4284967d17e42b5c2558dabfb74a5e2cbb201264df18891d00c",
+          "disposition": "retain-hub-protocol"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_reply",
+            "text, text, text, jsonb, jsonb"
+          ],
+          "source_arguments": "p_app text, p_from_app text, p_kind text, p_src_addr jsonb, p_reply jsonb",
+          "language": "plpgsql",
+          "definer": false,
+          "body_sha256": "b9924342f5b69a2016c7b1e618057e06d4bd58ac3ebbac055fe16109ddc42b81",
+          "disposition": "retain-hub-protocol"
+        }
+      ]
+    },
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_places_R023.sql",
+      "git_blob": "f4913d1e6ede69ae9203492357b1feccc588cfe4",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_place_add",
+            "text, text, text"
+          ],
+          "source_arguments": "p_label text, p_class text, p_app text",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "0f2b05343b5f92e6f221462a653547bcf0c02a7d3d0caed94352c70a41197639",
+          "disposition": "preserve-place-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_place_edit",
+            "text, jsonb, text"
+          ],
+          "source_arguments": "p_id text, p jsonb, p_app text",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "ac1b1cb58f241fefbbf74ea202eeeab7c3bff3ba383a97d9ae07d55e2219da03",
+          "disposition": "preserve-place-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_place_retire",
+            "text, text"
+          ],
+          "source_arguments": "p_id text, p_app text",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "6ee5bd6f62afe444521caf0383dfbb13f187b754969b9c0e49a6657bef1fe848",
+          "disposition": "preserve-place-management"
+        }
+      ]
+    },
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_tasks_R068.sql",
+      "git_blob": "f08481b747ff3aece316f6cc50325a9a3a433d6d",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_task_register",
+            "text, text, text, text, text, uuid"
+          ],
+          "source_arguments": "p_source_app text,p_source_task_id text,p_title text, p_task_type text default 'other',p_source_url text default null,p_task_id uuid default null",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "3b932100fb8f6e417cfc6528ab69ca2bebcb42b08b7537a2542035466a1d2e64",
+          "disposition": "preserve-reminder-management"
+        }
+      ]
+    },
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_task_history_R069.sql",
+      "git_blob": "48a01b3be6bbd6570a1b56e89098969db2a6c762",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_reminder_settings_set",
+            "integer"
+          ],
+          "source_arguments": "p_minutes integer",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "8a24dd3b172be6a5e378416fdb2272b5ccec2039aa1a64f24817bf16e896b327",
+          "disposition": "preserve-reminder-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_broadcast_snooze_default",
+            "uuid, timestamp with time zone, text"
+          ],
+          "source_arguments": "p_id uuid,p_expected_show_at timestamptz,p_app text default null",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "dc5baa9947264fbd5a79f521316df09d32c0cf35e340e284b5ac65047274ae47",
+          "disposition": "preserve-reminder-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_broadcast_shown",
+            "uuid, timestamp with time zone, text"
+          ],
+          "source_arguments": "p_id uuid,p_show_at timestamptz,p_app text default null",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "092abc20e6d2da84c78c27e35de4e5f356111eca012e12e36f1a1953243defbf",
+          "disposition": "preserve-reminder-management"
+        }
+      ]
+    },
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_conditions_R070.sql",
+      "git_blob": "c32d3f52b10694d6aa20e395b0180435580530b0",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_conditions_sweep",
+            "uuid, timestamp with time zone"
+          ],
+          "source_arguments": "p_user uuid default null,p_at timestamptz default now()",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "cffff15f01957343638d98876698641224db158d4094dfbc8ff33cde04272fb7",
+          "disposition": "preserve-reminder-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_broadcast_feed",
+            ""
+          ],
+          "source_arguments": "",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "fa8a06f10eb995ab03c726a213b38bad82331549312bfb012da7d2382b4d2ab8",
+          "disposition": "preserve-reminder-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_broadcast_push_claim",
+            ""
+          ],
+          "source_arguments": "",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "980cc777370b2a23d4ebeba88bbc87bbffe08f14c805ea639d528d2951404bc2",
+          "disposition": "preserve-reminder-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_conditioned_save",
+            "uuid, uuid, text, text, timestamp with time zone, text, integer, text, text, uuid, jsonb"
+          ],
+          "source_arguments": "p_id uuid,p_arrival_id uuid,p_title text,p_body text,p_due_at timestamptz, p_category text,p_repeat_days integer,p_timezone text,p_app text,p_request_id uuid,p_conditions jsonb",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "a82004e99dd8a3246f6b12526c15b10dab9c9ee285109f08d53c3d70b0a6b82e",
+          "disposition": "preserve-reminder-management"
+        }
+      ]
+    },
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_conditions_delivery_R071.sql",
+      "git_blob": "c16650f3f113223fccc18d7db0cd2e88cb82358b",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_broadcast_feed",
+            ""
+          ],
+          "source_arguments": "",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "f3ff2b0db97c566a0eca73032deae24f1176b2d5394c1deae8df5f12075c4903",
+          "disposition": "preserve-reminder-management"
+        },
+        {
+          "identity": [
+            "public",
+            "akatsuki_broadcast_push_validity",
+            "uuid"
+          ],
+          "source_arguments": "p_id uuid",
+          "language": "sql",
+          "definer": true,
+          "body_sha256": "1829cac29ad5295447b02087db9e343da3952c309132206bca2ce0f35e6d0af9",
+          "disposition": "preserve-reminder-management"
+        }
+      ]
+    },
+    {
+      "repository": "Akatsuki",
+      "revision": "902a6670676db8ae1cad282cb81f1ad83373038c",
+      "path": "sql/akatsuki_app_tasks_R074.sql",
+      "git_blob": "cd7b88f7efbde7aade3bcca4e8b367f01673164c",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "akatsuki_app_task_save",
+            "text, text, text, text, text, text, timestamp with time zone, text, integer, text, uuid, jsonb, uuid"
+          ],
+          "source_arguments": "p_source_app text,p_source_task_id text,p_task_type text,p_source_url text, p_title text,p_body text,p_due_at timestamptz,p_category text,p_repeat_days integer,p_timezone text, p_request_id uuid,p_conditions jsonb,p_expected_id uuid default null",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "843840a772bcaac22963f35d5931f1e70d6b74f7de2528583293fcefc378bb53",
+          "disposition": "preserve-reminder-management"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/17_roadmap_suggestion_delivery.sql",
+      "git_blob": "9a6362112b9d000fe7b7aa940d6372a5c3999042",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_answer_suggestion",
+            "jsonb, uuid"
+          ],
+          "source_arguments": "p_payload jsonb,p_request_id uuid",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "1d5295b755c5496d81ef7919947dacb7d628e579ea0b6e5d7ae09fe8e1a0a51c",
+          "disposition": "hold-legacy-suggestion-writer"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/18_roadmap_mirror_delivery.sql",
+      "git_blob": "ec834d1ced81136630c3f268ccde63b9c870ce3b",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_task",
+            "jsonb, jsonb, bigint"
+          ],
+          "source_arguments": "p_address jsonb,p_payload jsonb,p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "790336cc6a6a67494ed16ca517ad8c3db32cf82ec071b782ad002fdc813f6925",
+          "disposition": "hold-legacy-mirror-writer"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/19_roadmap_completion_replies.sql",
+      "git_blob": "aa67457e2234a95e636bca466d5ac7eba9ade116",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_prepare_done",
+            "uuid, uuid, text"
+          ],
+          "source_arguments": "p_task_id uuid,p_request_id uuid,p_suggestion_id text default null",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "53bf99afe728e2001006fe3b0da5040f03f3ad686545147d8eaf22eaedf43cde",
+          "disposition": "hold-legacy-mirror-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_reconcile_done",
+            "uuid"
+          ],
+          "source_arguments": "p_request_id uuid",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "7b9a2359d5022d1626a233576822d9dd0f94a01fe11bf02554d41931aa0578af",
+          "disposition": "hold-legacy-suggestion-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_task",
+            "jsonb, jsonb, bigint"
+          ],
+          "source_arguments": "p_address jsonb,p_payload jsonb,p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "16c64ef7b3d4a49cb6f9371939a46ae330e83eb2f378d6327748eeccc10ff65a",
+          "disposition": "hold-legacy-mirror-writer"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/20_roadmap_study_reports.sql",
+      "git_blob": "10aecbca5944d5049ed82dd6fa9295194698f969",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_study_report",
+            "bigint"
+          ],
+          "source_arguments": "p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "92b65395827254612c5384e7b50dea023f9a93a7a3c39beb3e951e2249f66818",
+          "disposition": "review-study-session-writer"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/21_roadmap_hub_acknowledgements.sql",
+      "git_blob": "bf55b37caa914928981e80ad927397743f032012",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_task_event",
+            "bigint"
+          ],
+          "source_arguments": "p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "6591cd7d1cab56952e2143fd4fd4bf5b0355d6fc980626bca6c786f53c925099",
+          "disposition": "hold-new-object-collision"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_ack_task_event",
+            "bigint"
+          ],
+          "source_arguments": "p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "69b3a2593578d323351dc57ee56579160240c76d38e375b25d6d37ba4c1546ec",
+          "disposition": "hold-new-object-collision"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/22_roadmap_consumer_acknowledgements.sql",
+      "git_blob": "6078d5916603f34d5ca6c0903a339982e17447d9",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_answer_local_suggestion",
+            "jsonb, uuid"
+          ],
+          "source_arguments": "p_payload jsonb,p_request_id uuid",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "3edc1c8ba84a50ca363c54f2912f25479594b9e9a71d66299df68a2bd5306bde",
+          "disposition": "hold-legacy-suggestion-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_suggestion_event",
+            "bigint, uuid, text"
+          ],
+          "source_arguments": "p_seq bigint,p_request_id uuid,p_day_key text",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "b020fad024d404afdbb7c5a5533b50e5301d4543f2a98de03a3fad3aa51e8534",
+          "disposition": "hold-legacy-suggestion-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_study_event",
+            "bigint"
+          ],
+          "source_arguments": "p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "fdcba35ec9d4bcd1ecf48cb39ad339eb5a143665336be358cc3955e5b1ba54a7",
+          "disposition": "review-study-session-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_ack_consumer_event",
+            "bigint"
+          ],
+          "source_arguments": "p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "39a032263bd33722c68864c9b009246f0090fa6f919ae0ae389e8f5d7f5457c2",
+          "disposition": "review-shared-hub-writer"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/26_roadmap_suggestion_publication.sql",
+      "git_blob": "d1e0a9bcb2529ae4b713a512e4da412239205473",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_publication_write",
+            "text, jsonb, uuid"
+          ],
+          "source_arguments": "p_expected_revision text,p_change jsonb,p_request_id uuid",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "5d375ee1874cb5161a66101f3efb7492f0aafb5c9181aa3ebed5c4b13cfbf260",
+          "disposition": "hold-legacy-suggestion-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_shared_write",
+            "jsonb, text, jsonb, uuid"
+          ],
+          "source_arguments": "p_target jsonb,p_expected_revision text,p_change jsonb,p_request_id uuid",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "544f5e0a94087766508e58b01692fcffc3d104722f480213dad6d27f6b121434",
+          "disposition": "review-shared-hub-writer"
+        }
+      ]
+    },
+    {
+      "repository": "Commonplace",
+      "revision": "d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a",
+      "path": "platform/operations/general-apps/37_roadmap_exact_no_reply.sql",
+      "git_blob": "50dff0aa13d92296cdde9be5ed528ec9286bdd6a",
+      "entries": [
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_suggestion_event",
+            "bigint, uuid, text"
+          ],
+          "source_arguments": "p_seq bigint,p_request_id uuid,p_day_key text",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "1c9098caebe408e3cad1ac99b3d0e5d7c28785825908cc3bcbd9b830c7b8d13c",
+          "disposition": "hold-legacy-suggestion-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_receive_study_event",
+            "bigint"
+          ],
+          "source_arguments": "p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "9d302cfe726af39b74485b0fe4ef4ee57c482a4654ffa18e6817cdceafc5d4d1",
+          "disposition": "review-study-session-writer"
+        },
+        {
+          "identity": [
+            "public",
+            "ga_roadmap_ack_consumer_event",
+            "bigint"
+          ],
+          "source_arguments": "p_seq bigint",
+          "language": "plpgsql",
+          "definer": true,
+          "body_sha256": "b3a689cf294a2d7b5b8d5a46e48bd6622074888cb5b5cd924beb3447a3c9644c",
+          "disposition": "review-shared-hub-writer"
+        }
+      ]
+    }
+  ],
+  "hosted_equivalence_claimed": false,
+  "installation_authorized": false
+}
