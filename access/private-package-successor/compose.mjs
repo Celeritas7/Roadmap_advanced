@@ -142,7 +142,7 @@ function catalogDigest(){
  };
  return "jsonb_build_object("+Object.entries(sections).map(([k,query])=>lit(k)+","+hashExpr("(select coalesce(jsonb_agg(to_jsonb(q) order by to_jsonb(q)::text),'[]'::jsonb) from ("+query+") q)")).join(',')+")";
 }
-const beforeWitness=()=> "do $rm_pkg_before$ declare r jsonb;begin r:="+rowDigest+";if exists(select from jsonb_each(r) v where v.value='null'::jsonb) then raise exception 'RM_PACKAGE_ROWS_CAP';end if;perform set_config('rm_a5c.package_rows',r::text,true);perform set_config('rm_a5c.package_catalog',("+catalogDigest()+")::text,true);end $rm_pkg_before$;\n";
+const beforeWitness=()=> "do $rm_pkg_before$ declare package_row_witness jsonb;begin package_row_witness:="+rowDigest+";if exists(select from jsonb_each(package_row_witness) v where v.value='null'::jsonb) then raise exception 'RM_PACKAGE_ROWS_CAP';end if;perform set_config('rm_a5c.package_rows',package_row_witness::text,true);perform set_config('rm_a5c.package_catalog',("+catalogDigest()+")::text,true);end $rm_pkg_before$;\n";
 const afterWitness=()=> "do $rm_pkg_after$ declare actual jsonb; wanted jsonb; section text;begin if current_setting('rm_a5c.package_rows',true)::jsonb is distinct from "+rowDigest+" then raise exception 'RM_PACKAGE_ROWS_CHANGED';end if;actual:="+catalogDigest()+";wanted:=current_setting('rm_a5c.package_catalog',true)::jsonb;for section in select jsonb_object_keys(actual) loop if actual->section is distinct from wanted->section then raise exception 'RM_PACKAGE_UNRELATED_METADATA_DRIFT: %',section;end if;end loop;end $rm_pkg_after$;\n";
 function dependencyGuard(){
  let s='';
