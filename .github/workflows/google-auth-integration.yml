@@ -1,0 +1,28 @@
+name: RM-A5C Google account lifecycle
+on:
+  pull_request:
+    paths:
+      - 'access/google-auth-integration/**'
+      - '.github/workflows/google-auth-integration.yml'
+permissions:
+  contents: read
+jobs:
+  account-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify authentication races and original document retirement
+        run: node --experimental-strip-types --test access/google-auth-integration/gate.test.mjs access/minimum-document/owner-document.test.mjs
+      - name: Actual App typecheck and real SDK build
+        run: node access/google-auth-integration/build-acceptance.mjs --fixture
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Actual Google entry and SDK lifecycle browser acceptance
+        run: node access/google-auth-integration/browser-acceptance.mjs --fixture
+      - name: Original source preservation
+        run: git diff --exit-code
