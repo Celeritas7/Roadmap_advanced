@@ -15,7 +15,7 @@ export async function answerSetup(root,a){
  const start=source.indexOf('create table public.roadmap_suggestion_answers ('),end=source.indexOf('\n);',start);
  assert.ok(start>=0&&end>start);
  const table=source.slice(start,end+3),lines=source.split('\n').filter(l=>
-  (/^(alter table public\.roadmap_suggestion_answers |grant all on public\.roadmap_suggestion_answers |create policy .* on public\.roadmap_suggestion_answers |grant all on sequence public\.roadmap_suggestion_answers_id_seq )/.test(l))&&!l.includes('references auth.users'));
+  (/^(alter table public\.roadmap_suggestion_answers |grant all on public\.roadmap_suggestion_answers |create policy .* on public\.roadmap_suggestion_answers |grant all on sequence public\.roadmap_suggestion_answers_id_seq )/.test(l))&&!l.toLowerCase().includes('references auth.users'));
  assert.equal(lines.length,6);assert.ok(lines.every(l=>l.endsWith(';')));
  return table+'\n'+lines.join('\n')+"\ninsert into public.roadmap_suggestion_answers(user_id,seq,suggestion_id,from_app,action,reason) values("+lit(a)+",123,'prior-synthetic-suggestion','rm','skip','Retain prior answer');";
 }
