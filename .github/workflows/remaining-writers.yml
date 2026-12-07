@@ -22,6 +22,18 @@ jobs:
           repository: Celeritas7/Weekly_focus
           ref: ff49e530615c8c614002a6f820f326d6cfd4ab58
           path: .staging/weekly-focus-remaining
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d341ee8aad1e4e1b108554780e19d2dc4785517f
+          path: .staging/commonplace-phase3a
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Akatsuki
+          ref: 00679d5350c58135dd0f59c0900dcc0d7256e021
+          path: .staging/akatsuki-phase3a
+      - name: Exact installed-source drift qualification
+        run: node access/remaining-writers/phase3a-source.mjs .staging/commonplace-phase3a .staging/akatsuki-phase3a --summary
       - name: Exact supplemental reference qualification
         run: python3 access/remaining-writers/resolve.py --verify-references --akatsuki-root .staging/akatsuki-remaining --weekly-focus-root .staging/weekly-focus-remaining
       - name: Synthetic fail-closed evidence regressions
@@ -31,3 +43,5 @@ jobs:
           git diff --exit-code
           git -C .staging/akatsuki-remaining diff --exit-code
           git -C .staging/weekly-focus-remaining diff --exit-code
+          git -C .staging/commonplace-phase3a diff --exit-code
+          git -C .staging/akatsuki-phase3a diff --exit-code
