@@ -38,7 +38,12 @@ export async function loadWeeklyFocus(){
     const res=await fetch(origin+path+u.search,{method,headers:req.headers,body,redirect:'error',signal:AbortSignal.timeout(15000)});
     trace.push({actor:'wf',method,path,status:res.status});
     if(fault.losePatch&&method==='PATCH'&&path==='/weekly_focus_entries'){
-     assert.ok(res.ok);const committed=await res.json();assert.ok(committed?.payload?.wfRoadmapCommits);
+     assert.ok(res.ok);
+     // PostgREST returns an array for the SDK's maybeSingle request on
+     // versions that normalize cardinality client-side. Require exactly one
+     // committed row in either wire representation, never fake a success.
+     const body=await res.json(),committed=Array.isArray(body)&&body.length===1?body[0]:body;
+     assert.ok(committed&&!Array.isArray(committed)&&committed.payload?.wfRoadmapCommits,'Conditional write response must contain the durable commit marker');
      fault.losePatch=false;fault.lostPatch=true;
      return new Response(JSON.stringify({code:'FIXTURE_LOST_COMMIT',message:'Response lost after actual database commit'}),{status:502,headers:{'content-type':'application/json'}});
     }
