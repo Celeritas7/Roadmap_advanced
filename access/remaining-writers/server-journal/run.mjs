@@ -18,11 +18,11 @@ assert.equal(checked.split(anchor).length,2);
 const unique=randomBytes(8).toString('hex'),name='.server-journal-'+unique+'.mjs';
 const originalTarget=fileURLToPath(new URL('../../application-contracts/'+name,import.meta.url));
 const checkedTarget=fileURLToPath(new URL('../../checked-actions/'+name,import.meta.url));
-const initial=checked.slice(0,checked.indexOf(anchor))+
+const initial=checked.slice(0,checked.indexOf(anchor)).replace("snap,data}){","snap,data,db}){")+
  " const {serverJournalAcceptance}=await import('../remaining-writers/server-journal/acceptance.mjs');\n"+
- " await serverJournalAcceptance({op,sql,admin,claims,lit,json,id,a,b,addr,task,call,snap,data});\n}\n";
+ " await serverJournalAcceptance({op,sql,admin,claims,lit,json,id,a,b,addr,task,call,snap,data,db});\n}\n";
 const next=original.replace(end," const {checkedActionAcceptance}=await import('../checked-actions/"+name+"');\n"+
- " await checkedActionAcceptance({op,sql,admin,claims,lit,json,id,a,b,addr,task,call,snap,data});\n"+end);
+ " await checkedActionAcceptance({op,sql,admin,claims,lit,json,id,a,b,addr,task,call,snap,data,db});\n"+end);
 try{
  await writeFile(checkedTarget,initial,{flag:'wx',mode:0o600});await writeFile(originalTarget,next,{flag:'wx',mode:0o600});
  execFileSync(process.execPath,[originalTarget,'--fixture'],{stdio:'inherit',timeout:240000});
