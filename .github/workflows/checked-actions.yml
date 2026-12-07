@@ -7,9 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
+  # The managed database acceptance must run independently of a companion
+  # test-runner hang; both jobs must pass. No continue-on-error.
   checked-actions:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -22,26 +24,11 @@ jobs:
           repository: Celeritas7/Akatsuki
           ref: 902a6670676db8ae1cad282cb81f1ad83373038c
           path: .staging/akatsuki-checked-actions
-      - uses: actions/checkout@v4
-        with:
-          repository: Celeritas7/Weekly_focus
-          ref: 0968f656a465af74ed2e6ae68062aa65407f4417
-          path: .staging/weekly-focus-checked-actions
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Exact-source and checked action client regressions
         run: node --experimental-strip-types --test access/checked-actions/client.test.mjs
-      # Match the exact companion repository's verified Task foundation CI.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Actual Weekly Focus C6 handler regressions
-        working-directory: .staging/weekly-focus-checked-actions
-        run: node --test tests/roadmap-ack.cjs
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Managed PostgreSQL checked action acceptance
         run: node access/checked-actions/run.mjs --fixture
         env:
@@ -52,4 +39,26 @@ jobs:
           git diff --exit-code
           git -C .staging/commonplace-checked-actions diff --exit-code
           git -C .staging/akatsuki-checked-actions diff --exit-code
-          git -C .staging/weekly-focus-checked-actions diff --exit-code
+
+  weekly-focus-handler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Weekly_focus
+          ref: 0968f656a465af74ed2e6ae68062aa65407f4417
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      # Reproduce the companion's successful Task foundation command at the
+      # exact same source revision and Node version (run 47668224605).
+      # The single-file invocation stalled. Keep all upstream assertions and
+      # use a hard bounded process timeout that fails the job if it hangs.
+      - name: Exact upstream task foundation and C6 handler regressions
+        run: |
+          test "$(git rev-parse HEAD)" = 0968f656a465af74ed2e6ae68062aa65407f4417
+          node --version
+          timeout --kill-after=10s 120s node --test tests/task-data.cjs tests/task-engine.cjs tests/week-history.cjs tests/roadmap-ack.cjs tests/roadmap-publication.cjs tests/cost-reply-durability.cjs tests/focus-group-scope.cjs tests/outbound-ownership.cjs tests/cc-reflection.cjs
+      - name: Companion source preservation
+        run: git diff --exit-code
