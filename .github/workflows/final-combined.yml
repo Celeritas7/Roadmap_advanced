@@ -1,0 +1,52 @@
+name: RM-A5C final combined qualification
+on:
+  pull_request:
+    paths:
+      - 'access/final-combined/**'
+      - '.github/workflows/final-combined.yml'
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-combined
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Akatsuki
+          ref: 902a6670676db8ae1cad282cb81f1ad83373038c
+          path: .staging/akatsuki-combined
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Weekly_focus
+          ref: 0968f656a465af74ed2e6ae68062aa65407f4417
+          path: .staging/weekly-focus-combined
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Offline pins and private disposition regression
+        run: |
+          node --test access/private-package-successor/compose.test.mjs
+          python3 access/private-writer-dispositions/review_test.py
+          node --check access/final-combined/caller-fixture.mjs
+      - name: Complete composed transaction and signed application acceptance
+        run: node access/final-combined/run.mjs --fixture
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-combined
+          RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-combined
+          RM_A5C_WEEKLY_FOCUS_ROOT: .staging/weekly-focus-combined
+      - name: Original source preservation
+        run: |
+          git diff --exit-code
+          git -C .staging/commonplace-combined diff --exit-code
+          git -C .staging/akatsuki-combined diff --exit-code
+          git -C .staging/weekly-focus-combined diff --exit-code
