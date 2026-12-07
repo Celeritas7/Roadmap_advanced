@@ -8,7 +8,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,13 +63,15 @@ def index(rows,key):
     return out
 def qlit(value):
     return "'"+json.dumps(value,ensure_ascii=True,separators=(",",":")).replace("'","''")+"'"
-def build_query(wanted,targets):
+def build_query(wanted,targets,allow_verified_pooler_tls=False):
     need(len(wanted)<=2048 and len(targets)==24 and len(set(targets))==24,"CAPTURE_SCOPE_HOLD")
     text=read(HERE/"capture.sql").decode("utf-8")
     for tag,value in (("/*__WANTED__*/",wanted),("/*__TARGETS__*/",sorted(targets))):
         need(text.count(tag)==1,"CAPTURE_TEMPLATE_HOLD")
         text=text.replace(tag,qlit(value))
-    return text
+    flag="/*__VERIFIED_POOLER_TLS_ALLOWED__*/"
+    need(text.count(flag)==1 and type(allow_verified_pooler_tls) is bool,"CAPTURE_TLS_TEMPLATE_HOLD")
+    return text.replace(flag,"true" if allow_verified_pooler_tls else "false")
 def want_rows(cur,prior):
     retained={tuple(r["identity"]):r for r in prior["routine_dispositions"]}
     need(len(retained)==524,"RETAINED_REVIEW_SCOPE")
@@ -141,30 +142,62 @@ def freshness(cur,fresh,targets):
     out["retained_acl_cells"]=compare(prev,[r for r in fresh["acl_cells"] if (r["role"],r["name"]) in keys],
                                     lambda r:(r["role"],r["name"]),ACL_FIELDS)
     return out
-def connection_ok(a):
+def connection_ok(a,proof,allow_verified_pooler_tls=False):
     return (a.get("server_version")=="170006" and a.get("transaction_read_only")=="on" and
             a.get("transaction_isolation")=="repeatable read" and all(a.get(k) is True for k in
-            ("database_matches","current_user_matches","session_user_matches","tls")))
-def capture(query,ca,out):
-    need(shutil.which("psql") is not None,"PSQL_NOT_AVAILABLE")
+            ("database_matches","current_user_matches","session_user_matches")) and
+            type(a.get("tls")) is bool and proof.get("client_tls_verified") is True and
+            proof.get("sslmode")=="verify-full" and proof.get("gssencmode")=="disable" and
+            proof.get("protocol") in ("TLSv1.2","TLSv1.3") and proof.get("endpoint_matches") is True and
+            (a["tls"] is True or allow_verified_pooler_tls is True))
+def capture(query,ca,out,allow_verified_pooler_tls=False):
     ca=ca.expanduser().resolve()
     need(ca.is_file(),"TRUSTED_CA_NOT_AVAILABLE")
-    env={k:v for k,v in os.environ.items() if not k.startswith("PG") and k not in ("PSQLRC",)}
-    env.update(PGHOST=HOST,PGPORT="5432",PGDATABASE="postgres",PGUSER=USER,
-               PGSSLMODE="verify-full",PGSSLROOTCERT=str(ca),PGCONNECT_TIMEOUT="15",
-               PGOPTIONS="-c default_transaction_read_only=on",PGCLIENTENCODING="UTF8")
     path=out/"query-PRIVATE.sql"
     write(path,query.encode("utf-8"))
-    # A password prompt reads from the local tty; neither password nor URI is
-    # placed in argv, environment, file, output or repository by this program.
-    print("General_apps: metadata-only TLS session. Enter the database password locally when prompted.",flush=True)
-    proc=subprocess.run(["psql","-X","-qAt","-W","-v","ON_ERROR_STOP=1","-v","VERBOSITY=terse","-f",str(path)],
-                        env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=240)
-    need(proc.returncode==0 and len(proc.stdout)<=CAP,"READ_ONLY_CAPTURE_STOPPED")
-    fresh=strict_json(proc.stdout)
-    need(connection_ok(fresh.get("connection",{})),"READ_ONLY_TLS_TARGET_HOLD")
-    write(out/"capture-PRIVATE.json",proc.stdout)
-    return fresh,sha(proc.stdout)
+    print("General_apps: verified client TLS, metadata-only session. Enter the database password locally when prompted.",flush=True)
+    # The isolated child proves TLS on the exact connection BEFORE issuing SQL.
+    # Only the fixed read-only query is sent on stdin. The password is read from
+    # /dev/tty by the child; it is never a command argument or environment value.
+    proc=subprocess.run([sys.executable,"-B",str(HERE/"transport.py"),str(ca),
+                         "allow-verified-pooler-tls" if allow_verified_pooler_tls else "require-backend-tls"],
+                        input=query.encode("utf-8"),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=240)
+    if proc.returncode!=0:
+        try:
+            err=strict_json(proc.stdout)
+            code=err.get("reason")
+        except Exception:
+            code=None
+        raise Hold(code if code in {"LIBPQ_NOT_AVAILABLE","LOCAL_PASSWORD_REQUIRED",
+                 "CLIENT_TLS_CONNECTION_HOLD","CLIENT_TLS_PROOF_HOLD","READ_ONLY_QUERY_HOLD",
+                 "READ_ONLY_RESULT_HOLD","TRANSPORT_INPUT_HOLD"} else "READ_ONLY_CAPTURE_STOPPED")
+    need(len(proc.stdout)<=CAP+4096,"READ_ONLY_CAPTURE_STOPPED")
+    proof_bytes,sep,raw=proc.stdout.partition(b"\n")
+    need(sep and len(raw)<=CAP,"READ_ONLY_CAPTURE_STOPPED")
+    proof=strict_json(proof_bytes)
+    fresh=strict_json(raw)
+    a=fresh.get("connection",{})
+    print("CONNECTION_DIAGNOSTIC",json.dumps({
+        "client_tls_verified":proof.get("client_tls_verified") is True,
+        "client_tls_verify_full":proof.get("sslmode")=="verify-full",
+        "database_matches":a.get("database_matches") is True,
+        "current_user_matches":a.get("current_user_matches") is True,
+        "session_user_matches":a.get("session_user_matches") is True,
+        "server_version_matches":a.get("server_version")=="170006",
+        "read_only":a.get("transaction_read_only")=="on",
+        "repeatable_read":a.get("transaction_isolation")=="repeatable read",
+        "backend_tls":a.get("tls"),
+        "pooler_hop_explicitly_accepted":allow_verified_pooler_tls
+    }),flush=True)
+    need(connection_ok(a,proof,allow_verified_pooler_tls),"READ_ONLY_TLS_TARGET_HOLD")
+    transport={"proof":proof,"backend_tls":a["tls"],"pooler_hop_explicitly_accepted":allow_verified_pooler_tls,
+               "capture_sha256":sha(raw)}
+    transport_bytes=(json.dumps(transport,sort_keys=True,indent=2)+"\n").encode()
+    write(out/"capture-PRIVATE.json",raw)
+    write(out/"transport-PRIVATE.json",transport_bytes)
+    print("Private capture retained (keep local):",out,flush=True)
+    print("CAPTURE_PIN",sha(raw),flush=True)
+    return fresh,sha(raw),transport,sha(transport_bytes)
 def write(path,data):
     with path.open("xb") as f: f.write(data)
 def supplement():
@@ -252,6 +285,7 @@ def bind_definitions(old,fresh,wanted,assembly):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--read-only",action="store_true")
+    p.add_argument("--allow-verified-pooler-tls",action="store_true",help="Allow the existing pooler route when its backend TLS is not observed; client verify-full remains mandatory.")
     p.add_argument("--dispositions-sha256")
     p.add_argument("--successor-sha256")
     p.add_argument("--ca",type=Path)
@@ -260,7 +294,7 @@ def main():
     p.add_argument("--weekly-focus-root",type=Path)
     args=p.parse_args()
     if args.verify_references:
-        need(args.akatsuki_root and args.weekly_focus_root and not args.read_only,"REFERENCE_ARGUMENTS")
+        need(args.akatsuki_root and args.weekly_focus_root and not args.read_only and not args.allow_verified_pooler_tls,"REFERENCE_ARGUMENTS")
         verify_reference_sources({"Akatsuki":args.akatsuki_root.resolve(),"Weekly_focus":args.weekly_focus_root.resolve()});return
     need(args.read_only and args.dispositions_sha256 and args.successor_sha256 and args.ca and not args.akatsuki_root and not args.weekly_focus_root,"READ_ONLY_ARGUMENTS")
     os.umask(0o077)
@@ -285,15 +319,19 @@ def main():
     targets=review.TARGETS|{"akatsuki_broadcast_rules"}
     wanted=want_rows(cur,prior)
     out=Path(tempfile.mkdtemp(prefix="remaining-writers-",dir=authority.ASSEMBLY))
-    fresh,digest=capture(build_query(wanted,targets),args.ca,out)
+    fresh,digest,transport,transport_digest=capture(
+        build_query(wanted,targets,args.allow_verified_pooler_tls),args.ca,out,args.allow_verified_pooler_tls)
     drift=freshness(cur,fresh,targets)
     decision=relation_findings(fresh,cur["acl_cells"],targets)
     matches=reference_decisions(fresh)
     report={"protocol":"rm.a5c.remaining-writers.v1","status":"HOLD","freshness":drift,
             "relation_findings":decision,"supplemental_references":matches,"prior_dispositions_sha256":args.dispositions_sha256,
-            "prior_successor_sha256":args.successor_sha256,"capture_sha256":digest,"private_semantic_writer_closure_verified":False}
+            "prior_successor_sha256":args.successor_sha256,"capture_sha256":digest,
+            "transport_sha256":transport_digest,"transport":transport,"private_semantic_writer_closure_verified":False}
     result={"status":"HOLD_FRESH_WRITER_EVIDENCE_PREPARED","database_connected":True,"transaction_read_only":True,
-            "tls_verify_full":True,"backup_recaptured":False,"application_rows_read":False,"hosted_writes":False,
+            "client_tls_verify_full":True,"backend_tls_observed":transport["backend_tls"],
+            "pooler_hop_explicitly_accepted":transport["pooler_hop_explicitly_accepted"],
+            "transport_sha256":transport_digest,"backup_recaptured":False,"application_rows_read":False,"hosted_writes":False,
             "installation_authorized":False,"activation_authorized":False,"private_semantic_writer_closure_verified":False,
             "capture_sha256":digest,"catalog_drift_counts":{k:drift_count(v) for k,v in drift.items()},
             "measured_relation_cells":decision["measured_cells"],"new_relation_cells":decision["new_cells"],

@@ -15,7 +15,8 @@ class RemainingWriterTests(unittest.TestCase):
         self.assertTrue(q.lstrip().startswith("-- Metadata-only"))
         self.assertIn("begin transaction isolation level repeatable read read only;",q)
         self.assertIn("o''ne",q)
-        self.assertIn("and transaction_isolation='repeatable read' and tls",q)
+        self.assertIn("and transaction_isolation='repeatable read' and (tls or false)",q)
+        self.assertIn("and (tls or true)",m.build_query([],target,True))
         self.assertIn("p.extension is null",q)
         self.assertIn("n.nspname in ('public','ga_private','cp_excel_private','cp_excel_rpc_private')",q)
         self.assertIn("from wanted w where (w.schema,w.name,w.types)",q)
@@ -34,9 +35,19 @@ class RemainingWriterTests(unittest.TestCase):
     def test_connection(self):
         a=dict(server_version="170006",transaction_read_only="on",transaction_isolation="repeatable read",
                database_matches=True,current_user_matches=True,session_user_matches=True,tls=True)
-        self.assertTrue(m.connection_ok(a))
+        proof=dict(client_tls_verified=True,sslmode="verify-full",gssencmode="disable",protocol="TLSv1.3",endpoint_matches=True)
+        self.assertTrue(m.connection_ok(a,proof))
         for key in a:
-            self.assertFalse(m.connection_ok({k:v for k,v in a.items() if k!=key}))
+            self.assertFalse(m.connection_ok({k:v for k,v in a.items() if k!=key},proof,True))
+        for key in proof:
+            self.assertFalse(m.connection_ok(a,{k:v for k,v in proof.items() if k!=key},True))
+        pooler=dict(a,tls=False)
+        self.assertFalse(m.connection_ok(pooler,proof))
+        self.assertTrue(m.connection_ok(pooler,proof,True))
+        self.assertFalse(m.connection_ok(pooler,dict(proof,sslmode="require"),True))
+        self.assertFalse(m.connection_ok(pooler,dict(proof,client_tls_verified=False),True))
+        self.assertFalse(m.connection_ok(dict(pooler,transaction_read_only="off"),proof,True))
+        self.assertFalse(m.connection_ok(dict(pooler,session_user_matches=False),proof,True))
     def test_reference_mismatch_remains_held(self):
         self.assertEqual(len(m.supplement()),5)
         r=m.reference_decisions({"routines":[]})

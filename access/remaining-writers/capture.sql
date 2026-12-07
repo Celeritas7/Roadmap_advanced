@@ -18,7 +18,7 @@ connection as materialized (
 guard as materialized (
  select * from connection where database_matches and current_user_matches and session_user_matches
  and server_version='170006' and transaction_read_only='on'
- and transaction_isolation='repeatable read' and tls
+ and transaction_isolation='repeatable read' and (tls or /*__VERIFIED_POOLER_TLS_ALLOWED__*/)
 ),
 wanted as materialized (
  select * from jsonb_to_recordset(/*__WANTED__*/::jsonb)
