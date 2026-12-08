@@ -196,10 +196,35 @@ The legacy-receipt case separates the database refusal from its transport behavi
 
 Final nonempty-inverse refusal also witnesses the ordinary receipt tables, exact routine metadata, answer history, and relevant sequences. The prior saved-work/history fixture and every earlier acceptance remain unchanged. No new PC operation, private capture, hosted access, installation, activation, companion deployment, or expenditure is required.
 
+## Original suggestion UI and reviewed publication
+
+The continuation after merged #106 reuses the original Home NowStrip,
+SuggestionRecovery, PublicationRecovery and Akatsuki banner in the current
+staged App. Its account port uses the existing verified SDK session and data
+transport. New native Start/Skip clicks use `rm`; old `roadmap` queue payloads
+stay unchanged. The banner captures the original answer ID before awaiting a
+response, so a newer displayed suggestion is not hidden by that response.
+
+The complete disposable package admits source26's exact `answer_app='rm'`
+no-fit row transition for the same two reserved reasons. The separate
+protected answer-log fence remains unchanged. Exact source26 routines provide
+reviewed combined publication and durable retry. A separate one-exception
+source37 candidate changes the known legacy reconciliation signal to `PT409`,
+after the unchanged prior suite proves its original `40001` timeout. Other
+application errors and real serialization failures are unchanged.
+
+The new signed acceptance runs the actual original components, ordinary
+native Skip/Start, session readback, committed response loss and reload,
+publication replay, the predecessor/corrected banner race, delayed sign-out,
+unchanged old queues, and protected holds. Exact source read views run on
+synthetic dependencies without HTTP read stubs. The original package,
+privilege, inverse and checked cross-app tests still run. Details and scope
+are in [suggestion-ui/README.md](suggestion-ui/README.md).
+
 ### Remaining work
 
 1. Use the completed private continuation packet to resolve extension authority and protected writer paths. The report retains thirteen protected routine roots, including nine outside the fixed known-source identity list, and ten protected relation roots. These counts are review leads, not counts of unsafe routines. Do not repeat the completed helper, inventory, or capture.
 2. Finish actual trigger, grant-dependency, inverse, and remaining writer decisions using retained evidence. The ten-cell captured model binding and source-shaped history acceptance do not close these gates.
-3. Complete ordinary suggestion UI/publication and retained-queue transition work. Resolve the actual Auth row-lock dependency, reconciliation-error delivery on the target transport, original banner's `from_app='roadmap'` versus local wrapper's `'rm'`, and staged automatic replacement's `answer_app='rm'` versus the retained null-app no-fit transition. The saved-controller qualification does not clear these callers or convert protected reasoned skips to checked commands.
+3. Resolve actual Auth row-lock authority and dependency closure, remaining publication error delivery on the target transport, protected reasoned-skip transition UX, exact mirror ranking initialization, and automatic publication/tagging scope. The original NowStrip identity, original banner refresh race, exact source26 no-fit compatibility and one legacy reconciliation response now have separate disposable candidates; this does not convert protected reasoned skips to checked commands or qualify deployed callers.
 4. Prepare the paired application rollout and verify actual deployed/old clients, retained offline work, and device behavior. The staged WF change is not yet a companion deployment.
 5. Assemble and qualify the final private successor, recheck freshness, and obtain the separate owner decision before installation or activation.
