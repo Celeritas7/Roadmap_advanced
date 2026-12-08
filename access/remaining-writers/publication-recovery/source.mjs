@@ -161,7 +161,8 @@ export async function preparePublicationRejectionCandidate({op,admin,lit=quote,j
  left join pg_proc p on p.oid=to_regprocedure(s.signature))`;
  const metadata=()=>JSON.parse(op('select '+routineExpr+';'));
  const original=metadata();
- const ownerOid=Number(op("select 'postgres'::regrole::oid;"));
+ // PostgreSQL renders OID fields as JSON strings; keep the catalog type.
+ const ownerOid=op("select 'postgres'::regrole::oid;");
  const languages=JSON.parse(op('select jsonb_object_agg(oid,lanname) from pg_language;'));
  for(const expected of source.routines){
   const current=original.find(r=>r.signature===expected.signature)?.routine;
