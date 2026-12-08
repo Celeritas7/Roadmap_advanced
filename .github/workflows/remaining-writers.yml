@@ -72,6 +72,10 @@ jobs:
           RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
       - name: Locked browser dependencies for combined acceptance
         run: npm ci --ignore-scripts
+      - name: Empty Home road geometry and original UI preservation
+        run: node --experimental-strip-types --test access/tests/home-empty-road.test.mjs
+      - name: Isolated empty Home candidate typecheck and build
+        run: node access/remaining-writers/empty-home/check.mjs --fixture
       - name: Actual saved-task replay and durable-queue race regressions
         run: node --test access/remaining-writers/caller-continuation/client.test.mjs
         env:
