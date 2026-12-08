@@ -168,7 +168,7 @@ CI qualifies the complete command with real canonical reconstruction and synthet
 
 ## Phase 3B4 caller continuation — saved Weekly Focus work and history
 
-After merged #104, the private continuation summary is still needed to establish the actual nine definition matches and ten-cell captured ACL binding. The following application compatibility work is independent of that result and requires no additional PC operation.
+After merged #104, the owner-local continuation reported all nine canonical matches, five controls, and ten captured ACL model bindings, with the sealed inputs unchanged. All 222 remaining unbound definitions are extension members; the reported non-extension SQL/PLpgSQL missing-definition bucket is zero. The retained candidate counts are 514 exact, ten changed/held, and 45 without a prior candidate. Extension membership and retained candidacy do not establish semantic safety. The private packet remains held for the remaining authority, dependency, and caller decisions. The following application compatibility work requires no additional PC operation.
 
 The earlier signed acceptance retained an ordinary pending WF task edit, verified that it blocked checked application, then removed that synthetic queue in the test. The caller-continuation fixture instead mounts the existing source-pinned loadOutbox, flushOutbox, task CAS/rebase, durable confirmation, and restore paths. A saved note is loaded after a cold reload, held offline, confirmed by the real signed ordinary writer, and drained by that writer before the original checked command can continue. A response lost after an actual ordinary commit is recovered by readback after reload, without a second UPDATE. Existing checked RPC/ACK, projection, suggestion receipt, and lost-response checks remain in the same full-package run.
 
@@ -178,12 +178,12 @@ These are guards against observed changes across asynchronous replay. They do no
 
 The same signed fixture installs the unchanged, hash-pinned wf_keep_history() source on explicitly synthetic history-table/RLS/trigger dependencies. It verifies the existing snapshot cadence, per-key cap, owner-only age pruning, and foreign-owner preservation. The existing history policy is unchanged: the function can prune that owner's rows older than thirty days even on a no-op UPDATE. Replay tests therefore insert an aged synthetic sentinel after a commit and require retries to leave the complete history witness unchanged; an extra task UPDATE would be detectable. This does not bind the actual trigger configuration, owner guard, or dependency graph.
 
-The mandatory remaining-writer workflow runs focused source-execution regressions and the complete atomic package with real signed PostgREST, actual staged Roadmap UI, ordinary WF replay, checked completion/skip, and history witnesses. Every earlier fixture remains unchanged. Actual private catalog matching, final private assembly, installation, and activation remain false.
+The mandatory remaining-writer workflow runs focused source-execution regressions and the complete atomic package with real signed PostgREST, actual staged Roadmap UI, ordinary WF replay, checked completion/skip, and history witnesses. Every earlier fixture remains unchanged. Its synthetic inputs do not substitute for the separate owner-local canonical/ACL result. Full private semantic closure, final private assembly, installation, and activation remain false.
 
 ### Remaining work
 
-1. Use the existing owner-local helper's sanitized result to resolve the actual canonical bindings, protected writer paths, and ten-cell model findings. Reuse a completed result; do not repeat inventory or capture.
-2. Finish actual trigger, grant-dependency, inverse, and remaining writer decisions using retained evidence. Source-shaped history acceptance does not close these gates.
+1. Use the completed private continuation packet to resolve extension authority and protected writer paths. The report retains thirteen protected routine roots, including nine outside the fixed known-source identity list, and ten protected relation roots. These counts are review leads, not counts of unsafe routines. Do not repeat the completed helper, inventory, or capture.
+2. Finish actual trigger, grant-dependency, inverse, and remaining writer decisions using retained evidence. The ten-cell captured model binding and source-shaped history acceptance do not close these gates.
 3. Qualify the remaining ordinary suggestion callers and retained legacy answer queues against the scoped fences, using their existing pinned receipt/ACK sources.
 4. Prepare the paired application rollout and verify actual deployed/old clients, retained offline work, and device behavior. The staged WF change is not yet a companion deployment.
 5. Assemble and qualify the final private successor, recheck freshness, and obtain the separate owner decision before installation or activation.

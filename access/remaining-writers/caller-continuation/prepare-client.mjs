@@ -66,6 +66,8 @@ export async function renderCallerContinuation(){
   '          var confirmed = await taskLocalWrite(op,keys[i],taskQueueWitness);\n          if(!rmTaskQueueCurrent(taskQueueWitness)) return rmTaskQueueStop();');
  flush=once(flush,'          taskLocalConfirmed(taskKey,op,confirmed,keys[i]);',
   '          taskLocalConfirmed(taskKey,op,confirmed,keys[i],taskQueueWitness);\n          rmTaskQueueMemory(taskQueueWitness);');
+ flush=once(flush,'          boardRestoreConfirmed();',
+  '          if(!rmTaskQueueCurrent(taskQueueWitness)) return rmTaskQueueStop();\n          boardRestoreConfirmed();\n          taskQueueWitness=rmTaskQueueWitness();');
  flush=once(flush,'          if (!op.boardOpId) op.boardOpId=crypto.randomUUID();',
   '          if (!op.boardOpId) op.boardOpId=crypto.randomUUID();\n          rmTaskQueueMemory(taskQueueWitness);');
  flush=once(flush,'          boardConfirmWrite(op,submitted); // durable before any dequeue',

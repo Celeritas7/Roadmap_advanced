@@ -144,6 +144,31 @@ test('failed queue cleanup is repaired by the exact checkpoint on cold reload',a
  await fresh.flush();assert.equal(s.server.patches,1);
 });
 
+test('confirmed board cleanup allows the following ordinary task to drain without a board request',async()=>{
+ const base=baseEntry(),desired={...base,notes:'ordinary task after board recovery'},operation=opFor(base,desired);
+ const boardPayload={meta:{theme:'blue'},targetOrder:[]};
+ const boardOp={table:'weekly_focus_entries',
+  row:{user_id:owner,board_id:board,item_key:'__board',payload:boardPayload},
+  dk:['theme'],boardOpId:'a5c10000-0000-4000-8000-000000000007'};
+ const s=await scenario({base,desired,op:operation,
+  raw:JSON.stringify({'entry:__board':boardOp,['entry:'+item]:operation})});
+ const boardKey='wf_board_confirmed:'+JSON.stringify([owner,board]);
+ const boardProof=JSON.stringify({v:1,owner,board,snapshot:boardPayload,
+  before:{op:boardOp,records:false},after:null});
+ s.storage.set(boardKey,boardProof);s.storage.requireCheckpoint=true;
+ s.caller.restore();
+ assert.deepEqual(Object.keys(s.caller.snapshot().outbox),['entry:__board','entry:'+item]);
+ await s.caller.flush();
+ assert.deepEqual(s.server.calls.map(call=>call.method),['GET','PATCH']);
+ assert.equal(s.server.patches,1);assert.equal(s.server.commits,1);
+ assert.deepEqual(s.server.row.payload,desired);assert.deepEqual(s.caller.entry(),desired);
+ assert.deepEqual(s.caller.snapshot().outbox,{});assert.equal(s.storage.has(queueKey),false);
+ assert.equal(s.storage.get(boardKey),boardProof,'Repair must retain the original board confirmation');
+ assert.deepEqual(checkpoint(s.storage).rows[item].before.entry,operation);
+ assert.deepEqual(checkpoint(s.storage).rows[item].after,{entry:null,del:null});
+ assert.equal(s.caller.snapshot().issue,null);
+});
+
 test('different baseline-less legacy snapshot is retained without invented baseline or mutation',async()=>{
  const base=baseEntry(),desired={...base,notes:'old snapshot without an observed baseline'},op=opFor(base,desired);
  delete op.taskBase;delete op.taskOpId;
