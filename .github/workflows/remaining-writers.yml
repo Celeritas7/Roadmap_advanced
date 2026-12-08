@@ -9,7 +9,7 @@ permissions:
 jobs:
   remaining-writers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -32,12 +32,35 @@ jobs:
           repository: Celeritas7/Akatsuki
           ref: 00679d5350c58135dd0f59c0900dcc0d7256e021
           path: .staging/akatsuki-phase3a
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Commonplace
+          ref: d11e95ea77c42dfb2ef7e83ae17d1e4f3e387e8a
+          path: .staging/commonplace-server-journal
+      - uses: actions/checkout@v4
+        with:
+          repository: Celeritas7/Weekly_focus
+          ref: a2ea7a15f54b8fe930cbe9a32fc466f8c3e51232
+          path: .staging/weekly-focus-server-journal
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Exact installed-source drift qualification
         run: node access/remaining-writers/phase3a-source.mjs .staging/commonplace-phase3a .staging/akatsuki-phase3a --summary
       - name: Exact supplemental reference qualification
         run: python3 access/remaining-writers/resolve.py --verify-references --akatsuki-root .staging/akatsuki-remaining --weekly-focus-root .staging/weekly-focus-remaining
       - name: Synthetic fail-closed evidence regressions
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s access/remaining-writers -p '*_test.py' -v
+      - name: Exact current WF staged handler regressions
+        run: node --test access/remaining-writers/server-journal/client.test.mjs
+        env:
+          RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
+      - name: Disposable PostgreSQL server-validated journal and current WF planner parity
+        run: node access/remaining-writers/server-journal/run.mjs --fixture
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-server-journal
+          RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-remaining
+          RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
       - name: Preserve original sources
         run: |
           git diff --exit-code
@@ -45,3 +68,5 @@ jobs:
           git -C .staging/weekly-focus-remaining diff --exit-code
           git -C .staging/commonplace-phase3a diff --exit-code
           git -C .staging/akatsuki-phase3a diff --exit-code
+          git -C .staging/commonplace-server-journal diff --exit-code
+          git -C .staging/weekly-focus-server-journal diff --exit-code
