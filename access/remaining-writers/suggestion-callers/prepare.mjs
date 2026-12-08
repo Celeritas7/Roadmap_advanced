@@ -40,7 +40,7 @@ assert.equal(matches.length,1,'Exact ordinary answer event helper');
 const priorDefinition=matches[0][0],priorBody=matches[0][1];
 const priorTrim="nullif(btrim(q.payload->>'reason'),'')";
 // The browser uses String.trim(). Spell vertical tab as a Unicode escape:
-// current source37 uses E'\\v', which PostgreSQL interprets as literal v.
+// current source37 uses E'\v', which PostgreSQL interprets as literal v.
 // That consumer remains unchanged. Its edge-v/vertical-tab disagreement must
 // remain held, rather than turning a nonblank reason into an ordinary miss.
 const currentTrim=String.raw`nullif(btrim(q.payload->>'reason',E' \t\n\r\f\u000b\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff'),'')`;
