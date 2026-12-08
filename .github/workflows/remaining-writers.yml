@@ -72,6 +72,10 @@ jobs:
           RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
       - name: Locked browser dependencies for combined acceptance
         run: npm ci --ignore-scripts
+      - name: Actual saved-task replay and durable-queue race regressions
+        run: node --test access/remaining-writers/caller-continuation/client.test.mjs
+        env:
+          RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
       - run: npx --no-install playwright install --with-deps chromium
       - name: Exact suggestion and privilege rehearsal followed by combined signed roundtrip
         run: node access/remaining-writers/combined/run.mjs --fixture
@@ -81,6 +85,12 @@ jobs:
           RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
       - name: Atomic complete package inverse and composed signed roundtrip
         run: node access/remaining-writers/successor/run.mjs --fixture
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-server-journal
+          RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-remaining
+          RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
+      - name: Signed saved-work continuation with exact history function
+        run: node access/remaining-writers/caller-continuation/run.mjs --fixture
         env:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-server-journal
           RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-remaining
