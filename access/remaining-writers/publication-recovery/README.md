@@ -78,9 +78,14 @@ such, with no second publication effect or sequence allocation.
 
 The new runner first retains the complete #107 atomic package and signed
 Roadmap/Weekly Focus, ordinary answer, source publication and original UI
-suites. Additional fixtures create fresh synthetic owners, tasks and explicit
-admissions. They do not overwrite earlier suggestions, banners or receipts.
-All nine changed refusal sites are exercised through the real signed API.
+suites. Additional fixtures create fresh synthetic owners, categorized native
+tasks and explicit admissions. They do not overwrite earlier suggestions,
+banners or receipts. Native tasks use the existing `dx` project and matching
+`dx:root` address, so the original Home and suggestion ranking see a real
+eligible task. All nine changed refusal sites are exercised through the real
+signed API. The original Home's empty-road rendering defect, exposed by an
+uncategorized-only fixture, remains a separate application follow-up; empty
+or fully filtered Home views are not qualified by this publication suite.
 
 The original browser controls exercise Review/Save with a remote task edit,
 exact rejection, changed storage bytes, reload, explicit archive and fresh
@@ -111,3 +116,7 @@ installation or activation is part of this phase. Protected reasoned-skip
 handoff, exact mirror ranking and its source26 pair dependency, automatic
 publication/tagging, companion rollout and actual old/offline clients remain
 separate work. The completed private continuation stays held.
+
+CI runs this complete recovery suite before the older standalone full-suite
+steps to expose new failures sooner. Its own predecessor cases still run
+before the candidate, and every older standalone workflow step is retained.

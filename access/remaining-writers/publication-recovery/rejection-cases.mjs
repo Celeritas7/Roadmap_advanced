@@ -32,14 +32,14 @@ export function makePublicationOwner(ctx,label){
  checkedFixture(ctx);
  assert.equal(typeof label,'string');assert.ok(label.length>0&&label.length<=160);
  const {op,admin,lit}=ctx,owner=randomUUID(),taskId=randomUUID();
- const address=Object.freeze({board_id:'rm',item_key:'rm:root',sub_id:taskId});
+ const address=Object.freeze({board_id:'rm',item_key:'dx:root',sub_id:taskId});
  const review='Synthetic publication recovery: '+label;
  const names=tables(admin),before=rowWitness(ctx,names);
  admin('begin;set local role rm_fixture_auth;insert into auth.users(id,email_confirmed_at,is_anonymous) values('+
   lit(owner)+',clock_timestamp(),false);commit;');
  op(`begin;do $fixture$ begin ${guard} end $fixture$;
 insert into public.roadmap_tasks(id,user_id,title,kind,tags,done) values
- (${lit(taskId)},${lit(owner)},${lit(label)},'task',array['high','short-burst','low-ok'],false);
+ (${lit(taskId)},${lit(owner)},${lit(label)},'task',array['dx','high','short-burst','low-ok'],false);
 insert into ga_private.roadmap_publication_access(auth_user_id,enabled,review_ref) values(${lit(owner)},true,${lit(review)});
 insert into ga_private.roadmap_shared_access(auth_user_id,kind,doc,path,enabled,review_ref)
  values(${lit(owner)},'document','roadmap_now','suggestion',true,${lit(review)});
