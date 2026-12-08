@@ -221,10 +221,36 @@ synthetic dependencies without HTTP read stubs. The original package,
 privilege, inverse and checked cross-app tests still run. Details and scope
 are in [suggestion-ui/README.md](suggestion-ui/README.md).
 
+## Original publication rejection recovery
+
+The continuation after merged #107 makes eight exact source26 pre-write
+refusals reach the original publication recovery controls. The predecessor
+uses `40001` for permanent conditions such as a task changing after review;
+the pinned PostgREST/Hasql stack retries that signal. The disposable candidate
+changes nine exact raises in two routines to `PT409`. Receipt replay, shared
+receipt ambiguity, post-write invariants, real serialization failures and
+every other statement remain unchanged. Existing routine identities, owners,
+configuration and raw ACLs are retained.
+
+The frontend candidate adds those eight exact code/message pairs to the
+existing allowlist. It reuses the original durable slot and explicit **Keep
+rejected publication in history** control. Reload requires a fresh refusal;
+changed saved bytes and account retirement cannot consume an earlier proof.
+An unconfirmed response continues to retain the request. A committed request
+replays its receipt even if its task changes later.
+
+The complete predecessor package and signed suites run first. New disposable
+owners isolate refusal cases and original Review/Save browser races from
+earlier history. Signed tests compare application rows, receipts and sequences;
+the final nonempty inverse must preserve the candidate and retained evidence.
+Details are in [publication-recovery/README.md](publication-recovery/README.md).
+No new PC operation or private recapture is required.
+
 ### Remaining work
 
 1. Use the completed private continuation packet to resolve extension authority and protected writer paths. The report retains thirteen protected routine roots, including nine outside the fixed known-source identity list, and ten protected relation roots. These counts are review leads, not counts of unsafe routines. Do not repeat the completed helper, inventory, or capture.
 2. Finish actual trigger, grant-dependency, inverse, and remaining writer decisions using retained evidence. The ten-cell captured model binding and source-shaped history acceptance do not close these gates.
-3. Resolve actual Auth row-lock authority and dependency closure, remaining publication error delivery on the target transport, protected reasoned-skip transition UX, exact mirror ranking initialization, and automatic publication/tagging scope. The original NowStrip identity, original banner refresh race, exact source26 no-fit compatibility and one legacy reconciliation response now have separate disposable candidates; this does not convert protected reasoned skips to checked commands or qualify deployed callers.
-4. Prepare the paired application rollout and verify actual deployed/old clients, retained offline work, and device behavior. The staged WF change is not yet a companion deployment.
-5. Assemble and qualify the final private successor, recheck freshness, and obtain the separate owner decision before installation or activation.
+3. Resolve actual Auth row-lock authority and dependency closure, protected reasoned-skip transition UX, exact mirror ranking initialization and its distinct source26/source18 pair dependency, and automatic publication/tagging scope. The original NowStrip identity, banner refresh race, exact source26 no-fit compatibility, one legacy reconciliation signal and eight publication rejection signals now have separate disposable candidates. Shared-receipt ambiguity and post-write invariant failures still retain the request for reconciliation; this phase does not convert protected reasoned skips to checked commands or qualify deployed callers.
+4. Correct the original Home empty-road renderer for empty or fully filtered views. The fresh publication fixture exposed this existing defect with an uncategorized-only task; its publication scenario now uses a valid categorized native task. This phase does not qualify empty Home rendering.
+5. Prepare the paired application rollout and verify actual deployed/old clients, retained offline work, and device behavior. The staged WF change is not yet a companion deployment.
+6. Assemble and qualify the final private successor, recheck freshness, and obtain the separate owner decision before installation or activation.
