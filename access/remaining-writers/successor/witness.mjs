@@ -47,8 +47,10 @@ const hash=expr=>"encode(sha256(convert_to(("+expr+")::text,'UTF8')),'hex')";
 const oids=a=>a.map(s=>'to_regprocedure('+lit(s)+')').join(',');
 const userSchema="n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%' and n.nspname not like 'pg_temp%'";
 const acl=(expression,exclude='false',kind="'r'",owner='c.relowner')=>
- "(select coalesce(jsonb_agg(jsonb_build_array(a.grantor,a.grantee,a.privilege_type,a.is_grantable) order by a.grantor,a.grantee,a.privilege_type,a.is_grantable),'[]'::jsonb) from aclexplode(coalesce("+expression+",acldefault("+kind+","+owner+"))) a where not ("+exclude+"))";
-const columnAcl=(exclude='false')=>"(select coalesce(jsonb_agg(jsonb_build_array(x.grantor,x.grantee,x.privilege_type,x.is_grantable) order by x.grantor,x.grantee,x.privilege_type,x.is_grantable),'[]'::jsonb) from aclexplode(coalesce(a.attacl,'{}'::aclitem[])) x where not ("+exclude+"))";
+ "(select coalesce(jsonb_agg(jsonb_build_array(a.grantor,a.grantee,a.privilege_type,a.is_grantable) order by a.grantor,a.grantee,a.privilege_type,a.is_grantable),'[]'::jsonb) from aclexplode(nullif(coalesce("+expression+",acldefault("+kind+","+owner+")),'{}'::aclitem[])) a where not ("+exclude+"))";
+// PostgreSQL rejects a zero-dimensional empty array in aclexplode. Columns
+// with no explicit ACL have no cells; NULL safely expands to no rows.
+const columnAcl=(exclude='false')=>"(select coalesce(jsonb_agg(jsonb_build_array(x.grantor,x.grantee,x.privilege_type,x.is_grantable) order by x.grantor,x.grantee,x.privilege_type,x.is_grantable),'[]'::jsonb) from aclexplode(nullif(a.attacl,'{}'::aclitem[])) x where not ("+exclude+"))";
 const receipt="coalesce(to_regclass('ga_private.rm_wf_server_receipts')::oid,0)";
 const role="coalesce((select oid from pg_roles where rolname='rm_wf_command_writer'),0)";
 const newRoleGrant=alias=>alias+".grantee in (select oid from pg_roles where rolname='rm_wf_command_writer')";

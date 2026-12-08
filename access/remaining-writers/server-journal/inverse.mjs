@@ -9,6 +9,11 @@ const sha=s=>createHash('sha256').update(s).digest('hex');
 const lit=s=>"'"+String(s).replaceAll("'","''")+"'";
 const list=xs=>xs.map(lit).join(',');
 const fail=(condition,code)=>`if not coalesce((${condition}),false) then raise exception '${code}';end if;\n`;
+// Empty catalog ACLs are zero-dimensional arrays in PostgreSQL. aclexplode
+// rejects those arrays, although they correctly represent no explicit cells.
+// NULL likewise means no explicit cells here: effective/default privileges
+// are checked separately, and expected nonempty ACLs still fail exact matching.
+const acl=expression=>`aclexplode(case when cardinality(${expression})>0 then ${expression} else null::aclitem[] end)`;
 async function pinned(path,expected){
  const text=await readFile(new URL(path,import.meta.url),'utf8');
  assert.equal(blob(text),expected,path);return text;
@@ -100,8 +105,8 @@ function routineCheck(spec,body){
   ` and p.procost=100 and p.prorows=0 and ${args.length?`p.proargnames=array[${list(args)}]::text[]`:'p.proargnames is null'}`+
   ` and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=${lit(sha(body))})`,'RM_WF_INVERSE_ROUTINE_DRIFT');
  sql+=fail(`exists(select from pg_proc where oid=${oid} and proacl is not null)`+
-  ` and (select count(*)=${grantees.length} from pg_proc p cross join lateral aclexplode(p.proacl) a where p.oid=${oid})`+
-  ` and not exists(select from pg_proc p cross join lateral aclexplode(p.proacl) a where p.oid=${oid}`+
+  ` and (select count(*)=${grantees.length} from pg_proc p cross join lateral ${acl('p.proacl')} a where p.oid=${oid})`+
+  ` and not exists(select from pg_proc p cross join lateral ${acl('p.proacl')} a where p.oid=${oid}`+
   ` and (a.grantee=0 or pg_get_userbyid(a.grantee) not in (${list(grantees)}) or a.grantor<>p.proowner`+
   " or a.privilege_type<>'EXECUTE' or a.is_grantable))",'RM_WF_INVERSE_ROUTINE_ACL');
  for(const actor of actors)sql+=fail(`${grantees.includes(actor)?'':'not '}has_function_privilege(${lit(actor)},${oid},'EXECUTE')`,'RM_WF_INVERSE_ROUTINE_EFFECTIVE');
@@ -125,14 +130,14 @@ function authorityCheck(){
   'RM_WF_INVERSE_SCHEMA_OWNER');
  // Compare every explicit grant to the new role, including grants outside
  // the intended tables/functions; an unexpected dependency is not erased.
- const relationAcl=`select c.oid,a.grantor,a.privilege_type,a.is_grantable from pg_class c cross join lateral aclexplode(c.relacl) a where a.grantee='${writer}'::regrole`;
+ const relationAcl=`select c.oid,a.grantor,a.privilege_type,a.is_grantable from pg_class c cross join lateral ${acl('c.relacl')} a where a.grantee='${writer}'::regrole`;
  const relationCells=[...readTables.map(t=>[t,'SELECT']),[receipt,'SELECT'],[receipt,'INSERT']];
  sql+=sameRows(relationAcl,'values '+relationCells.map(([t,p])=>`(${lit(t)}::regclass::oid,'postgres'::regrole::oid,${lit(p)}::text,false)`).join(','),'RM_WF_INVERSE_RELATION_GRANTS');
- const columnAcl=`select c.oid,v.attname::text,a.grantor,a.privilege_type,a.is_grantable from pg_class c join pg_attribute v on v.attrelid=c.oid cross join lateral aclexplode(v.attacl) a where a.grantee='${writer}'::regrole`;
+ const columnAcl=`select c.oid,v.attname::text,a.grantor,a.privilege_type,a.is_grantable from pg_class c join pg_attribute v on v.attrelid=c.oid cross join lateral ${acl('v.attacl')} a where a.grantee='${writer}'::regrole`;
  sql+=sameRows(columnAcl,'values '+['payload','updated_at'].map(c=>`('public.weekly_focus_entries'::regclass::oid,${lit(c)}::text,'postgres'::regrole::oid,'UPDATE'::text,false)`).join(','),'RM_WF_INVERSE_COLUMN_GRANTS');
- const schemaAcl=`select n.oid,a.grantor,a.privilege_type,a.is_grantable from pg_namespace n cross join lateral aclexplode(n.nspacl) a where a.grantee='${writer}'::regrole`;
+ const schemaAcl=`select n.oid,a.grantor,a.privilege_type,a.is_grantable from pg_namespace n cross join lateral ${acl('n.nspacl')} a where a.grantee='${writer}'::regrole`;
  sql+=sameRows(schemaAcl,"values ('public'::regnamespace::oid,'pg_database_owner'::regrole::oid,'USAGE'::text,false),('ga_private'::regnamespace::oid,'postgres'::regrole::oid,'USAGE'::text,false)",'RM_WF_INVERSE_SCHEMA_GRANTS');
- const functionAcl=`select p.oid,a.grantor,a.privilege_type,a.is_grantable from pg_proc p cross join lateral aclexplode(p.proacl) a where a.grantee='${writer}'::regrole`;
+ const functionAcl=`select p.oid,a.grantor,a.privilege_type,a.is_grantable from pg_proc p cross join lateral ${acl('p.proacl')} a where a.grantee='${writer}'::regrole`;
  const functionCells=[['ga_private.rm_min_request_actor()','postgres'],['ga_private.rm_min_command_matches(uuid,public.akatsuki_requests,uuid)','postgres'],
   ['ga_private.rm_wf_command_identity(public.akatsuki_requests)','postgres'],['ga_private.rm_wf_flat_plan(jsonb,text,text,jsonb,bigint)','postgres'],
   ['ga_private.rm_wf_apply_command(bigint,text)',writer]];
@@ -191,7 +196,7 @@ function receiptCheck(){
   ` and attname=${lit(name)} and atttypid=${lit(type)}::regtype and atttypmod=-1 and attnotnull and not attisdropped`+
   " and attidentity='' and attgenerated='' and not atthasdef and attacl is null)",'RM_WF_INVERSE_RECEIPT_COLUMNS');
  const ownerPrivileges=['INSERT','SELECT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN'];
- sql+=sameRows(`select a.grantee,a.grantor,a.privilege_type,a.is_grantable from pg_class c cross join lateral aclexplode(c.relacl) a where c.oid='${receipt}'::regclass`,
+ sql+=sameRows(`select a.grantee,a.grantor,a.privilege_type,a.is_grantable from pg_class c cross join lateral ${acl('c.relacl')} a where c.oid='${receipt}'::regclass`,
   'values '+[...ownerPrivileges.map(p=>`('postgres'::regrole::oid,'postgres'::regrole::oid,${lit(p)}::text,false)`),
    ...['SELECT','INSERT'].map(p=>`('${writer}'::regrole::oid,'postgres'::regrole::oid,${lit(p)}::text,false)`)].join(','),'RM_WF_INVERSE_RECEIPT_ACL');
  for(const [kind,fields] of [['p',['owner_id','seq']],['u',['owner_id','request_id']]])sql+=fail(`exists(select from pg_constraint k join pg_index i on i.indexrelid=k.conindid where k.conrelid='${receipt}'::regclass`+
@@ -259,7 +264,7 @@ function removedGuard(){
   // journal metadata/ACL without querying effective privileges for that role.
   fail(`exists(select from pg_proc where oid=${lit(journal)}::regprocedure and proowner='postgres'::regrole and prosecdef`+
    ` and proconfig=array['search_path=""','TimeZone=UTC']::text[] and encode(sha256(convert_to(prosrc,'UTF8')),'hex')=${lit(sha(priorJournal.body))})`,'RM_WF_INVERSE_PRIOR_JOURNAL')+
-  sameRows(`select a.grantee,a.grantor,a.privilege_type,a.is_grantable from pg_proc p cross join lateral aclexplode(p.proacl) a where p.oid=${lit(journal)}::regprocedure`,
+  sameRows(`select a.grantee,a.grantor,a.privilege_type,a.is_grantable from pg_proc p cross join lateral ${acl('p.proacl')} a where p.oid=${lit(journal)}::regprocedure`,
    "values ('postgres'::regrole::oid,'postgres'::regrole::oid,'EXECUTE'::text,false),('rm_min_writer'::regrole::oid,'postgres'::regrole::oid,'EXECUTE'::text,false)",'RM_WF_INVERSE_PRIOR_JOURNAL')+
   "end $rm_wf_inverse_restored$;\n";
 }
