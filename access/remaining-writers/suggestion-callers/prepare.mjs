@@ -39,10 +39,10 @@ const matches=[...component.matchAll(/^create function ga_private\.rm_min_ordina
 assert.equal(matches.length,1,'Exact ordinary answer event helper');
 const priorDefinition=matches[0][0],priorBody=matches[0][1];
 const priorTrim="nullif(btrim(q.payload->>'reason'),'')";
-// The browser uses String.trim(). Spell vertical tab as a Unicode escape:
-// current source37 uses E'\v', which PostgreSQL interprets as literal v.
-// That consumer remains unchanged. Its edge-v/vertical-tab disagreement must
-// remain held, rather than turning a nonblank reason into an ordinary miss.
+// The browser uses String.trim(). Spell vertical tab explicitly as U+000B;
+// PostgreSQL 17.6 also accepts source37's E'\v' spelling as the same character
+// (REL_17_6 src/backend/parser/scan.l, unescape_single_char). The retained
+// consumer is unchanged, and a real nonblank reason remains a reason.
 const currentTrim=String.raw`nullif(btrim(q.payload->>'reason',E' \t\n\r\f\u000b\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff'),'')`;
 const candidateBody=once(priorBody,priorTrim,currentTrim);
 const candidateDefinition=once(priorDefinition,priorBody,candidateBody);
@@ -77,8 +77,8 @@ export function renderSuggestionCallerPackage(prior){
   protocol:'rm.a5c.suggestion-callers-fixture.v1',sourcePins,
   containmentPredecessor:{forward:sha(prior.f),inverse:sha(prior.i)},
   components:prior.manifest.components.map(c=>c.name==='suggestion-fences'?{...c,sha256:sha(fence)}:c),
-  ordinaryAnswerEvent:{signature,normalizationSource,browserNormalization:'ECMAScript String.trim',
-   currentConsumerUnchanged:true,currentConsumerFullNormalizationParity:false,currentConsumerEdgeVAndVerticalTabHeld:true,
+  ordinaryAnswerEvent:{signature,normalizationSource,reasonNormalization:'ECMAScript whitespace',
+   currentConsumerUnchanged:true,
    predecessorBody:sha(priorBody),candidateBody:sha(candidateBody)},
   forward:sha(f),inverse:sha(i),
   privateBytesBound:false,privateSemanticWriterClosureVerified:false,productionQualified:false,

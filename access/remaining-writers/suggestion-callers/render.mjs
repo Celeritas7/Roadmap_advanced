@@ -31,7 +31,7 @@ export async function renderCallerAcceptance(){
   'physicalBrowserLifecycleTested:false,oldClientQuiescenceVerified:false,\n'+
   'ordinarySavedControllerTested:true,ordinarySuggestionUiQualified:false,\n'+
   'actualAuthRowLockAuthorityQualified:false,consumerDependenciesSynthetic:true,\n'+
-  'fullConsumerNormalizationParity:false,productionQualified:false,');
+  'productionQualified:false,');
  source=exact(source,'installationAuthorized:false,deploymentAllowed:false}));\n }catch(e){',
   'installationAuthorized:false,deploymentAllowed:false}));\n'+
   '  return {ordinaryWitness:sourceSupport.witness};\n }catch(e){');

@@ -88,7 +88,6 @@ export function renderSource(sources){
   exactRoutineBodies:true,wholeMigrationsInstalled:false,syntheticDependencies:true,
   originalSessionDependencyReplaced:false,studyDeliveryQualified:false,
   syntheticAuthJwt:true,actualAuthRowLockAuthorityQualified:false,
-  currentConsumerFullBrowserNormalizationParity:false,
   actualPrivateCatalogMatched:false,actualDependencyClosure:false,productionQualified:false,
   installationAuthorized:false,activationAuthorized:false};
  return {routines,tables,normalized,reasonTrim:trim[0][1],provenance};

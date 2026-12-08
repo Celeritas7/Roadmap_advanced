@@ -82,6 +82,27 @@ export async function ordinarySuggestionAcceptance(ctx){
   assert.ok([...c.storage].some(([key,value])=>key.startsWith('rm-suggestion-answer-v1:'+b+':')&&value==='opaque foreign answer queue'));
  }
 
+ // Check PostgreSQL's actual scanner and the full source-pinned expression.
+ // REL_17_6 scan.l explicitly maps E'\\v' to vertical tab; documentation's
+ // abbreviated escape table is not evidence that it means the letter v.
+ const escapeBytes=JSON.parse(op(String.raw`select jsonb_build_object(
+ 'verticalTabHex',encode(convert_to(E'\v','UTF8'),'hex'),
+ 'verticalTabMatchesCodepoint',E'\v'=chr(11),
+ 'unicodeEscapeMatches',E'\v'=E'\u000b',
+ 'literalVHex',encode(convert_to('v','UTF8'),'hex'));`));
+ assert.deepEqual(escapeBytes,{verticalTabHex:'0b',verticalTabMatchesCodepoint:true,unicodeEscapeMatches:true,literalVHex:'76'});
+ const whitespacePoints=[0x0009,0x000a,0x000b,0x000c,0x000d,0x0020,0x00a0,0x1680,
+  0x2000,0x2001,0x2002,0x2003,0x2004,0x2005,0x2006,0x2007,0x2008,0x2009,0x200a,
+  0x2028,0x2029,0x202f,0x205f,0x3000,0xfeff];
+ const normalizationInputs=whitespacePoints.flatMap(point=>{
+  const character=String.fromCodePoint(point);return [character,character+'v'+character,'v'+character+'v'];
+ }).concat('v');
+ assert.equal(typeof source.reasonTrim,'string');
+ const normalization=JSON.parse(op('select jsonb_agg(jsonb_build_array(n,'+source.reasonTrim+') order by n) from (values '+
+  normalizationInputs.map((reason,n)=>'('+n+','+json({reason})+')').join(',')+') samples(n,payload);'));
+ assert.deepEqual(normalization,normalizationInputs.map((reason,n)=>[n,reason.trim()||null]));
+ cases.postgresVerticalTabEscapeVerified=true;cases.pinnedSourceReasonNormalizationParity=true;
+
  // The exact legacy Auth row lock needs UPDATE authority absent from the
  // unchanged managed profile. A real refusal precedes every positive case.
  const dismiss=seedSuggestion('local-dismiss'),baseline=client(),baselineSaved=save(baseline,payload(dismiss,'dismiss'));
@@ -147,14 +168,24 @@ export async function ordinarySuggestionAcceptance(ctx){
   assert.equal(rows('public.roadmap_suggestion_answers','suggestion_id='+lit(unicode)).length,1);
   cases.predecessorWhitespaceMismatchReproduced=true;cases.reviewedWhitespaceOrdinarySkip=true;
 
-  // The unchanged candidate37 has a separate literal-v/vertical-tab defect.
-  // These disagreements remain held; no request, event or reason is repaired.
-  for(const [suffix,reason] of [['literal-v','v'],['vertical-tab','\u000b']]){
-   const sid=seedSuggestion(suffix),n=seedEvent(sid,'skip',reason),testClient=client();
-   await held(testClient,save(testClient,payload(sid,'skip',{seq:n,reason})),'42501');
-   assert.equal(rows('public.akatsuki_requests','seq='+n)[0].status,'pending');
-  }
-  cases.knownSourceTrimDisagreementsHeld=true;
+  // The letter v remains a nonblank reason. A real vertical tab is whitespace
+  // in both the retained browser controller and unchanged candidate37.
+  const literalV=seedSuggestion('literal-v'),literalVSeq=seedEvent(literalV,'skip','v'),literalVClient=client();
+  await held(literalVClient,save(literalVClient,payload(literalV,'skip',{seq:literalVSeq,reason:'v'})),'42501');
+  assert.equal(rows('public.akatsuki_requests','seq='+literalVSeq)[0].status,'pending');
+  cases.literalVReasonedSkipHeld=true;
+  const verticalTab=seedSuggestion('vertical-tab'),verticalTabSeq=seedEvent(verticalTab,'skip','\u000b'),verticalTabClient=client();
+  const verticalTabSaved=save(verticalTabClient,payload(verticalTab,'skip',{seq:verticalTabSeq,reason:'\u000b'}));
+  assert.equal(verticalTabSaved.intent.payload.reason,null);
+  const verticalTabResult=await finish(verticalTabClient,verticalTabSaved);
+  assert.equal(verticalTabResult.normalized.reason,null);assert.equal(verticalTabResult.row.reason,null);
+  assert.equal(verticalTabResult.row.answer,'skip');assert.equal(verticalTabResult.row.missed,true);
+  const verticalTabEvent=rows('public.akatsuki_requests','seq='+verticalTabSeq)[0];
+  assert.equal(verticalTabEvent.payload.reason,'\u000b');assert.equal(verticalTabEvent.status,'delivered');
+  assert.equal(verticalTabEvent.reply,null);assert.equal(verticalTabEvent.reply_seq,null);
+  assert.equal(rows('public.roadmap_suggestion_answers','suggestion_id='+lit(verticalTab)).length,1);
+  assert.equal(rows('ga_private.roadmap_consumer_acknowledged','auth_user_id='+lit(a)+' and seq='+verticalTabSeq).length,1);
+  cases.verticalTabOrdinarySkipAcknowledged=true;
 
   for(const incoming of [false,true]){
    const sid=seedSuggestion(incoming?'incoming-reasoned-hold':'local-reasoned-hold'),reason='Keep this original parking reason';
@@ -213,14 +244,14 @@ export async function ordinarySuggestionAcceptance(ctx){
  }
  const requests=trace.slice(firstTrace).filter(r=>r.actor==='rm-suggestion');
  assert.ok(requests.length);assert.ok(requests.every(r=>r.path!=='/rpc/akatsuki_publish'));
- const counters={signedRequests:requests.length,retainedHeldQueues:retained.length,
+ const counters={signedRequests:requests.length,retainedHeldQueues:retained.length,sourceNormalizationCases:normalizationInputs.length,
   answerHistoryRows:rows('public.roadmap_suggestion_answers','suggestion_id like '+lit(prefix+'%')).length,
   exactNoReplyAcknowledgements:rows('ga_private.roadmap_consumer_acknowledged').filter(r=>r.result?.kind==='suggestion.answered').length};
  const result={cases,counters,controllerPins:suggestionControllerPins,
   exactRetainedController:true,realSignedPostgREST:true,fullContainmentInstalled:true,
   syntheticAuthRowLockLease:true,actualAuthRowLockAuthorityQualified:false,
   incomingEventsFixtureSeeded:true,suggestionPublisherQualified:false,ordinaryUiQualified:false,
-  allWhitespaceQualified:false,actualPrivateQueuesQualified:false,oldClientQuiescenceVerified:false,
+  allWhitespaceEndToEndQualified:false,actualPrivateQueuesQualified:false,oldClientQuiescenceVerified:false,
   productionQualified:false,installationAuthorized:false,activationAuthorized:false};
  console.log(JSON.stringify({status:'PASS_ORDINARY_SUGGESTION_CALLERS',...result}));
  return result;
