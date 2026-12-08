@@ -10,6 +10,9 @@ const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').updat
 export async function suggestionContainmentAcceptance({op,sql,admin,claims,lit,json,id,a,b,addr,task,call,snap,data,db}){
  const marker="set rm_suggestion_containment.fixture='synthetic-only';\n";
  const planner=await loadPlanner();
+ const banner=await readFile(process.env.RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT+'/js/akatsuki-banner.js','utf8');
+ assert.equal(blob(banner),'b7c68c6f28999b62d8a7e695d611f24401d22166');
+ assert.ok(banner.includes("kind: 'suggestion.answered', addr: { suggestion_id: current.id }"));
  const source=await readFile(new URL('../../../src/lib/suggester.ts',import.meta.url),'utf8');
  assert.equal(blob(source),'9469f389589769f01cbd1d9d9df024011459f6d9');
  for(const anchor of ["not doable here","not enough time",".update({ missed: true })",
@@ -129,8 +132,8 @@ export async function suggestionContainmentAcceptance({op,sql,admin,claims,lit,j
  // replay of the current browser's ignoreDuplicates append shape.
  const at=new Date().toISOString(),ordinarySeq=Number(op("select nextval('public.akatsuki_seq');"));
  op("insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+
-  [ordinarySeq,lit(a),lit('wf'),lit('rm'),lit('suggestion.answered'),json(addr),
-   json({suggestion_id:'protected-dismiss',action:'dismiss',at,app:'wf'}),lit('synthetic:suggestion-answer:'+ordinarySeq)].join(',')+');');
+  [ordinarySeq,lit(a),lit('wf'),lit('rm'),lit('suggestion.answered'),json({suggestion_id:'protected-dismiss'}),
+   json({suggestion_id:'protected-dismiss',action:'dismiss',at,app:'wf'}),lit('wf:ans:protected-dismiss')].join(',')+');');
  assert.ok(addLog('protected-dismiss',ordinarySeq,'wf','dismiss',null,at,a,true));
  assert.equal(addLog('protected-dismiss',ordinarySeq,'wf','dismiss',null,at,a,true),'');
  assert.equal(update('protected-dismiss',fields('dismiss',null,'wf',true)),'protected-dismiss');
@@ -234,6 +237,16 @@ export async function suggestionContainmentAcceptance({op,sql,admin,claims,lit,j
  denial('nonempty scoped ACL inverse refused',()=>op(marker+aclInverse()),/RM_SUGGESTION_ACL_DISPOSABLE_ONLY/);
  denial('nonempty fence inverse refused',()=>op(marker+fenceInverse()),/RM_SUGGESTION_FENCE_DISPOSABLE_ONLY/);
  denial('operator cannot erase checked suggestion receipts',()=>op('delete from ga_private.rm_min_suggestion_receipts;'),/RM_MIN_REVIEW_IMMUTABLE/);
+ // The old history guard must still reject a non-task event that claims the
+ // exact reviewed task address. The normal banner uses a suggestion address.
+ const malformedSeq=Number(op("select nextval('public.akatsuki_seq');"));
+ op('insert into public.akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values('+
+  [malformedSeq,lit(a),lit('wf'),lit('rm'),lit('suggestion.answered'),json(addr),
+   json({suggestion_id:'protected-dismiss',action:'dismiss',at,app:'wf'}),lit('synthetic:malformed-task-address')].join(',')+');');
+ const beforeMalformedReplay=entry(),beforeMalformedHistory=rows(),beforeMalformedLogs=logs();
+ denial('malformed suggestion event at task address remains held',()=>call('ga_roadmap_receive_task_event',base),/RM_MIN_HISTORY_HELD/);
+ assert.deepEqual(entry(),beforeMalformedReplay);assert.equal(rows(),beforeMalformedHistory);assert.equal(logs(),beforeMalformedLogs);
+ assert.equal(count(),3);
  // A revoked source remains historical protected scope.
  op('update ga_private.rm_min_sources set enabled=false where id='+lit(id(21))+';');
  denial('revoked source history cannot be deleted',()=>as(a,"delete from public.roadmap_suggestions where id='synthetic-skip';"),/RM_SUGGESTION_PROTECTED_HISTORY/);
