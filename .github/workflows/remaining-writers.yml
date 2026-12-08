@@ -95,6 +95,12 @@ jobs:
           RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-server-journal
           RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-remaining
           RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
+      - name: Signed saved suggestion answers with current consumer receipts
+        run: node access/remaining-writers/suggestion-callers/run.mjs --fixture
+        env:
+          RM_A5C_COMMONPLACE_ROOT: .staging/commonplace-server-journal
+          RM_A5C_AKATSUKI_ROOT: .staging/akatsuki-remaining
+          RM_A5C_WEEKLY_FOCUS_PHASE3B_ROOT: .staging/weekly-focus-server-journal
       - name: Preserve original sources
         run: |
           git diff --exit-code
