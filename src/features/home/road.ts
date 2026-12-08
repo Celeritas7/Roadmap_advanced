@@ -35,6 +35,9 @@ export type RoadGeometry = {
 }
 
 export function roadGeometry(n: number, cap: number): RoadGeometry {
+  // Home still calls geometry when no categorized/filtered stop is eligible.
+  // Empty roads have no endpoints; never format undefined coordinates.
+  if (n <= 0) return { dOpen: '', dClosed: '', H: 0, xs: [], cap: 0, boundaryY: 0 }
   const xs = Array.from({ length: n }, (_, i) => ROAD_XMID + ROAD_AMP * Math.sin(i * 1.15 + 0.4))
   const markers = xs.map((x, i) => ({ x, y: i * ROAD_ROW_H + ROAD_ROW_H / 2 }))
   const H = n * ROAD_ROW_H
