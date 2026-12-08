@@ -56,6 +56,8 @@ export async function qualifyContainmentPackage(ctx){
   'alter function ga_private.rm_min_suggestion_class(uuid,text,uuid,jsonb) security invoker;',/RM_CONTAINMENT_FENCE_ROUTINE_SHAPE/);
  attempt('changed fence helper ACL refuses inverse',
   'grant execute on function ga_private.rm_min_suggestion_statement_lock() to cp_excel_owner;',/RM_CONTAINMENT_FENCE_ACL/);
+ attempt('missing owner helper privilege refuses inverse',
+  'revoke execute on function ga_private.rm_min_suggestion_statement_lock() from postgres;',/RM_CONTAINMENT_FENCE_ACL/);
  attempt('disabled fence trigger refuses inverse',
   'alter table public.roadmap_suggestions disable trigger rm_min_suggestion_rows;',/RM_CONTAINMENT_FENCE_TRIGGER_SHAPE/);
  attempt('unexpected caller dependency refuses restrictive removal',
