@@ -10,13 +10,14 @@ const plain=value=>JSON.parse(JSON.stringify(value));
 const queueKey=p=>'rm-suggestion-answer-v1:'+p.owner+':'+p.requestId;
 
 export async function ordinarySuggestionAcceptance(ctx){
- const {op,lit,json,a,b,origin,tokenFor,source,protected:scope}=ctx;
+ const {op,admin,lit,json,a,b,origin,tokenFor,source,protected:scope}=ctx;
  assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
  assert.equal(op("select current_database()='rm_min_fixture' and current_user='postgres' and session_user='postgres' and current_setting('server_version_num')::int=170006;"),'t');
  assert.equal(scope.owner,a);assert.ok(typeof tokenFor==='function');
  assert.equal(op('select enabled from ga_private.rm_min_sources where id='+lit(scope.sourceId)+' and owner_id='+lit(a)+';'),'t');
  assert.equal(op('select count(*) from ga_private.rm_min_pairs where source_id='+lit(scope.sourceId)+' and owner_id='+lit(a)+' and task_id='+lit(scope.taskId)+' and not source_deleted;'),'1');
  assert.equal(typeof source.withSyntheticRowLockAuthority,'function');
+ assert.equal(typeof admin,'function');
  source.enroll(a);source.enroll(b);
  const mount=await loadSuggestionCaller(),trace=ctx.trace??[],firstTrace=trace.length;
  const prefix='sg-caller106-'+randomUUID()+'-',day='2026-12-08',at=new Date().toISOString();
@@ -80,6 +81,14 @@ export async function ordinarySuggestionAcceptance(ctx){
   assert.equal(c.storage.get('akatsuki_outbox_rm'),'opaque older hub queue');
   assert.equal(c.storage.get('offline-pack'),'retained offline work');
   assert.ok([...c.storage].some(([key,value])=>key.startsWith('rm-suggestion-answer-v1:'+b+':')&&value==='opaque foreign answer queue'));
+ }
+ const consumerGateWhere='auth_user_id in ('+[a,b].map(lit).join(',')+") and from_app='wf' and kind='suggestion.answered'";
+ function closeSyntheticConsumerGates(){
+  assert.equal(op('select count(*) from ga_private.roadmap_consumer_access;'),'2');
+  assert.equal(op('select count(*) from ga_private.roadmap_consumer_access where '+consumerGateWhere+' and enabled;'),'2');
+  op('update ga_private.roadmap_consumer_access set enabled=false where '+consumerGateWhere+' and enabled;');
+  assert.equal(op('select count(*) from ga_private.roadmap_consumer_access where enabled;'),'0');
+  cases.syntheticConsumerAdmissionsClosed=true;
  }
 
  // Check PostgreSQL's actual scanner and the full source-pinned expression.
@@ -217,7 +226,46 @@ export async function ordinarySuggestionAcceptance(ctx){
   'insert into ga_private.roadmap_consumer_received(auth_user_id,seq,evidence,receipt_id,outcome,effect,normalized) select '+
    [lit(a),legacySeq,'ga_private.roadmap_hub_evidence(q)',lit(legacySaved.intent.requestId),"'unknown'","'null'::jsonb",'null'].join(',')+
    ' from public.akatsuki_requests q where user_id='+lit(a)+' and seq='+legacySeq+';');
-  await held(legacyClient,legacySaved,'40001');
+  const legacyBefore=witness(),legacyClock=sequence();
+  // Hasql-transaction 1.0.1.4 (used by PostgREST 12.2.3) retries 40001
+  // indefinitely. First prove the exact SQL refusal independently of HTTP.
+  admin([
+   'begin;','set local role authenticated;',
+   'set local request.jwt.claims='+lit(JSON.stringify({sub:a,role:'authenticated',is_anonymous:false}))+';',
+   'do $legacy_control$ declare refused boolean:=false;begin',
+   ' begin',
+   '  perform public.ga_roadmap_receive_suggestion_event('+legacySeq+','+lit(legacySaved.intent.requestId)+'::uuid,'+lit(day)+');',
+   " exception when sqlstate '40001' then",
+   "  if sqlerrm is distinct from 'legacy normalized answer requires reconciliation' then raise;end if;",
+   '  refused:=true;',' end;',
+   " if not refused then raise exception 'LEGACY_RECONCILIATION_REFUSAL_NOT_OBSERVED';end if;",
+   'end $legacy_control$;','rollback;',
+  ].join('\n'));
+  assert.deepEqual(witness(),legacyBefore);assert.deepEqual(sequence(),legacyClock);
+  assert.equal(legacyClient.storage.get(legacySaved.key),legacySaved.raw);
+  cases.legacySqlReconciliationRefusal=true;
+  const legacyTraceStart=trace.length;
+  try{
+   await assert.rejects(()=>legacyClient.answers.run(legacyClient.answers.list().find(p=>p.requestId===legacySaved.intent.requestId)),error=>{
+    const attempts=trace.slice(legacyTraceStart);
+    return error?.code===''&&attempts.length===1&&attempts[0].actor==='rm-suggestion'&&attempts[0].owner===a&&
+     attempts[0].method==='POST'&&attempts[0].path==='/rpc/ga_roadmap_receive_suggestion_event'&&attempts[0].status===0&&
+     attempts[0].timeout===true&&attempts[0].errorName==='TimeoutError'&&attempts[0].signalAborted===true&&attempts[0].signalReason==='TimeoutError';
+   });
+   assert.equal(legacyClient.storage.get(legacySaved.key),legacySaved.raw);
+   assert.deepEqual(witness(),legacyBefore);assert.deepEqual(sequence(),legacyClock);
+   assert.ok(trace.slice(legacyTraceStart).every(r=>!['/rpc/akatsuki_publish','/rpc/ga_roadmap_ack_consumer_event'].includes(r.path)));
+   cases.legacyTransportTimeoutRetained=true;
+  }finally{
+   // The client deadline alone does not stop the server retry. The existing
+   // source gate is checked first; disabling only these new fixture gates
+   // makes the next transaction refuse with non-retried 42501.
+   closeSyntheticConsumerGates();
+  }
+  // Reuse the exact original saved bytes. held() records this queue once,
+  // after both the timeout and the post-closure refusal have preserved it.
+  await held(legacyClient,legacySaved,'42501');
+  cases.legacyGateClosedReplayHeld=true;
   assert.equal(rows('ga_private.roadmap_consumer_acknowledged','auth_user_id='+lit(a)+' and seq='+legacySeq).length,0);
   cases.legacyReceiptNotAdopted=true;
 
@@ -228,12 +276,8 @@ export async function ordinarySuggestionAcceptance(ctx){
   cases.retiredSourceCallerExercised=!!retired;
  });
 
- const consumerGateWhere='auth_user_id in ('+[a,b].map(lit).join(',')+") and from_app='wf' and kind='suggestion.answered'";
- assert.equal(op('select count(*) from ga_private.roadmap_consumer_access;'),'2');
- assert.equal(op('select count(*) from ga_private.roadmap_consumer_access where '+consumerGateWhere+' and enabled;'),'2');
- op('update ga_private.roadmap_consumer_access set enabled=false where '+consumerGateWhere+' and enabled;');
  assert.equal(op('select count(*) from ga_private.roadmap_consumer_access where enabled;'),'0');
- cases.syntheticConsumerAdmissionsClosed=true;
+ assert.equal(cases.syntheticConsumerAdmissionsClosed,true);
 
  for(const {c,saved} of retained){assert.equal(c.storage.get(saved.key),saved.raw);checkUnrelatedStorage(c)}
  assert.deepEqual(rows('ga_private.rm_min_sources'),sourceBefore);assert.deepEqual(rows('ga_private.rm_min_pairs'),pairsBefore);
@@ -250,6 +294,7 @@ export async function ordinarySuggestionAcceptance(ctx){
  const result={cases,counters,controllerPins:suggestionControllerPins,
   exactRetainedController:true,realSignedPostgREST:true,fullContainmentInstalled:true,
   syntheticAuthRowLockLease:true,actualAuthRowLockAuthorityQualified:false,
+  legacyErrorDeliveryQualified:false,
   incomingEventsFixtureSeeded:true,suggestionPublisherQualified:false,ordinaryUiQualified:false,
   allWhitespaceEndToEndQualified:false,actualPrivateQueuesQualified:false,oldClientQuiescenceVerified:false,
   productionQualified:false,installationAuthorized:false,activationAuthorized:false};

@@ -21,7 +21,7 @@ export async function renderCallerAcceptance(){
  source=exact(source,"   assert.equal(Number(pair()[0].ack_seq),Number(first.seq));\n   op('insert into public.roadmap_suggestions",
   '   assert.equal(Number(pair()[0].ack_seq),Number(first.seq));\n'+
   '   if(i===0){\n'+
-  '    const ordinary=await ordinarySuggestionAcceptance({op,lit,json,a,b,origin,\n'+
+  '    const ordinary=await ordinarySuggestionAcceptance({op,admin,lit,json,a,b,origin,\n'+
   '     tokenFor:owner=>{assert.ok(owner===a||owner===b);return owner===a?wfToken:otherToken},\n'+
   '     source:sourceSupport,protected:{owner:a,sourceId:source,taskId:task,address:addr}});\n'+
   '    Object.assign(cases,ordinary.cases);\n'+

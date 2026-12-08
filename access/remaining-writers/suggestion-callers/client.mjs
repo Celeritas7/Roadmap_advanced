@@ -41,8 +41,21 @@ export async function loadSuggestionCaller({fetch:send=globalThis.fetch}={}){
     const path=url.pathname.slice('/rest/v1'.length);
     assert.ok(routes.has(path),'Unexpected suggestion caller route: '+path);
     assert.equal(request.method,'POST');assert.equal(request.headers.get('authorization'),'Bearer '+token);
-    const response=await send(origin+path+url.search,{method:request.method,headers:request.headers,
-     body:await request.text(),redirect:'error',signal:AbortSignal.timeout(15000)});
+    const body=await request.text(),signal=AbortSignal.timeout(15000);
+    let response;
+    try{
+     response=await send(origin+path+url.search,{method:request.method,headers:request.headers,
+      body,redirect:'error',signal});
+    }catch(error){
+     // Record transport evidence before the SDK converts a thrown fetch error
+     // to status 0 / empty code. No response, payload or server code is invented.
+     const errorName=typeof error?.name==='string'?error.name:'Error';
+     const signalReason=signal.reason?.name??null;
+     trace.push({actor:'rm-suggestion',owner,method:request.method,path,status:0,
+      errorName,signalAborted:signal.aborted,signalReason,
+      timeout:errorName==='TimeoutError'&&signal.aborted&&signalReason==='TimeoutError'});
+     throw error;
+    }
     trace.push({actor:'rm-suggestion',owner,method:request.method,path,status:response.status});
     const receive=path==='/rpc/ga_roadmap_answer_local_suggestion'||path==='/rpc/ga_roadmap_receive_suggestion_event';
     if((receive&&fault.loseAnswer)||(path==='/rpc/ga_roadmap_ack_consumer_event'&&fault.loseAck)){
