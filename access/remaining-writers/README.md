@@ -134,3 +134,34 @@ The full managed fixture qualifies rollback, failure after the journal stage, un
 `canonical/bind.py::bind_candidates` accepts the original overlay/review/candidate bytes and independently retained hashes. It verifies the chain and exact source scope, requires whole-definition and body matches for the nine source-only routines, and checks the five fresh canonical definitions as controls. A body match alone is insufficient: changed configuration or canonical text holds the binding. A successful match is labeled `reconstructed_canonical_hash_match`, never freshly captured hosted evidence. The result is a separate held binding and preserves the 222 unbound entries and all semantic/installation/activation holds.
 
 CI can qualify reconstruction and binding rules with synthetic negative cases; it cannot confirm the nine actual private definition hashes. Their actual match remains part of the next grouped offline successor operation, which must reuse the completed overlay and expanded review. This continuation does not request another private capture or a repeat of the completed inventory, change the previous recovery packet, or translate the fixture to an installable hosted package.
+
+## Phase 3B4 continuation — use the retained private evidence
+
+After merged #103, `continuation/run.py` provides the grouped owner-local operation. It reuses the completed Phase 3A overlay, expanded Phase 3B review, and prior disposition packet with independently recorded hashes. It does not call the earlier capture, overlay, or expanded-inventory entry points. Existing Commonplace and Akatsuki checkouts at their manifest revisions are reused after exact cleanliness and source checks. Prepare a separate clean Roadmap checkout for this revision; retain the older source preparation and private directories.
+
+The runner reconstructs the fourteen public-source definitions in a disposable local PostgreSQL 17.6 container, with no network or application-routine invocation. Before starting it, the runner requires a local Unix-socket Docker endpoint and an already available `postgres:17.6` image, and freezes that endpoint for the child process. Its output must match the independently qualified candidate SHA-256 `e83ac42e408e7c25e97bd9f76383f38af80db6087a542e9fc127683e8226b33b`. An input or candidate checksum is never derived locally and silently adopted as an expected pin. Public checkout/image preparation may use the network before this runner; the private continuation itself has no hosted endpoint, credential prompt, capture, or upload.
+
+On successful whole-definition matching, the new private packet contains:
+
+- Nine separately labeled reconstructed canonical bindings and five exact canonical controls. The original overlay and review remain unchanged.
+- The existing lexical graph with only the nine satisfied canonical-definition/configuration gaps removed. Every edge, dynamic lead, direct-authority entry, and other review gap is retained. Root reachability is recomputed over those same edges; absence of a lexical edge does not establish semantic clearance.
+- Exact prior candidate dispositions carried forward only when their identities, body/definition fingerprints, owners, definer flags, and raw ACLs still match. Current authority observations accompany those records. Changed and unmatched records remain held; prior source rationales do not become transitive proofs.
+- Full before, proposed after, and exact restoration **descriptors** for the ten additional direct privilege cells. The binder independently recomputes the sealed ten-cell review, preserves every other grant and column ACL, verifies the recorded effective privilege model, and records initial/SET-path changes. It preserves the exact owned-sequence relationship, whether `a` or `i`; no default expression is invented. These are inert records, not executable installation SQL or an actual-database inverse qualification.
+- Specific protected-routine and protected-relation dossiers, plus a measured explanation of missing canonical definitions. Extension and opaque-language categories remain held. The earlier four replacements, thirty privilege decisions, and outstanding actual dependency/caller gates remain attached.
+
+Example invocation from that reviewed clean checkout (the grouped owner helper supplies the existing paths and independent pins):
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 access/remaining-writers/continuation/run.py \
+  --overlay "$EXISTING_PHASE3A_OVERLAY" --overlay-sha256 "$OVERLAY_SHA256" \
+  --review "$EXISTING_PHASE3B_REVIEW" --review-sha256 "$REVIEW_SHA256" \
+  --prior-dispositions "$EXISTING_PRIOR_DISPOSITIONS" \
+  --prior-dispositions-sha256 "$PRIOR_DISPOSITIONS_SHA256" \
+  --commonplace-root "$EXISTING_EXACT_COMMONPLACE_CHECKOUT" \
+  --akatsuki-root "$EXISTING_EXACT_AKATSUKI_CHECKOUT" \
+  --output-parent "$EXISTING_ASSEMBLY_DIRECTORY"
+```
+
+Outputs are exclusively created in a new private directory with a sanitized summary written last. The original input bytes are rechecked. A failure stops with a reason code; private definitions and child-process diagnostics are not printed. Share only the sanitized summary, never the private packets. The summary distinguishes local PostgreSQL reconstruction from `hosted_database_connected: false`.
+
+CI qualifies the complete command with real canonical reconstruction and synthetic sealed evidence, including the historical 524/68/4/30 scope and an ordinary owned-sequence dependency. Regression cases cover graph preservation, changed prior decisions, ACL grantors/options and SET paths, permission preservation, independent input pins, private-file handling, and sanitized failures. This qualifies the command; actual owner-local results are required before claiming the nine private matches or the captured ten-cell model binding. Actual dependency completeness, deployed/offline caller compatibility, final private SQL assembly, installation, and activation remain separate gates. No new backup or repeated inventory is required.
