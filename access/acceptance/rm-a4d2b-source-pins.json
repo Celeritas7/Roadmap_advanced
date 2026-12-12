@@ -1,8 +1,8 @@
 {
   "roadmap": {
-    "src/lib/rmHub.ts": "e36a8fe253aa14c62741949ae171a780c1e520b5",
+    "src/lib/rmHub.ts": "7b61c34569e24ad92babac93baba03afb0369666",
     "src/lib/suggester.ts": "9469f389589769f01cbd1d9d9df024011459f6d9",
-    "src/store/sync.ts": "4a7a9347cd9fb67ac7e2cfb906514bb75d92b497",
+    "src/store/sync.ts": "9113002bc382943cb82883ab27173ae8580b345a",
     "src/store/useStore.ts": "1c9655efd1b2f64952f205137575cfb123d5f2c7",
     "src/store/resourceSync.ts": "10e034c3429789635cd49c4c155611b11ceb0dfa",
     "src/store/studySessions.ts": "29aa8cdb2f9bdf7ff39a9437f0b48b4ce7854c2b",
@@ -10,7 +10,7 @@
     "src/lib/taskReminders.ts": "0cda2e315760d7dae0b6cab532baf13ee6268ce3",
     "src/lib/dailyReset.ts": "9ec1c6727c367cb62c3d28ff400df60b62fc2c37",
     "src/lib/stale.ts": "a2aab5e7644d9ffa45fc1800403c0f5576c2a16d",
-    "access/staging/prepare-mirrors.mjs": "20ad3a79cf1624287a4f98d87687e7827a7538e0",
+    "access/staging/prepare-mirrors.mjs": "6f31091f06786d36bbc84fec2445a217ce834963",
     "access/staging/prepare-publication.mjs": "0cd2f709227dbef84bebf33687fc9cf4309ee839",
     "access/acceptance/rm-a4d1-correlation.sql": "74954bd7e783c98189d44b46f3e3e19585180b6f"
   },

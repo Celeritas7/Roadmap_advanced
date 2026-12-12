@@ -477,30 +477,42 @@
     },
     {
       "surface": "production",
+      "path": "src/lib/mirrorGuard.ts",
+      "sha256": "618003cba1e628cdebd25a9594af3b5c01f24972e90d2320933dce5df8ecb388",
+      "disposition": "production-non-writer",
+      "rationale": "Duplicate-mirror guard for the legacy hub receiver: per-address serial delivery, a cross-tab Web Lock and a short-lived localStorage claim. No server writer; its only side effect is local claim storage. The hub insert it gates stays in rmHub.ts.",
+      "sites": [
+        {"id":"local-state-mutation@3260","kind":"local-state-mutation","operation":"removeItem","target":null,"line":68,"sha256":"7645d73612d29889e1a316a2844780203edf9ace67e93c8126a8f61d293dc084"},
+        {"id":"local-state-mutation@3415","kind":"local-state-mutation","operation":"setItem","target":null,"line":73,"sha256":"6bbfb731f6486b4b99f5f34e03d3e5bae7ce18bf925e4389c895a68c7fe2c59a"}
+      ]
+    },
+    {
+      "surface": "production",
       "path": "src/lib/rmHub.ts",
-      "sha256": "5c3741cd7ec1a2686b8c48f0e02c5015080c6764ca5264ec2fdfaa9c7e28c2eb",
+      "sha256": "df3961fab7c4f1cc15b3a7140a7d5bcf21cadd134d9ab2b9fd9c1882ada39f15",
       "disposition": "production-legacy-hub",
       "rationale": "Legacy mirror create/update, completion reply application, shared auto/manual tagging and project-folder heuristics remain. Existing links or tag matches do not authorize a checked pair or prove canonical folders.",
       "sites": [
-        {"id":"delegated-writer@5672","kind":"delegated-writer","operation":"insertTask","target":null,"line":116,"sha256":"6dab62135c355da9a17caf607f71a53a68c1221e029cb857490004caf11a182f"},
-        {"id":"delegated-writer@7510","kind":"delegated-writer","operation":"insertTask","target":null,"line":152,"sha256":"ba656671a9fbdb050b6386119ee61e9783235658932207fa64ca20dbd47e9756"},
-        {"id":"delegated-writer@8185","kind":"delegated-writer","operation":"updateTask","target":null,"line":171,"sha256":"dd006dba3198e37ba533dea1e57c66e54a287b5ec74f3090939af1cc55934114"},
-        {"id":"delegated-writer@8516","kind":"delegated-writer","operation":"updateTask","target":null,"line":182,"sha256":"091f81c178968c02a48db792f647c59fb47fccb7f1ce1c0c4b590c2a33fb4e2b"},
-        {"id":"rpc@8996","kind":"rpc","operation":"rpc","target":"roadmap_complete_session","line":190,"sha256":"bdc81657c17f1d1fc59bd3285d75511c848ccd725d6fa30ef5efc19c1325e899"},
-        {"id":"local-state-mutation@9768","kind":"local-state-mutation","operation":"setItem","target":null,"line":208,"sha256":"47f48248f0c5fcc81785eb455ccbf941bcfad4ab7988f1bd5ba5eef5e5ccb8c3"},
-        {"id":"delegated-writer@10379","kind":"delegated-writer","operation":"done","target":null,"line":222,"sha256":"2220ae8a60053ead98311899f40e07748b0685c6cf36bfb83d9291492e6590a5"},
-        {"id":"delegated-writer@11296","kind":"delegated-writer","operation":"pollReplies","target":null,"line":235,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"},
-        {"id":"local-state-mutation@11818","kind":"local-state-mutation","operation":"setItem","target":null,"line":251,"sha256":"94d05570387d0b57fb25d623d2cdba445cadeace8ed0c28a712705037f6ae1de"},
-        {"id":"delegated-writer@12386","kind":"delegated-writer","operation":"updateTask","target":null,"line":267,"sha256":"c1bd8cf1ced55a3c39f88a8e54a51387fa3273a29210b69b045de31fae1cb33e"},
-        {"id":"delegated-writer@12462","kind":"delegated-writer","operation":"markDone","target":null,"line":269,"sha256":"e67426b95d4c7ead9f332a37361097e95f7634daad6a92190abe27ed181bf6b3"},
-        {"id":"delegated-writer@13618","kind":"delegated-writer","operation":"tag","target":null,"line":294,"sha256":"941e20019a11e1677edec9c9338e2702a337d86aa7248e6c70f4d27fa90a24db"},
-        {"id":"delegated-writer@13875","kind":"delegated-writer","operation":"writeGuesses","target":null,"line":305,"sha256":"6188e07520f6ae65b7382622b92b7411ec0cf9ec984e612ed4113c349df9e5cb"},
-        {"id":"delegated-writer@14471","kind":"delegated-writer","operation":"tag","target":null,"line":320,"sha256":"cd167db0d049e4dd4ee931927187c9088cbfa473813c8c705ca624417776cf4c"},
-        {"id":"delegated-writer@15837","kind":"delegated-writer","operation":"onAnswer","target":null,"line":349,"sha256":"38de465c9025a6ffe2b2eba91690a988a371f5057d20a806ca5c0c91b49857f2"},
-        {"id":"delegated-writer@16183","kind":"delegated-writer","operation":"writeGuesses","target":null,"line":359,"sha256":"6188e07520f6ae65b7382622b92b7411ec0cf9ec984e612ed4113c349df9e5cb"},
-        {"id":"delegated-writer@16574","kind":"delegated-writer","operation":"pollReplies","target":null,"line":369,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"},
-        {"id":"delegated-writer@16663","kind":"delegated-writer","operation":"pollReplies","target":null,"line":370,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"},
-        {"id":"delegated-writer@16876","kind":"delegated-writer","operation":"pollReplies","target":null,"line":372,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"}
+        {"id":"delegated-writer@5803","kind":"delegated-writer","operation":"insertTask","target":null,"line":118,"sha256":"6dab62135c355da9a17caf607f71a53a68c1221e029cb857490004caf11a182f"},
+        {"id":"delegated-writer@8921","kind":"delegated-writer","operation":"insertTask","target":null,"line":179,"sha256":"9773b6b1537fd5b095840eee50ff7363ecbe070ef0d1376dc0ea51bc7b96a663"},
+        {"id":"delegated-writer@9675","kind":"delegated-writer","operation":"insertTask","target":null,"line":200,"sha256":"b86bae3f2e71aa584709052eaaae2b7d883a6c9b4c16efa59fa9dde65f965297"},
+        {"id":"delegated-writer@10350","kind":"delegated-writer","operation":"updateTask","target":null,"line":217,"sha256":"dd006dba3198e37ba533dea1e57c66e54a287b5ec74f3090939af1cc55934114"},
+        {"id":"delegated-writer@10681","kind":"delegated-writer","operation":"updateTask","target":null,"line":228,"sha256":"091f81c178968c02a48db792f647c59fb47fccb7f1ce1c0c4b590c2a33fb4e2b"},
+        {"id":"rpc@11161","kind":"rpc","operation":"rpc","target":"roadmap_complete_session","line":236,"sha256":"bdc81657c17f1d1fc59bd3285d75511c848ccd725d6fa30ef5efc19c1325e899"},
+        {"id":"local-state-mutation@11933","kind":"local-state-mutation","operation":"setItem","target":null,"line":254,"sha256":"47f48248f0c5fcc81785eb455ccbf941bcfad4ab7988f1bd5ba5eef5e5ccb8c3"},
+        {"id":"delegated-writer@12544","kind":"delegated-writer","operation":"done","target":null,"line":268,"sha256":"2220ae8a60053ead98311899f40e07748b0685c6cf36bfb83d9291492e6590a5"},
+        {"id":"delegated-writer@13461","kind":"delegated-writer","operation":"pollReplies","target":null,"line":281,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"},
+        {"id":"local-state-mutation@13983","kind":"local-state-mutation","operation":"setItem","target":null,"line":297,"sha256":"94d05570387d0b57fb25d623d2cdba445cadeace8ed0c28a712705037f6ae1de"},
+        {"id":"delegated-writer@14551","kind":"delegated-writer","operation":"updateTask","target":null,"line":313,"sha256":"c1bd8cf1ced55a3c39f88a8e54a51387fa3273a29210b69b045de31fae1cb33e"},
+        {"id":"delegated-writer@14627","kind":"delegated-writer","operation":"markDone","target":null,"line":315,"sha256":"e67426b95d4c7ead9f332a37361097e95f7634daad6a92190abe27ed181bf6b3"},
+        {"id":"delegated-writer@15783","kind":"delegated-writer","operation":"tag","target":null,"line":340,"sha256":"941e20019a11e1677edec9c9338e2702a337d86aa7248e6c70f4d27fa90a24db"},
+        {"id":"delegated-writer@16040","kind":"delegated-writer","operation":"writeGuesses","target":null,"line":351,"sha256":"6188e07520f6ae65b7382622b92b7411ec0cf9ec984e612ed4113c349df9e5cb"},
+        {"id":"delegated-writer@16636","kind":"delegated-writer","operation":"tag","target":null,"line":366,"sha256":"cd167db0d049e4dd4ee931927187c9088cbfa473813c8c705ca624417776cf4c"},
+        {"id":"delegated-writer@18002","kind":"delegated-writer","operation":"onAnswer","target":null,"line":395,"sha256":"38de465c9025a6ffe2b2eba91690a988a371f5057d20a806ca5c0c91b49857f2"},
+        {"id":"delegated-writer@18348","kind":"delegated-writer","operation":"writeGuesses","target":null,"line":405,"sha256":"6188e07520f6ae65b7382622b92b7411ec0cf9ec984e612ed4113c349df9e5cb"},
+        {"id":"delegated-writer@18739","kind":"delegated-writer","operation":"pollReplies","target":null,"line":415,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"},
+        {"id":"delegated-writer@18828","kind":"delegated-writer","operation":"pollReplies","target":null,"line":416,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"},
+        {"id":"delegated-writer@19041","kind":"delegated-writer","operation":"pollReplies","target":null,"line":418,"sha256":"7d7cb7056f1d2b328fffd2f6076bbe2b16999146e72c736f365b635c9398c009"}
       ]
     },
     {
@@ -711,30 +723,31 @@
     {
       "surface": "production",
       "path": "src/store/sync.ts",
-      "sha256": "b83b103bd9fa71761c7d5737940ce697889b79a32b6e6fae582e0089724f69ea",
+      "sha256": "e9107462e8d7e21b0112cd71cc9d9f9a7fbddb4271818587c1a72c893afa3b1e",
       "disposition": "production-native-direct",
       "rationale": "Direct task insert/update/delete/reorder, log insert/delete and settings upsert remain in production. A checked candidate does not revoke these old browser writes.",
       "sites": [
         {"id":"table-builder@643","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":20,"sha256":"b0d16c51331ced0b8f1611c6887eefc0b918dd6c59b969bb2beffb9e5af54238"},
         {"id":"table-builder@916","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":29,"sha256":"b0d16c51331ced0b8f1611c6887eefc0b918dd6c59b969bb2beffb9e5af54238"},
         {"id":"table-mutation@916","kind":"table-mutation","operation":"insert","target":"roadmap_tasks","line":29,"sha256":"bf936ac44f8295c6af0ac3e36ff7d725f2072abc440ccc5f54566bc181c5bdb6"},
-        {"id":"table-builder@1180","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":39,"sha256":"b0d16c51331ced0b8f1611c6887eefc0b918dd6c59b969bb2beffb9e5af54238"},
-        {"id":"table-mutation@1180","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":39,"sha256":"c3e025e36aa6a8b8a6fd078a54a0ba8b9a1b8324e31a9484b85b921a751509d0"},
-        {"id":"table-builder@1464","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":51,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
-        {"id":"table-mutation@1464","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":51,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
-        {"id":"table-builder@1634","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":56,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
-        {"id":"table-mutation@1634","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":56,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
-        {"id":"table-builder@2404","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":72,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
-        {"id":"table-mutation@2404","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":72,"sha256":"aa827e98c13ed7946da7a6af3a39d366a44da60b132063c98c5f4a366bc1d29a"},
-        {"id":"table-builder@2714","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":83,"sha256":"36010349f315c2e1bf6d44b47081ff461118735b0982c096feb97700629a819c"},
-        {"id":"table-builder@3006","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":93,"sha256":"36010349f315c2e1bf6d44b47081ff461118735b0982c096feb97700629a819c"},
-        {"id":"table-mutation@3006","kind":"table-mutation","operation":"insert","target":"roadmap_daily_logs","line":93,"sha256":"d03ecb711788a1ddde24ace405c4693b63d794f90a9e20b91ae6bb17f0d3a275"},
-        {"id":"table-builder@3244","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":103,"sha256":"a4986978d6a42e48875e610d3f7cf8bf2949fe0139e81c0483fd6f7931c341f7"},
-        {"id":"table-mutation@3244","kind":"table-mutation","operation":"delete","target":"roadmap_daily_logs","line":103,"sha256":"dea2fd038c9536d1ded3bbe12a80039383a1b0835d96666623156c5fad6abb22"},
-        {"id":"table-builder@3583","kind":"table-builder","operation":"from","target":"roadmap_user_settings","line":111,"sha256":"1132d7d04562ed07facba0a91c578ce2f1115a24c16fa87a8da30b1642bf79e8"},
-        {"id":"table-builder@4067","kind":"table-builder","operation":"from","target":"roadmap_user_settings","line":125,"sha256":"1132d7d04562ed07facba0a91c578ce2f1115a24c16fa87a8da30b1642bf79e8"},
-        {"id":"table-mutation@4067","kind":"table-mutation","operation":"upsert","target":"roadmap_user_settings","line":125,"sha256":"c933db78af07e99d5dc1c4302eac2d31ad0a5c9af66911d867c8f4e0788712be"},
-        {"id":"table-builder@4593","kind":"table-builder","operation":"from","target":"roadmap_role_locations","line":139,"sha256":"b5d452d39950ef3b5763a55833679cc631da03185230f4a50abfd4372e4e9d56"}
+        {"id":"table-builder@1244","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":40,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-builder@1500","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":46,"sha256":"b0d16c51331ced0b8f1611c6887eefc0b918dd6c59b969bb2beffb9e5af54238"},
+        {"id":"table-mutation@1500","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":46,"sha256":"c3e025e36aa6a8b8a6fd078a54a0ba8b9a1b8324e31a9484b85b921a751509d0"},
+        {"id":"table-builder@1784","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":58,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-mutation@1784","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":58,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
+        {"id":"table-builder@1954","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":63,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-mutation@1954","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":63,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
+        {"id":"table-builder@2724","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":79,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-mutation@2724","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":79,"sha256":"aa827e98c13ed7946da7a6af3a39d366a44da60b132063c98c5f4a366bc1d29a"},
+        {"id":"table-builder@3034","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":90,"sha256":"36010349f315c2e1bf6d44b47081ff461118735b0982c096feb97700629a819c"},
+        {"id":"table-builder@3326","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":100,"sha256":"36010349f315c2e1bf6d44b47081ff461118735b0982c096feb97700629a819c"},
+        {"id":"table-mutation@3326","kind":"table-mutation","operation":"insert","target":"roadmap_daily_logs","line":100,"sha256":"d03ecb711788a1ddde24ace405c4693b63d794f90a9e20b91ae6bb17f0d3a275"},
+        {"id":"table-builder@3564","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":110,"sha256":"a4986978d6a42e48875e610d3f7cf8bf2949fe0139e81c0483fd6f7931c341f7"},
+        {"id":"table-mutation@3564","kind":"table-mutation","operation":"delete","target":"roadmap_daily_logs","line":110,"sha256":"dea2fd038c9536d1ded3bbe12a80039383a1b0835d96666623156c5fad6abb22"},
+        {"id":"table-builder@3903","kind":"table-builder","operation":"from","target":"roadmap_user_settings","line":118,"sha256":"1132d7d04562ed07facba0a91c578ce2f1115a24c16fa87a8da30b1642bf79e8"},
+        {"id":"table-builder@4387","kind":"table-builder","operation":"from","target":"roadmap_user_settings","line":132,"sha256":"1132d7d04562ed07facba0a91c578ce2f1115a24c16fa87a8da30b1642bf79e8"},
+        {"id":"table-mutation@4387","kind":"table-mutation","operation":"upsert","target":"roadmap_user_settings","line":132,"sha256":"c933db78af07e99d5dc1c4302eac2d31ad0a5c9af66911d867c8f4e0788712be"},
+        {"id":"table-builder@4913","kind":"table-builder","operation":"from","target":"roadmap_role_locations","line":146,"sha256":"b5d452d39950ef3b5763a55833679cc631da03185230f4a50abfd4372e4e9d56"}
       ]
     },
     {
@@ -1409,7 +1422,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "da7db735c9d53afbf5e048022e3b4c0844940986ab6b2aaee31e1bff66cfc547",
+      "sha256": "f904f885c7b715938e0569d9de55a01f3aff92394b98775cb394a6babafd706d",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -2069,6 +2082,17 @@
       "rationale": "Prepared A5A entry/account lifecycle/owner-read/hold/transport boundary or its status presentation. Only the unchanged synthetic loopback candidate is reviewed; no hosted installation, production qualification or SQL closure follows.",
       "sites": [
         {"id":"table-builder@9876","kind":"table-builder","operation":"from","target":null,"line":135,"sha256":"a9ed86730aa0ebf6b38acdaeceefaebd48518472070322d926474470f1c04e56"}
+      ]
+    },
+    {
+      "surface": "candidate",
+      "path": "src/lib/mirrorGuard.ts",
+      "sha256": "618003cba1e628cdebd25a9594af3b5c01f24972e90d2320933dce5df8ecb388",
+      "disposition": "candidate-non-writer",
+      "rationale": "Unchanged copy of the production duplicate-mirror guard. No server writer; local claim storage only.",
+      "sites": [
+        {"id":"local-state-mutation@3260","kind":"local-state-mutation","operation":"removeItem","target":null,"line":68,"sha256":"7645d73612d29889e1a316a2844780203edf9ace67e93c8126a8f61d293dc084"},
+        {"id":"local-state-mutation@3415","kind":"local-state-mutation","operation":"setItem","target":null,"line":73,"sha256":"6bbfb731f6486b4b99f5f34e03d3e5bae7ce18bf925e4389c895a68c7fe2c59a"}
       ]
     },
     {
@@ -2904,26 +2928,27 @@
     {
       "surface": "candidate",
       "path": "src/store/sync.ts",
-      "sha256": "05f315fcb080c1f7c387cd4e2746f50236390aa65afbeddbebf3fc0fa608eaf5",
+      "sha256": "6bf50315674c1e317e5edaa34d3bd3bc20a0159345b6c3ada8bcdcf4f163f78d",
       "disposition": "candidate-guarded-legacy-source",
       "rationale": "Legacy direct native method bodies remain visible in generated source. Reviewed candidate callers route supported actions through checked controllers, and direct DML is rejected at the transport boundary.",
       "sites": [
         {"id":"table-builder@920","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":26,"sha256":"b0d16c51331ced0b8f1611c6887eefc0b918dd6c59b969bb2beffb9e5af54238"},
         {"id":"table-mutation@920","kind":"table-mutation","operation":"insert","target":"roadmap_tasks","line":26,"sha256":"bf936ac44f8295c6af0ac3e36ff7d725f2072abc440ccc5f54566bc181c5bdb6"},
-        {"id":"table-builder@1318","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":37,"sha256":"b0d16c51331ced0b8f1611c6887eefc0b918dd6c59b969bb2beffb9e5af54238"},
-        {"id":"table-mutation@1318","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":37,"sha256":"c3e025e36aa6a8b8a6fd078a54a0ba8b9a1b8324e31a9484b85b921a751509d0"},
-        {"id":"table-builder@1602","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":49,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
-        {"id":"table-mutation@1602","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":49,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
-        {"id":"table-builder@1772","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":54,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
-        {"id":"table-mutation@1772","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":54,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
-        {"id":"table-builder@2542","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":70,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
-        {"id":"table-mutation@2542","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":70,"sha256":"aa827e98c13ed7946da7a6af3a39d366a44da60b132063c98c5f4a366bc1d29a"},
-        {"id":"table-builder@2997","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":85,"sha256":"36010349f315c2e1bf6d44b47081ff461118735b0982c096feb97700629a819c"},
-        {"id":"table-mutation@2997","kind":"table-mutation","operation":"insert","target":"roadmap_daily_logs","line":85,"sha256":"d03ecb711788a1ddde24ace405c4693b63d794f90a9e20b91ae6bb17f0d3a275"},
-        {"id":"table-builder@3235","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":95,"sha256":"a4986978d6a42e48875e610d3f7cf8bf2949fe0139e81c0483fd6f7931c341f7"},
-        {"id":"table-mutation@3235","kind":"table-mutation","operation":"delete","target":"roadmap_daily_logs","line":95,"sha256":"dea2fd038c9536d1ded3bbe12a80039383a1b0835d96666623156c5fad6abb22"},
-        {"id":"table-builder@3936","kind":"table-builder","operation":"from","target":"roadmap_user_settings","line":111,"sha256":"1132d7d04562ed07facba0a91c578ce2f1115a24c16fa87a8da30b1642bf79e8"},
-        {"id":"table-mutation@3936","kind":"table-mutation","operation":"upsert","target":"roadmap_user_settings","line":111,"sha256":"c933db78af07e99d5dc1c4302eac2d31ad0a5c9af66911d867c8f4e0788712be"}
+        {"id":"table-builder@1248","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":37,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-builder@1638","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":44,"sha256":"b0d16c51331ced0b8f1611c6887eefc0b918dd6c59b969bb2beffb9e5af54238"},
+        {"id":"table-mutation@1638","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":44,"sha256":"c3e025e36aa6a8b8a6fd078a54a0ba8b9a1b8324e31a9484b85b921a751509d0"},
+        {"id":"table-builder@1922","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":56,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-mutation@1922","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":56,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
+        {"id":"table-builder@2092","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":61,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-mutation@2092","kind":"table-mutation","operation":"delete","target":"roadmap_tasks","line":61,"sha256":"97f3fab4d6477bb1fc4ceb1f47c8c073787632958dc224984865e8ab6085e411"},
+        {"id":"table-builder@2862","kind":"table-builder","operation":"from","target":"roadmap_tasks","line":77,"sha256":"a0882e45cabb37a80bcfc4a092c65b4a12372459f23ccc37bbf90e0b6edca112"},
+        {"id":"table-mutation@2862","kind":"table-mutation","operation":"update","target":"roadmap_tasks","line":77,"sha256":"aa827e98c13ed7946da7a6af3a39d366a44da60b132063c98c5f4a366bc1d29a"},
+        {"id":"table-builder@3317","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":92,"sha256":"36010349f315c2e1bf6d44b47081ff461118735b0982c096feb97700629a819c"},
+        {"id":"table-mutation@3317","kind":"table-mutation","operation":"insert","target":"roadmap_daily_logs","line":92,"sha256":"d03ecb711788a1ddde24ace405c4693b63d794f90a9e20b91ae6bb17f0d3a275"},
+        {"id":"table-builder@3555","kind":"table-builder","operation":"from","target":"roadmap_daily_logs","line":102,"sha256":"a4986978d6a42e48875e610d3f7cf8bf2949fe0139e81c0483fd6f7931c341f7"},
+        {"id":"table-mutation@3555","kind":"table-mutation","operation":"delete","target":"roadmap_daily_logs","line":102,"sha256":"dea2fd038c9536d1ded3bbe12a80039383a1b0835d96666623156c5fad6abb22"},
+        {"id":"table-builder@4256","kind":"table-builder","operation":"from","target":"roadmap_user_settings","line":118,"sha256":"1132d7d04562ed07facba0a91c578ce2f1115a24c16fa87a8da30b1642bf79e8"},
+        {"id":"table-mutation@4256","kind":"table-mutation","operation":"upsert","target":"roadmap_user_settings","line":118,"sha256":"c933db78af07e99d5dc1c4302eac2d31ad0a5c9af66911d867c8f4e0788712be"}
       ]
     },
     {
@@ -3048,7 +3073,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "a1a503f3c09d6c5ee97736d4c143599790e9c581a73a4ff57a6c9c813a6a7218",
+      "sha256": "04ab64426f3711d70be860e83c5b1580fb9cc97807a517edde4f8cb676c9a1d0",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []

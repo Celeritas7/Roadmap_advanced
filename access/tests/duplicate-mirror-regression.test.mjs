@@ -13,6 +13,11 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const legacy = ts.transpileModule(read('src/lib/rmHub.ts').replace('import.meta.env.DEV', 'false'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
 }).outputText;
+// The live client's duplicate guard (src/lib/mirrorGuard.ts) runs inside the
+// same isolated realm, so its Web Locks and localStorage are that realm's.
+const guard = ts.transpileModule(read('src/lib/mirrorGuard.ts'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+}).outputText;
 const addr = { board_id: 'fixture-board', item_key: 'app:fixture-project', sub_id: 'fixture-task' };
 const owner = 'f1000000-0000-4000-8000-000000000001';
 const otherOwner = 'f1000000-0000-4000-8000-000000000002';
@@ -51,6 +56,10 @@ function legacyDatabase() {
       db.rows.push(created);
       return structuredClone(created);
     },
+    fetchTask: async taskId => {
+      const target = db.rows.find(t => t.id === taskId);
+      return target ? structuredClone(target) : null;
+    },
     updateTask: async (taskId, patch) => {
       const target = db.rows.find(t => t.id === taskId);
       assert.ok(target);
@@ -71,7 +80,8 @@ async function legacyBrowser(db) {
     './dailyReset.ts': { dayKey: () => '2026-01-01' },
     '../seed.ts': { PROJECT_BY_ID: { dx: { label: 'DX Engineer', role: 'attackers' } }, applyVocabContexts() {} },
     '../store/sync.ts': db.sync,
-    './suggester.ts': { attach() {}, start() {} }
+    './suggester.ts': { attach() {}, start() {} },
+    './mirrorGuard.ts': null
   };
   const context = vm.createContext({
     exports, require: path => {
@@ -101,6 +111,9 @@ async function legacyBrowser(db) {
     return instance;
   }, factory);
   context.AkatsukiBanner = () => ({ start() {} });
+  const guardModule = { exports: {} };
+  vm.runInContext('(function (exports) {' + guard + '\n})', context)(guardModule.exports);
+  imports['./mirrorGuard.ts'] = guardModule.exports;
   vm.runInContext(legacy, context);
   await exports.bootHub(store);
   assert.equal(state.hubState, 'live');
@@ -116,6 +129,8 @@ function assertLegacyDuplicate(db) {
   assert.equal(mirrors.filter(t => t.id !== db.link.rmId).length, 1);
 }
 
+// Still reproducible with the live guard: two devices in the same instant, and a
+// reload with cleared storage after a lost ack. Only the server pair closes these.
 test('legacy reproduction: two device consumers receive one pending event and create two distinct rows', async () => {
   const db = legacyDatabase();
   const a = await legacyBrowser(db), b = await legacyBrowser(db);
@@ -123,11 +138,17 @@ test('legacy reproduction: two device consumers receive one pending event and cr
   assertLegacyDuplicate(db);
 });
 
-test('legacy reproduction: overlapping consumes within one device create two distinct rows', async () => {
+function assertSingleLinkedMirror(db) {
+  const mirrors = db.rows.filter(t => t.tags.includes('wf'));
+  assert.equal(mirrors.length, 1);
+  assert.equal(mirrors[0].id, db.link.rmId);
+}
+
+test('live guard: overlapping consumes within one device keep one linked row', async () => {
   const db = legacyDatabase();
   const a = await legacyBrowser(db);
-  await Promise.all([a.consume(), a.consume()]);
-  assertLegacyDuplicate(db);
+  await Promise.all([a.consume(), a.consume(), a.consume()]);
+  assertSingleLinkedMirror(db);
 });
 
 test('legacy reproduction: committed insert, lost ack and reload leave an unlinked duplicate', async () => {
@@ -143,13 +164,14 @@ test('legacy reproduction: committed insert, lost ack and reload leave an unlink
   assertLegacyDuplicate(db);
 });
 
-test('legacy reproduction: another device with a stale boot-time map creates a second identity on later delivery', async () => {
+test('live guard: another device with a stale boot-time map adopts the linked row on later delivery', async () => {
   const db = legacyDatabase();
   const a = await legacyBrowser(db), b = await legacyBrowser(db);
   await a.consume();
-  db.pending = event(19);
+  db.pending = event(19, addr, { title: 'Synthetic sync test', done: true });
   await b.consume();
-  assertLegacyDuplicate(db);
+  assertSingleLinkedMirror(db);
+  assert.equal(db.rows.find(t => t.id === db.link.rmId).done, true);
 });
 
 // This fixture models the already-prepared server contract, not a PostgreSQL

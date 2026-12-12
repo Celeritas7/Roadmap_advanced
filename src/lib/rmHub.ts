@@ -11,6 +11,7 @@ import * as sync from '../store/sync.ts'
 import * as suggester from './suggester.ts'
 import type { HubPlace, HubReplyRow, HubTagRow, HubVisit, HubWhereNow, RmHubInstance, TaskRow, TaskUpdate, WfAddr } from '../types.ts'
 import type { useStore } from '../store/useStore.ts'
+import { browserMirrorDeps, createMirrorGuard } from './mirrorGuard.ts'
 
 type Store = typeof useStore
 
@@ -31,6 +32,7 @@ let tagRows: HubTagRow[] = []
 const rmByAddr = new Map<string, string>()   // addrKey → roadmap_tasks.id
 const addrByRm = new Map<string, WfAddr>()   // roadmap_tasks.id → WF src_addr, word for word
 const lastSeq = new Map<string, number>()
+const mirrorGuard = createMirrorGuard(browserMirrorDeps())
 
 export const addrKey = (a: WfAddr) => `${a.board_id}/${a.item_key}/${a.sub_id}`
 export const hubAddrOf = (rmId: string): WfAddr | null => addrByRm.get(rmId) ?? null
@@ -128,7 +130,30 @@ function mirrorTags(base: string[], project: string, p: Record<string, unknown>)
 
 // task.upsert → upsert the mirror, return its id (null when orphaned).
 // Title, date and done are WF's; Roadmap never edits them on a mirror.
-async function onTask(addr: WfAddr, p: Record<string, unknown>, seq: number): Promise<string | null> {
+// Deliveries for one address run one at a time (mirrorGuard: the hub client's
+// overlapping polls used to create a second, unlinked row).
+function onTask(addr: WfAddr, p: Record<string, unknown>, seq: number): Promise<string | null> {
+  return mirrorGuard.serial(addrKey(addr), () => upsertMirror(addr, p, seq))
+}
+
+// Another tab, device or pre-reload session may have created this mirror;
+// the hub link is the authority once its ack has landed.
+// Cached for 2 s so replaying a backlog of new tasks reads the list once, not once per task.
+let linksCache: { at: number; rows: Promise<Array<{ wf: WfAddr; rmId: string | null; orphaned: boolean }>> } | null = null
+async function linkedRmId(addr: WfAddr): Promise<string | null> {
+  if (!hub) return null
+  if (!linksCache || Date.now() - linksCache.at > 2000) linksCache = { at: Date.now(), rows: hub.links() }
+  const k = addrKey(addr)
+  try {
+    const l = (await linksCache.rows).find((x) => !x.orphaned && x.rmId && addrKey(x.wf) === k)
+    return l?.rmId ?? null
+  } catch (e) {
+    linksCache = null
+    throw e   // the hub defers the row and retries; creating blind could duplicate
+  }
+}
+
+async function upsertMirror(addr: WfAddr, p: Record<string, unknown>, seq: number): Promise<string | null> {
   const k = addrKey(addr)
   if ((lastSeq.get(k) ?? -1) >= seq) return rmByAddr.get(k) ?? null
   const known = rmByAddr.get(k)
@@ -148,18 +173,39 @@ async function onTask(addr: WfAddr, p: Record<string, unknown>, seq: number): Pr
     // nothing created (the hub records applied, not rejected; STEP7 §E asks
     // for a { reject } pass-through).
     if (!title) { console.warn('[ak] task.upsert without a title — ignored', k, seq); lastSeq.set(k, seq); return null }
-    const parent = await folderFor(project)
-    const created = await sync.insertTask({
-      parent_id: parent,
-      title,
-      kind: 'task',
-      position: get().tree.filter((t) => t.parent_id === parent).length,
-      done: p.done === true,
-      tags: mirrorTags([], project, p),
+    let created: TaskRow | null = null
+    const made = await mirrorGuard.createOnce(k, () => linkedRmId(addr), async () => {
+      const parent = await folderFor(project)
+      created = await sync.insertTask({
+        parent_id: parent,
+        title,
+        kind: 'task',
+        position: get().tree.filter((t) => t.parent_id === parent).length,
+        done: p.done === true,
+        tags: mirrorTags([], project, p),
+      })
+      patchTree(created)
+      return created.id
     })
-    patchTree(created)
-    remember(addr, created.id)
-    id = created.id
+    if (made.adopted) {
+      // Someone else made it: load that row, then apply this delivery as an update.
+      const other = get().tree.find((t) => t.id === made.id) ?? await sync.fetchTask(made.id)
+      if (other) {
+        patchTree(other)
+        remember(addr, other.id)
+        return upsertMirror(addr, p, seq)
+      }
+      // A stale claim pointing at nothing: create normally.
+      const parent = await folderFor(project)
+      created = await sync.insertTask({
+        parent_id: parent, title, kind: 'task',
+        position: get().tree.filter((t) => t.parent_id === parent).length,
+        done: p.done === true, tags: mirrorTags([], project, p),
+      })
+      patchTree(created)
+    }
+    remember(addr, created!.id)
+    id = created!.id
   } else {
     const patch: TaskUpdate = {}
     const tags = mirrorTags(row.tags, project, p)

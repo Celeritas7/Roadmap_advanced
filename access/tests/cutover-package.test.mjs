@@ -28,7 +28,7 @@ test('preparation refuses hosted URLs, apply options, extra arguments and unsafe
 test('pinned source package is reproducible, preserves existing client output and survives refused replacement',
   {skip:!companion,timeout:180_000},async()=>{
   const verified=await verifyCutoverSources({roadmapRoot:root,commonplaceRoot:companion});
-  assert.equal(verified.evidence.roadmapInputCount,246);assert.equal(verified.evidence.commonplaceInputCount,234);
+  assert.equal(verified.evidence.roadmapInputCount,247);assert.equal(verified.evidence.commonplaceInputCount,234);
   await mkdir(join(root,'.staging'),{recursive:true});
   const source=await mkdtemp(join(root,'.staging','cutover-package-test-'));
   try{

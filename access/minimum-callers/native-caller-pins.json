@@ -17,8 +17,8 @@
   ],
   "sources": {
     "src/store/sync.ts": {
-      "gitBlob": "4a7a9347cd9fb67ac7e2cfb906514bb75d92b497",
-      "sha256": "b83b103bd9fa71761c7d5737940ce697889b79a32b6e6fae582e0089724f69ea",
+      "gitBlob": "9113002bc382943cb82883ab27173ae8580b345a",
+      "sha256": "e9107462e8d7e21b0112cd71cc9d9f9a7fbddb4271818587c1a72c893afa3b1e",
       "scope": "Executed unchanged: tasks, logs, settings, role-location reads and native task/log/settings writers."
     },
     "src/store/resourceSync.ts": {
@@ -67,8 +67,8 @@
       "scope": "Inventory only: signed-in state subscription and login/logout transport; no Auth service qualification."
     },
     "src/lib/rmHub.ts": {
-      "gitBlob": "e36a8fe253aa14c62741949ae171a780c1e520b5",
-      "sha256": "5c3741cd7ec1a2686b8c48f0e02c5015080c6764ca5264ec2fdfaa9c7e28c2eb",
+      "gitBlob": "7b61c34569e24ad92babac93baba03afb0369666",
+      "sha256": "df3961fab7c4f1cc15b3a7140a7d5bcf21cadd134d9ab2b9fd9c1882ada39f15",
       "scope": "Companion legacy-browser qualification: actual startup, stream task insert/update attempts and done-reply task-update refusal; orphan handling, session dispatch and general background loops are not qualified."
     },
     "src/lib/suggester.ts": {

@@ -8,7 +8,7 @@ import {prepareCheckedActionsUi} from '../checked-actions-ui/prepare-client.mjs'
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
 const pins={
- 'access/checked-actions-ui/prepare-client.mjs':'ee6b9b96881a84d8d1290ab3ffb31ba9f9773bbe',
+ 'access/checked-actions-ui/prepare-client.mjs':'8dd55e8d2477d9d24ef8c40901a76756c51412ad',
  'access/checked-actions-ui/runtime.ts':'68950cc8e5613b6e325c43ab889ccf942de32b92',
  'access/checked-actions-ui/ActionPanel.tsx':'8380fb2593ad06a7dd1fd03f950615b9e61842d1',
  'access/checked-actions-ui/evidence.ts':'20bb1f09b012522f3a490463531175fe18b5b15c',

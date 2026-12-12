@@ -14,7 +14,7 @@ const pins={
  'access/minimum-app-stream/native-hold.ts':'95d08c2fb9c06813d1676711447e14d2d03fdb4d',
  'access/minimum-app-stream/MirrorReviewPlan.tsx':'2d18d95b7663996428e64d77e89c087a686060ad',
  'access/minimum-enabled/task-view.mjs':'933759f0ffc94accdae964b51a895b416043a40c',
- 'src/lib/rmHub.ts':'e36a8fe253aa14c62741949ae171a780c1e520b5',
+ 'src/lib/rmHub.ts':'7b61c34569e24ad92babac93baba03afb0369666',
  'src/features/plan/PlanFolders.tsx':'41378babf8fce6b84475e0515c12a0e8181fd72a',
 };
 const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,'Normal app source anchor drift: '+a);return s.replace(a,()=>b)};
@@ -45,7 +45,7 @@ export async function prepareApplicationIntegration(){
   await edit('src/lib/rmHub.ts',s=>{
    s="function assertLegacyHeld():void {throw Error('Legacy mirror and completion lanes are held. Saved work remains unchanged.')}\n"+s;
    for(const signature of [
-    'async function onTask(addr: WfAddr, p: Record<string, unknown>, seq: number): Promise<string | null> {',
+    'function onTask(addr: WfAddr, p: Record<string, unknown>, seq: number): Promise<string | null> {',
     'export async function tickMirror(rmId: string): Promise<void> {',
     'export async function pollReplies(): Promise<void> {',
     'async function applyReply(r: HubReplyRow) {',

@@ -35,6 +35,13 @@ export async function insertTask(input: TaskInsert): Promise<TaskRow> {
   return data as TaskRow
 }
 
+/** One task by id, or null when it doesn't exist (or isn't this user's). */
+export async function fetchTask(id: string): Promise<TaskRow | null> {
+  const { data, error } = await supabase.from('roadmap_tasks').select('*').eq('id', id).maybeSingle()
+  if (error) throw error
+  return (data as TaskRow | null) ?? null
+}
+
 export async function updateTask(id: string, patch: TaskUpdate): Promise<TaskRow> {
   const { data, error } = await supabase
     .from('roadmap_tasks')

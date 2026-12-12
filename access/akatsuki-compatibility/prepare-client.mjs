@@ -8,7 +8,7 @@ import {prepareGoogleAccount} from '../google-auth-integration/prepare-client.mj
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
 const pins={
- 'access/google-auth-integration/prepare-client.mjs':'f517e05c5c3653a063b4a5de76e933a12e7afa19',
+ 'access/google-auth-integration/prepare-client.mjs':'a562ace98be8b79874aab70a156a0787c65c562a',
  'access/google-auth-integration/gate.ts':'5dcb2fdc70580018c722951af90c946b69107874',
  'access/checked-actions-ui/runtime.ts':'68950cc8e5613b6e325c43ab889ccf942de32b92',
  'access/checked-actions-ui/ActionPanel.tsx':'8380fb2593ad06a7dd1fd03f950615b9e61842d1',
