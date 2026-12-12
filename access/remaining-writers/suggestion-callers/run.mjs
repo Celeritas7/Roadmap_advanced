@@ -14,9 +14,9 @@ const tag=randomBytes(8).toString('hex'),fixtureName='.suggestion-fixture-'+tag+
 const fixturePath=fileURLToPath(new URL(fixtureName,import.meta.url));
 const entryPath=fileURLToPath(new URL('.suggestion-run-'+tag+'.mjs',import.meta.url));
 let source=await readFile(new URL('../successor/run.mjs',import.meta.url),'utf8');
-assert.equal(blob(source),'b0116d34dfc3aec28c3f952b92be6ae0876aa6ae');
+assert.equal(blob(source),'7a4c1d4d98de9bb5a737e8b35d27d650066779e7');
 source=exact(source,
- "const signed=await pinned('../combined/acceptance.mjs','35900ac68a72333ba63323510d4f3697b02b4e43');",
+ "const signed=await pinned('../combined/acceptance.mjs','18b668c779c73c19fed695bbc19fb90e2a291223');",
  "const {renderCallerAcceptance}=await import('./render.mjs');\nconst signed=await renderCallerAcceptance();");
 source=exact(source,'../remaining-writers/successor/fixture.mjs','../remaining-writers/suggestion-callers/'+fixtureName);
 source=exact(source,'  await combinedSignedAcceptance({op,admin,lit,json,id,a,b,db,docker,network});',

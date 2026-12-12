@@ -15,7 +15,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 SOURCE_PINS = {
-    "resolve.py": "42d2329c5897fd8f84482d86cac0cda702f382f7",
+    "resolve.py": "f26154600b1f6007e4fe9552d48e922080d90013",
     "phase3a.py": "d6507303bf9ca9937c53eb945a2888a266aa92c6",
     "phase3b.py": "76889d30b1321af3575a64fcc2e44bca930dbb39",
     "../minimum-closure/Roadmap_RM_A5C_final_authority.py": "2f06ba648be85fbe2f5b81ddb0f2b8cb8e3bb02d",

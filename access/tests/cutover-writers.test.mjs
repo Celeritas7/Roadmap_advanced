@@ -63,8 +63,8 @@ test('exact production, historical and independent generated source is reviewed 
   assert.equal(result.sourceReviewComplete,true);
   assert.deepEqual(result.sourcePins,WRITER_REVIEW_PINS);
   assert.deepEqual(result.reviewBlockers,[]);
-  assert.deepEqual(result.counts,{productionFiles:78,handoffFiles:49,candidateFiles:157,
-    productionSites:230,handoffSites:100,candidateSites:308,externalScriptSites:2,reviewedFiles:284,unreviewedFiles:0});
+  assert.deepEqual(result.counts,{productionFiles:79,handoffFiles:49,candidateFiles:158,
+    productionSites:234,handoffSites:100,candidateSites:311,externalScriptSites:2,reviewedFiles:286,unreviewedFiles:0});
   assert.equal(result.installedClosureVerified,false);
   assert.ok(Object.values(result.authority).every(value=>value===false));
   assert.ok(result.cutoverBlockers.some(b=>b.code==='INSTALLED_WRITER_CLOSURE_UNVERIFIED'));

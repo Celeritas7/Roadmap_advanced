@@ -13,6 +13,9 @@ export async function prepareMirrors(stage,original){
  source="import {receiveMirror,mirrors,registerMirrorPair} from '../store/mirror-sync.ts'\nimport {mirrorAddressKey} from '../store/mirror-contract.ts'\n"+source
   .replace('TaskRow, TaskUpdate, WfAddr','TaskRow, WfAddr')
   .replace('const lastSeq = new Map<string, number>()','')
+  // The live client's duplicate guard is superseded by the server-derived pair here.
+  .replace("import { browserMirrorDeps, createMirrorGuard } from './mirrorGuard.ts'\n",'')
+  .replace('const mirrorGuard = createMirrorGuard(browserMirrorDeps())\n','')
   .replace('rmByAddr.get(addrKey(a))','rmByAddr.get(mirrorAddressKey(a))')
   .replace('rmByAddr.set(addrKey(addr), rmId)','rmByAddr.set(mirrorAddressKey(addr), rmId)')
   .replace('addrByRm.set(rmId, addr)','addrByRm.set(rmId, structuredClone(addr))')
