@@ -50,6 +50,9 @@ async function ready(page){await page.waitForFunction(()=>window.candidate?.cand
 async function refresh(page){
  await page.getByRole('button',{name:'Refresh account data',exact:true}).click();await ready(page);
 }
+// The focus road is the home screen; the old home lives behind Menu > Full road.
+// dispatchEvent leaves the lane prompt unanswered, so no check-in is written.
+async function fullRoad(page){await page.getByRole('navigation',{name:'Focus road'}).getByRole('button',{name:'Menu',exact:true}).dispatchEvent('click');await page.getByRole('button',{name:/^Full road/}).dispatchEvent('click');}
 async function editor(page){
  await page.getByRole('tab',{name:'Plan',exact:true}).click();
  const section=page.locator('details.client-task-editor');
@@ -235,7 +238,7 @@ test('candidate actual App exposes supported editing and explains unavailable co
  await capture.getByRole('textbox',{name:'Capture a task'}).press('Enter');assert.equal(await capture.getByRole('button',{name:'Add',exact:true}).isDisabled(),true);
  await capture.getByRole('button',{name:'Done',exact:true}).click();await page.getByRole('button',{name:/Capture/}).click();
  assert.equal(await capture.getByRole('textbox',{name:'Capture a task'}).inputValue(),'Keep my typed synthetic draft');await capture.getByRole('button',{name:'Done',exact:true}).click();
- await page.getByRole('tab',{name:'Home',exact:true}).click();
+ await page.getByRole('tab',{name:'Home',exact:true}).click();await fullRoad(page);
  await page.getByRole('button',{name:'Resources for "A native task" (2)'}).first().click();
  const resources=page.getByRole('menu',{name:'Resources for A native task'});assert.equal(await resources.getByRole('button',{name:'Remove Synthetic reference one'}).isDisabled(),true);
  assert.equal(await resources.getByRole('button',{name:'＋ Add link'}).isDisabled(),true);
@@ -263,7 +266,7 @@ test('candidate actual App confirms ordinary rename, explicit-parent create, fol
  assert.equal(backend.views[A].roadmap_task_resources.some(row=>row.task_id===id(107)),false);await refresh(page);
  await editor(page);await rowByTitle(page,'A daily task').getByRole('button',{name:'Mark as done',exact:true}).click();
  await page.waitForFunction(task=>window.store.getState().tree.find(row=>row.id===task)?.done===true,id(105));await refresh(page);
- await page.getByRole('tab',{name:'Home',exact:true}).click();await page.getByRole('button',{name:'+ log something',exact:true}).click();
+ await page.getByRole('tab',{name:'Home',exact:true}).click();await fullRoad(page);await page.getByRole('button',{name:'+ log something',exact:true}).click();
  await page.getByRole('combobox',{name:'Task',exact:true}).selectOption(id(104));await page.getByRole('spinbutton',{name:'Duration in minutes'}).fill('18');
  await page.getByRole('textbox',{name:'Notes',exact:true}).fill('Synthetic checked log');await page.getByRole('button',{name:'Log',exact:true}).click();
  await page.waitForFunction(()=>window.store.getState().log.some(row=>row.notes==='Synthetic checked log'));

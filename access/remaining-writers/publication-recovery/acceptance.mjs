@@ -38,6 +38,7 @@ export async function publicationRecoveryAcceptance(ctx){
  const contexts=[],pages=[],holds=[];let workspace,browser,server,ui;
  const section=page=>page.locator('section[aria-label="Suggestion publication recovery"]');
  const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
+ const fullRoad=async page=>{await page.getByRole('navigation',{name:'Focus road'}).getByRole('button',{name:'Menu',exact:true}).dispatchEvent('click');await page.getByRole('button',{name:/^Full road/}).dispatchEvent('click')};
  const pubKey=owner=>'rm-publication-v1:'+owner;
  const slot=(page,owner)=>page.evaluate(key=>localStorage.getItem(key),pubKey(owner));
  async function rpc(owner,name,args){
@@ -95,11 +96,11 @@ export async function publicationRecoveryAcceptance(ctx){
    }catch(error){failures.push(String(error));return route.fulfill({status:500,json:{message:'Fixture boundary failed'}}).catch(()=>{})}
   });
   const page=await bc.newPage();pages.push(page);page.on('pageerror',error=>failures.push(error.message));page.setDefaultTimeout(20000);
-  await page.goto(ui+'/');await click(page,'Continue with Google');await click(page,'Open suggestions');await section(page).waitFor();
+  await page.goto(ui+'/');await click(page,'Continue with Google');await fullRoad(page);await click(page,'Open suggestions');await section(page).waitFor();
   const keep=async()=>assert.deepEqual(await page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),heldKeys),heldValues);
   return {page,bc,fault,keep};
  }
- async function reload(page){await page.reload();await click(page,'Open suggestions');await section(page).waitFor()}
+ async function reload(page){await page.reload();await fullRoad(page);await click(page,'Open suggestions');await section(page).waitFor()}
  async function review(page,record){
   await click(page,'Review next suggestion');await section(page).getByRole('button',{name:'Save reviewed publication',exact:true}).waitFor();
   const proposal=JSON.parse(await page.getByLabel('Proposed publication',{exact:true}).innerText());

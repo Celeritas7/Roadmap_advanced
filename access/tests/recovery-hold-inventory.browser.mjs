@@ -36,6 +36,9 @@ function projection(owner=A,revision='a'){
   task_id:id(100+offset+index),state,row_digest:String(index+1).repeat(64)}))};
 }
 const fixtures={A,B,views:{[A]:ownerView(A),[B]:ownerView(B)},projections:{[A]:projection(A),[B]:projection(B)}};
+// The focus road is the home screen; the old home lives behind Menu > Full road.
+// dispatchEvent leaves the lane prompt unanswered, so no check-in is written.
+async function fullRoad(page){await page.getByRole('navigation',{name:'Focus road'}).getByRole('button',{name:'Menu',exact:true}).dispatchEvent('click');await page.getByRole('button',{name:/^Full road/}).dispatchEvent('click');}
 const panel=page=>page.getByRole('region',{name:'Recovery hold inventory'});
 const isReady=page=>page.waitForFunction(()=>document.querySelector('[aria-label="Recovery hold inventory"]')?.getAttribute('data-current')==='true');
 const isUnavailable=page=>page.waitForFunction(()=>document.querySelector('[aria-label="Recovery hold inventory"]')?.getAttribute('data-current')==='false');
@@ -266,7 +269,7 @@ test('actual staged App mounts the inventory, guards Store mutations before queu
  }
  assert.equal(await fullTree.locator('[data-recovery-read-only="false"]').getByRole('button',{name:'Mark as done',exact:true}).isEnabled(),true);
  await page.evaluate(()=>window.unmountFullTree());
- await page.evaluate(()=>window.store.getState().setView('home'));
+ await page.evaluate(()=>window.store.getState().setView('home'));await fullRoad(page);
  await page.getByLabel('Ordinary actionable open count',{exact:true}).waitFor();
  assert.equal(await page.getByLabel('Ordinary actionable open count',{exact:true}).innerText(),'1');
  assert.equal(await page.locator('.home-rows .row').count(),1);
@@ -318,7 +321,7 @@ test('actual staged App mounts the inventory, guards Store mutations before queu
  assert.ok(backend.requests.filter(request=>request.name==='ga_roadmap_recovery_hold_projection').every(request=>request.authorization==='Bearer synthetic:'+A));
  backend.projection={...projection(A,'b'),records:[...projection(A,'b').records,{task_id:id(104),state:'held',row_digest:'5'.repeat(64)}]};
  await inventory.getByRole('button',{name:'Refresh recovery status'}).click();await isReady(page);
- await page.evaluate(()=>window.store.getState().setView('home'));
+ await page.evaluate(()=>window.store.getState().setView('home'));await fullRoad(page);
  await page.getByLabel('Ordinary actionable open count',{exact:true}).waitFor();
  assert.equal(await page.getByLabel('Ordinary actionable open count',{exact:true}).innerText(),'0');
  assert.equal(await page.locator('.rv-empty').innerText(),'No checked ordinary next steps.');
@@ -326,7 +329,7 @@ test('actual staged App mounts the inventory, guards Store mutations before queu
  assert.equal(await page.evaluate(()=>window.store.getState().tree.length),9);
  assert.equal(await page.getByText(/All clear/).count(),0,'Zero ordinary actions was presented as completed work');
  await context.setOffline(true);await isUnavailable(page);
- await page.evaluate(()=>window.store.getState().setView('home'));
+ await page.evaluate(()=>window.store.getState().setView('home'));await fullRoad(page);
  await page.getByLabel('Ordinary actionable open count',{exact:true}).waitFor({timeout:5000}).catch(async error=>{
   throw Error(error.message+'; offline App state '+JSON.stringify(await page.evaluate(()=>({
    store:{view:window.store.getState().view,loading:window.store.getState().loading,error:window.store.getState().error,tree:window.store.getState().tree.length},
