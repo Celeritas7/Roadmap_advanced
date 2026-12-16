@@ -6,6 +6,7 @@ import type { TaskRow as TaskRowType } from '../../types.ts'
 import { PROJECT_BY_ID, CONTEXT_BY_ID } from '../../seed.ts'
 import { openTaskReminder } from '../../lib/taskReminders.ts'
 import { MIRROR_TAG } from '../../lib/rmHub.ts'
+import { hasWindow, isWindowTag, readWindow, windowLabel } from '../../lib/focus.ts'
 
 type Props = {
   task: TaskRowType
@@ -110,7 +111,8 @@ export function TaskRow({ task, dim }: Props) {
           </span>
         )}
         <span className="tags">
-          {task.tags.map((tagId) => <Tag key={tagId} tagId={tagId} />)}
+          {task.tags.filter((tagId) => !isWindowTag(tagId)).map((tagId) => <Tag key={tagId} tagId={tagId} />)}
+          {hasWindow(readWindow(task)) && <span className="tag ctx" title="When this stop is open on the focus road">{windowLabel(readWindow(task))}</span>}
         </span>
         <button type="button" aria-label={`Reminder schedule and status for ${task.title}`} style={{padding:'6px 10px',minHeight:36,border:'1px solid currentColor',borderRadius:8,background:'transparent',color:'inherit',cursor:'pointer'}} onClick={(e)=>{e.stopPropagation();setReminderError('');void openTaskReminder(task).catch((error:Error)=>setReminderError(error.message))}}>Reminder</button>
         {reminderError && <span role="status">{reminderError}</span>}

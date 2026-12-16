@@ -73,6 +73,7 @@ export async function originalSuggestionUiAcceptance(ctx){
  const recovery=page=>page.locator('section[aria-label="Suggestion answer recovery"]');
  const publications=page=>page.locator('section[aria-label="Suggestion publication recovery"]');
  const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
+ const fullRoad=async page=>{await page.getByRole('navigation',{name:'Focus road'}).getByRole('button',{name:'Menu',exact:true}).dispatchEvent('click');await page.getByRole('button',{name:/^Full road/}).dispatchEvent('click')};
  const quiet=async page=>{
   await page.waitForFunction(()=>![...document.querySelectorAll('section[aria-label="Suggestion answer recovery"] button')].some(b=>b.disabled));
  };
@@ -125,7 +126,7 @@ export async function originalSuggestionUiAcceptance(ctx){
    }catch(error){failures.push(String(error));return route.fulfill({status:500,json:{message:'Fixture boundary failed'}}).catch(()=>{})}
   });
   const page=await bc.newPage();pages.push(page);page.on('pageerror',error=>failures.push(error.message));page.setDefaultTimeout(20000);
-  await page.goto(ui+'/');await click(page,'Continue with Google');
+  await page.goto(ui+'/');await click(page,'Continue with Google');await fullRoad(page);
   await page.getByRole('button',{name:'Open suggestions',exact:true}).waitFor();
   await click(page,'Open suggestions');await native(page).waitFor();await publications(page).waitFor();
   const keep=async()=>{
@@ -134,7 +135,7 @@ export async function originalSuggestionUiAcceptance(ctx){
   };
   return {bc,page,fault,keep};
  }
- async function reload(page){await page.reload();await click(page,'Open suggestions');await native(page).waitFor();await publications(page).waitFor()}
+ async function reload(page){await page.reload();await fullRoad(page);await click(page,'Open suggestions');await native(page).waitFor();await publications(page).waitFor()}
  async function race(oldRace){
   const c=await context({oldRace}),{page,fault}=c,first=(await read()).suggestion;
   await banner(page).getByRole('button',{name:'✕',exact:true}).waitFor();

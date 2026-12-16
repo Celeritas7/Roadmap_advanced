@@ -47,13 +47,13 @@
       "scope": "Exact shared public row and caller types."
     },
     "src/App.tsx": {
-      "gitBlob": "7affd01ac434332168eb2a57c9e87c650c03507f",
-      "sha256": "ed2d2c6df37a83908954bdb7cdbf25add67b6c54f3e373334f17cae25ab7e6b6",
+      "gitBlob": "fc7d345c64c7f1b6f609f893132ddb38dd9a5003",
+      "sha256": "99680c35896445f20afb029805965ca117b390d6de6beb643efaabf90a36fce9",
       "scope": "Inventory only: sign-in gate, once-ready store initialization, automatic hub and reminder lifecycle."
     },
     "src/store/useStore.ts": {
-      "gitBlob": "1c9655efd1b2f64952f205137575cfb123d5f2c7",
-      "sha256": "82e1fa1f06f30c193022d2ae2347f499a34032de330b214894407bb4d859c587",
+      "gitBlob": "6474e25f9482ad7ee6505308128443d0c17b7f58",
+      "sha256": "76596c280591f64d6bd6e228ec8392532aad9abeda0c261a377d53fbc1e2c417",
       "scope": "Inventory only: ordinary mutation callers, optimistic state, capture retry, daily reset and account-lifecycle limits."
     },
     "src/lib/supabase.ts": {
@@ -97,8 +97,8 @@
       "scope": "Inventory only: ancestor/subtree selection for ordinary delete and rendering; no full-tree acceptance claim."
     },
     "src/features/tree/TaskRow.tsx": {
-      "gitBlob": "b6b19503d0f353773a65b1305970709a87351953",
-      "sha256": "e36db5138f66f3bf0c8448919b3296fdd19e429e86719cee3b729c2a9069bf2a",
+      "gitBlob": "96d55b9be2e3bf496e2ff3a50e74a85b9ccda1e4",
+      "sha256": "e20a0aede6e80cc2968894e6c6dfeaace484f150067f2a8d7541243e5d3c7431",
       "scope": "Inventory only: edit/done/delete/reminder controls call the store and reminder adapter."
     },
     "src/features/tree/Group.tsx": {

@@ -15,7 +15,7 @@ const once=(source,before,after)=>{
  return source.replace(before,()=>after);
 };
 export const sourcePins=Object.freeze({
- '../successor/compose.mjs':'889fae93692e4de507c10f85b33e1a85ff31ba0c',
+ '../successor/compose.mjs':'20ff6f918f97bcf2a90f3ff4e00d79cee7891cbe',
  '../successor/witness.mjs':'cbc8c927362a2a2046bddd8bbe0d9ef7b51f7820',
  '../suggestion-containment/prepare.mjs':'cc52051d6acff2adcc7e92f45a01f704ddf8cd64',
  '../suggestion-containment/component.sql':'427872eb42a88f8a3b2c1690883a7f0042a79964',

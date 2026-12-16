@@ -33,7 +33,9 @@ import { CAPTURE_ROOT, guessCapture, isNetworkError } from '../lib/capture.ts'
 
 export type ThemeName = 'trailhead' | 'summit' | 'fieldguide'
 
-export type ViewName = 'home' | 'plan' | 'inbox'
+// 'road' = the full road (every open stop, plan overview, context strip),
+// reached from the focus home's Menu.
+export type ViewName = 'home' | 'road' | 'plan' | 'inbox'
 
 export type StoreState = {
   // Server-mirrored

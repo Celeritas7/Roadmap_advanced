@@ -14,7 +14,7 @@ const checked=await pinned('../../checked-actions/acceptance.mjs','3e89210ce96cb
 await pinned('../suggestion-containment/acceptance.mjs','82f556ce1a04defb4601ff3bdbc18f1a01055e5e');
 await pinned('../server-journal/prepare-client.mjs','4cd9af017345e17836a56db74233bb1f6c987cdb');
 await pinned('../server-journal/source.mjs','824926c56895e609e958c8b66b78d73c54cc2c4b');
-await pinned('../../signed-cross-app/acceptance.mjs','43dfc2dac50e8ba052ba430c633bf11c00562695');
+await pinned('../../signed-cross-app/acceptance.mjs','6a49ae7406044a48da2a9617382c464f12fe3609');
 await pinned('../../signed-cross-app/weekly-focus.mjs','b1537fdb2ee76ba3f7c5050292d54d6a46c5271b');
 function exact(s,a,b){assert.equal(s.split(a).length,2,'Combined fixture anchor drift: '+a);return s.replace(a,()=>b);}
 const anchor=" const rpc=(who,name,args='')=>";

@@ -1,0 +1,140 @@
+/* Focus road — the home screen. A night road in every theme: the one place
+   in Roadmap meant to look like a drive, not a list. */
+.fr {
+  --fr-night: #0f1418; --fr-tar: #232a30; --fr-line: #e8edf0; --fr-ink: #f2f5f2; --fr-ink2: #a8b3ad;
+  --fr-sign: #00874f; --fr-sign2: #34c27f; --fr-amber: #ffb020; --fr-red: #ff5a4e;
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  min-height: calc(100dvh - 120px); margin: 8px auto 0; max-width: 560px;
+  padding: 12px 0 0; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 0%, #1b2a33 0%, var(--fr-night) 60%);
+  color: var(--fr-ink); font-family: var(--display, system-ui), system-ui, sans-serif;
+}
+.fr button { font: inherit; color: inherit; cursor: pointer; }
+.fr.warn { --fr-sign2: var(--fr-amber); }
+.fr.over { --fr-sign2: var(--fr-red); }
+
+/* Plan progress strip: stops done of total on a little road. */
+.fr-trip {
+  display: flex; align-items: center; gap: 10px; margin: 0 14px; padding: 8px 12px; min-height: 44px;
+  border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08);
+  color: var(--fr-ink); text-decoration: none;
+}
+.fr-tl { font-weight: 700; font-size: 13px; white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }
+.fr-tn { font-size: 12.5px; color: var(--fr-ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fr-track { position: relative; flex: 1; height: 10px; border-radius: 5px;
+  background: repeating-linear-gradient(90deg, var(--fr-tar) 0 9px, #3b444b 9px 13px); }
+.fr-track i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: hsl(var(--h, 150) 70% 48%); }
+.fr-track b { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+  background: var(--fr-ink); border: 3px solid hsl(var(--h, 150) 70% 48%); }
+
+/* The road scene */
+.fr-scene { position: relative; flex: 1; min-height: 430px; }
+.fr-road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fr-asphalt { fill: var(--fr-tar); }
+.fr-edge { stroke: var(--fr-line); stroke-width: .7; opacity: .7; vector-effect: non-scaling-stroke; }
+.fr-dash { stroke: var(--fr-amber); stroke-width: 3; stroke-dasharray: 14 16; vector-effect: non-scaling-stroke; opacity: .85; }
+.fr.run .fr-dash { animation: fr-dash 1.1s linear infinite; }
+@keyframes fr-dash { to { stroke-dashoffset: 30; } }
+.fr-meter { position: absolute; right: 10px; top: 12%; bottom: 8%; width: 6px; border-radius: 3px; background: rgba(255,255,255,.08); }
+.fr-meter i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px; background: var(--fr-sign2); transition: height 1s linear, background .3s; }
+.fr-car { position: absolute; left: 50%; width: 34px; transition: top 1s linear, transform 1s linear; z-index: 1; }
+.fr-car svg { display: block; width: 100%; }
+.fr-car rect { fill: var(--fr-sign2); transition: fill .3s; }
+.fr-car rect.fr-glass { fill: #0d1a22; }
+
+.fr-sign {
+  position: relative; z-index: 2; margin: 6px 16px 0; padding: 14px 16px 12px; border-radius: 12px;
+  background: var(--fr-sign); border: 3px solid #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+.fr-sign.fr-closed { background: #7a1c14; }
+.fr-sign-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+.fr-hi { background: #fff; color: var(--fr-sign); border-radius: 6px; padding: 1px 6px; letter-spacing: .02em; }
+.fr-title { margin: 6px 0 10px; font-size: clamp(22px, 6.4vw, 30px); line-height: 1.15; font-weight: 800; color: #fff; }
+.fr-sub { margin: 4px 0 0; font-size: 14px; color: #ffe1dc; }
+.fr-plate { display: inline-block; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 6px;
+  background: #fff; color: #0b3b25 !important; font-size: 13px; font-weight: 700; }
+
+.fr-clock { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; text-align: center; }
+.fr-time { font-size: clamp(56px, 19vw, 84px); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+.fr.warn .fr-time { color: var(--fr-amber); }
+.fr.over .fr-time { color: var(--fr-red); animation: fr-pulse 1s ease-in-out infinite; }
+@keyframes fr-pulse { 50% { opacity: .55; } }
+.fr-cap { font-size: 14px; color: var(--fr-ink2); margin-top: -2px; }
+.fr-presets { display: inline-flex; gap: 6px; margin-top: 10px; }
+.fr-presets button, .fr-moods button, .fr-seg button, .fr-days button {
+  min-width: 48px; min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(0,0,0,.35); font-weight: 700; }
+.fr-presets button.on, .fr-moods button.on, .fr-seg button.on, .fr-days button.on {
+  background: var(--fr-ink); color: #0f1418 !important; border-color: var(--fr-ink); }
+
+.fr-actions { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 10px; padding: 0 14px; }
+.fr-btn { min-height: 56px; border-radius: 16px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
+  font-size: 17px; font-weight: 800; }
+.fr-go { background: var(--fr-ink); color: #0f1418 !important; border-color: var(--fr-ink); }
+.fr.run .fr-go { background: transparent; color: var(--fr-ink) !important; }
+.fr-done { background: var(--fr-sign); border-color: var(--fr-sign); color: #fff !important; }
+.fr-btn:disabled { opacity: .45; cursor: default; }
+.fr-wide { width: 100%; margin-top: 12px; }
+
+.fr-bar { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 4px;
+  border-top: 1px solid rgba(255,255,255,.08); background: rgba(8,12,15,.92); }
+.fr-bar button { min-height: 54px; border: 0; background: none; font-size: 14px; font-weight: 700; color: var(--fr-ink2) !important; }
+.fr-bar .n { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 5px; border-radius: 10px; background: rgba(255,255,255,.12); font-size: 12px; }
+
+/* "You left the road" — rendered only while it has something to say, so
+   nothing peeks at the top edge when it is gone. */
+.fr-away { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 60; margin: 0 auto; max-width: 536px;
+  padding: 12px 14px; border: 0; border-radius: 12px; background: var(--fr-amber); color: #241600 !important;
+  font-weight: 800; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: fr-drop .25s ease-out; }
+@keyframes fr-drop { from { transform: translateY(-12px); opacity: 0; } }
+
+.fr-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; padding: 10px 16px;
+  border-radius: 20px; background: var(--fr-ink); color: #0f1418; font-weight: 700; font-size: 14px; white-space: nowrap; }
+
+/* Overlays: lane picker and bottom sheets */
+.fr-over { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(4,7,9,.72); }
+.fr-sheet-wrap { align-items: flex-end; padding: 0; }
+.fr-panel { width: 100%; max-width: 520px; max-height: 86dvh; overflow: auto; padding: 18px 16px 20px; border-radius: 20px;
+  background: #151c21; color: var(--fr-ink); border: 1px solid rgba(255,255,255,.08); }
+.fr-sheet { border-radius: 20px 20px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.fr-panel h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+.fr-panel h4 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--fr-ink2); }
+.fr-muted { margin: 0 0 10px; color: var(--fr-ink2); font-size: 14px; }
+.fr-moods { display: flex; gap: 8px; margin: 4px 0 12px; }
+.fr-lane { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin-top: 8px; padding: 14px 16px;
+  min-height: 64px; border-radius: 14px; border: 0; background: #222b31; text-align: left; border-left: 6px solid; }
+.fr-lane strong { font-size: 17px; }
+.fr-lane span { color: var(--fr-ink2); font-size: 13.5px; }
+.fr-lane-high { border-left-color: var(--fr-sign2); }
+.fr-lane-mid { border-left-color: var(--fr-amber); }
+.fr-lane-low { border-left-color: #5aa0ff; }
+.fr-link { margin-top: 12px; border: 0; background: none; color: var(--fr-ink2) !important; text-decoration: underline; min-height: 40px; }
+
+.fr-next ol, .fr-next ul { list-style: none; margin: 0; padding: 0; }
+.fr-next li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.fr-nt { flex: 1; font-size: 15px; }
+.fr-next em { color: var(--fr-ink2); font-style: normal; font-size: 13px; }
+.fr-next li button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.2); background: none; font-weight: 700; }
+.fr-menu button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 52px; padding: 10px 4px;
+  border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; font-size: 16px; font-weight: 700; text-align: left; }
+.fr-menu button span { font-size: 13px; font-weight: 400; color: var(--fr-ink2); }
+.fr-win .fr-seg, .fr-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.fr-date, .fr-hours select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
+  background: #0f1418; color: var(--fr-ink); font: inherit; }
+.fr-hours { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.fr-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
+
+/* Way back from the full road */
+.rm .fr-back { margin: 10px 0 4px; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--ink-4);
+  background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+
+@media (max-width: 768px) {
+  .fr { margin: 4px -10px 0; min-height: calc(100dvh - 96px); border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr.run .fr-dash, .fr.over .fr-time { animation: none; }
+  .fr-car, .fr-meter i { transition: none; }
+}

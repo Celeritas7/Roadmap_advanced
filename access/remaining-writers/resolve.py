@@ -15,7 +15,7 @@ import tempfile
 HERE=Path(__file__).resolve().parent
 ACCESS=HERE.parent
 BASE="f77d0437255c4d1276c6f9a802712cd0571a7f5e"
-REVIEW_PIN="b9418d488be481dbc39e7fcfbc29b439361cb7b6"
+REVIEW_PIN="2acc1d2d8e6f3d3255b7dc61c8987bd22ce0843e"
 HOST="aws-1-ap-south-1.pooler.supabase.com"
 USER="postgres.wylxvmkcrexwfpjpbhyy"
 CAP=32*1024*1024
