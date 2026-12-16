@@ -12,7 +12,7 @@ const pins={
  'access/application-integration/prepare-client.mjs':'a0e5d5d1368db5c4d018fe027f8981a9f28b7cbe',
  'access/application-integration/plan-filter.ts':'69f263552cb5f35b33c0826357124924ebb7001e',
  'access/checked-actions/client.ts':'13e43461c224261401ebbb6030fdd6ada4304967',
- 'src/store/useStore.ts':'1c9655efd1b2f64952f205137575cfb123d5f2c7',
+ 'src/store/useStore.ts':'6474e25f9482ad7ee6505308128443d0c17b7f58',
 };
 const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,'Checked App anchor drift: '+a);return s.replace(a,()=>b)};
 export async function prepareCheckedActionsUi(){

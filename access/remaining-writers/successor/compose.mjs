@@ -13,7 +13,7 @@ const sha=s=>createHash('sha256').update(s).digest('hex');
 const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
 const exact=(s,a,b)=>{assert.equal(s.split(a).length,2,'Containment package anchor: '+a);return s.replace(a,()=>b)};
 export const sourcePins={
- '../../private-package-successor/compose.mjs':'cc64d136ca380b5aeb23095b0f7861ade078e3b2',
+ '../../private-package-successor/compose.mjs':'7a70857eda6133b6b0c1c538f2b369fb6a15da17',
  '../server-journal/prepare.mjs':'7e52ad131b98e0520a12fdfe37d2e05023ad8d8d',
  '../server-journal/component.sql':'8e536283c40f733b8c2f14518c6c661a588511bd',
  '../suggestion-containment/prepare.mjs':'cc52051d6acff2adcc7e92f45a01f704ddf8cd64',

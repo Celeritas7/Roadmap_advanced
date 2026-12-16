@@ -17,6 +17,7 @@ const pins=Object.freeze({
  'src/lib/capture.ts':'14132427d007adf5f87632afbe4c5578dceb41a2',
  'src/lib/category.ts':'3bd4de60214d4f99aaea0d5d480528898f690d01',
  'src/lib/dailyReset.ts':'9ec1c6727c367cb62c3d28ff400df60b62fc2c37',
+ 'src/lib/focus.ts':'726f5789715c338f5ff1d7f30143d1017e9b87b8',
  'src/lib/mirrorGuard.ts':'c25437fc167e5ce27abc054ed8c8f40285a0498c',
  'src/lib/rmHub.ts':'7b61c34569e24ad92babac93baba03afb0369666',
  'src/lib/rotation.ts':'5a845948ee53737b933ec5edfadc0aeb27a6998e',
@@ -29,7 +30,7 @@ const pins=Object.freeze({
  'src/store/selectors.ts':'18a6f3e45899cac1dde3aa2043671f2271842a5b',
  'src/store/studySessions.ts':'29aa8cdb2f9bdf7ff39a9437f0b48b4ce7854c2b',
  'src/store/sync.ts':'9113002bc382943cb82883ab27173ae8580b345a',
- 'src/store/useStore.ts':'1c9655efd1b2f64952f205137575cfb123d5f2c7',
+ 'src/store/useStore.ts':'6474e25f9482ad7ee6505308128443d0c17b7f58',
  'src/types.ts':'5e8f1ef23e5582679b449058e46084dfa63ea97a',
  'src/vite-env.d.ts':'69d2e559c1c5e3c15c333dee3eb2bd1a6080a770',
 });

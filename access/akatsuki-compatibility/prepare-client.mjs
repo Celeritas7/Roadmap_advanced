@@ -8,14 +8,14 @@ import {prepareGoogleAccount} from '../google-auth-integration/prepare-client.mj
 const repo=fileURLToPath(new URL('../../',import.meta.url));
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
 const pins={
- 'access/google-auth-integration/prepare-client.mjs':'a562ace98be8b79874aab70a156a0787c65c562a',
+ 'access/google-auth-integration/prepare-client.mjs':'c449fd50351f1c41b02e8709021ed49560276e9f',
  'access/google-auth-integration/gate.ts':'5dcb2fdc70580018c722951af90c946b69107874',
  'access/checked-actions-ui/runtime.ts':'68950cc8e5613b6e325c43ab889ccf942de32b92',
  'access/checked-actions-ui/ActionPanel.tsx':'8380fb2593ad06a7dd1fd03f950615b9e61842d1',
  'access/checked-actions-ui/evidence.ts':'20bb1f09b012522f3a490463531175fe18b5b15c',
  'access/checked-actions/client.ts':'13e43461c224261401ebbb6030fdd6ada4304967',
  'src/lib/taskReminders.ts':'0cda2e315760d7dae0b6cab532baf13ee6268ce3',
- 'src/features/tree/TaskRow.tsx':'b6b19503d0f353773a65b1305970709a87351953',
+ 'src/features/tree/TaskRow.tsx':'96d55b9be2e3bf496e2ff3a50e74a85b9ccda1e4',
 };
 const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,'Akatsuki App source anchor drift: '+a);return s.replace(a,()=>b)};
 export async function prepareAkatsukiCompatibility(){

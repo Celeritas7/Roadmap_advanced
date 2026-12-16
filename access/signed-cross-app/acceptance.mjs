@@ -17,7 +17,7 @@ export async function signedCrossApp({op,admin,lit,json,id,a,b,db,docker,network
  assert.equal(op('select current_database();'),'rm_min_fixture');
  assert.equal(op("select count(*) from ga_private.rm_min_suggestion_receipts;"),'2');
  const prepare=await readFile(new URL('../akatsuki-compatibility/prepare-client.mjs',import.meta.url),'utf8');
- assert.equal(blob(prepare),'992529a8b020f9063135c6cbab32c9729e37d239');
+ assert.equal(blob(prepare),'2ee7ee7df63f8829fdfb3cdc0b8d5ae4e78c43f8');
  const mount=await loadWeeklyFocus(),secret=randomBytes(32).toString('hex'),password=randomBytes(24).toString('hex'),api=db+'-api';
  const stamp=new Date().toISOString(),trace=[],failures=[],cases={};
  let apiCreated=false,browser,server,page,workspace,origin,ui,losePublish=false,loseHistory=false,nextOwner=a;
