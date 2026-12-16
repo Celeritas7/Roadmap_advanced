@@ -21,6 +21,7 @@ import { onWfAuthChange, wfAuthState, type WfAuthState } from './lib/wfAuth.ts'
 import { bootHub } from './lib/rmHub.ts'
 import { startTaskBroadcasts } from './lib/taskReminders.ts'
 import { NowStrip } from './features/home/NowStrip.tsx'
+import { FocusHome } from './features/focus/FocusHome.tsx'
 import { InboxView } from './features/inbox/InboxView.tsx'
 import { CaptureSheet } from './features/capture/CaptureSheet.tsx'
 import { SearchSheet } from './features/search/SearchSheet.tsx'
@@ -157,8 +158,8 @@ export default function App() {
         {ready && !loadFailed && <CompareSheet />}
         <header className="rm-header">
           <Header />
-          {view !== 'home' && <RolesTier />}
-          <Subbar />
+          {view !== 'home' && view !== 'road' && <RolesTier />}
+          {view !== 'home' && <Subbar />}
         </header>
         <main className="rm-pad">
           {loading ? (
@@ -188,7 +189,10 @@ export default function App() {
                 </div>
               )}
               {view === 'home' ? (
+                <FocusHome />
+              ) : view === 'road' ? (
                 <>
+                  <button type="button" className="fr-back" onClick={() => useStore.getState().setView('home')}>← Focus road</button>
                   <NowStrip />
                   <HomeView />
                 </>
