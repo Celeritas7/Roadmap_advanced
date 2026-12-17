@@ -6,7 +6,7 @@
 // Writes happen only on your press: Done ticks the task (toggleTask, which
 // also closes a live suggestion and records a manual study session for
 // dailies) and logs the minutes; the time window editor saves window tags.
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore.ts'
 import { PROJECT_BY_ID } from '../../seed.ts'
 import { LANG_BY_ID, taskLang } from '../plan/langMeta.ts'
@@ -206,45 +206,50 @@ export function FocusHome() {
         </button>
       )}
 
-      {plan && (
-        <a className="fr-trip" href={plan.href} style={{ '--h': plan.hue } as CSSProperties} aria-label={`${plan.name}: ${plan.done} of ${plan.total} stops done. Open the full journey`}>
-          <span className="fr-tl">{plan.name}</span>
-          <span className="fr-track"><i style={{ width: `${plan.pct}%` }} /><b style={{ left: `${plan.pct}%` }} /></span>
-          <span className="fr-tn">{plan.done} of {plan.total} stops</span>
-        </a>
-      )}
-
-      <div className="fr-scene">
-        <svg className="fr-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <polygon className="fr-asphalt" points="2,100 98,100 56,8 44,8" />
-          <line className="fr-edge" x1="4" y1="100" x2="44.6" y2="8" />
-          <line className="fr-edge" x1="96" y1="100" x2="55.4" y2="8" />
-          <line className="fr-dash" x1="50" y1="100" x2="50" y2="8" />
-        </svg>
-        <div className="fr-meter" aria-hidden="true"><i style={{ height: `${frac * 100}%` }} /></div>
-        <div className="fr-car" style={{ top: `${carTop}%`, transform: `translateX(-50%) scale(${1 - frac * 0.45})` }} aria-hidden="true">
-          <svg viewBox="0 0 40 56"><rect x="6" y="4" width="28" height="48" rx="9" /><rect className="fr-glass" x="10" y="12" width="20" height="10" rx="3" /><rect className="fr-glass" x="10" y="36" width="20" height="8" rx="3" /></svg>
-        </div>
-
-        {current ? (
-          <div className="fr-sign">
-            <div className="fr-sign-top">
-              <span>{plan?.name ?? 'Next stop'}</span>
-              {isHigh(current) && <span className="fr-hi">High priority</span>}
-            </div>
-            <h2 className="fr-title">{current.title}</h2>
-            <button type="button" className="fr-plate" onClick={() => setSheet('window')}>
-              {hasWindow(w) ? windowLabel(w) : 'Set day and hours'}
-            </button>
-          </div>
-        ) : (
-          <div className="fr-sign fr-closed">
-            <div className="fr-sign-top"><span>Road closed for now</span></div>
-            <h2 className="fr-title">{lu.closed.length ? 'Nothing is open right now' : 'All clear'}</h2>
-            {lu.closed[0] && <p className="fr-sub">{lu.closed[0].task.title} · {lu.closed[0].why}</p>}
-            {lu.tired.length > 0 && <p className="fr-sub">{lu.tired.length} deep tasks wait for a faster lane.</p>}
-          </div>
+      <div className="fr-top">
+        <FocusRoadTabs active="home" />
+        {plan && (
+          <a className="fr-trip" href={plan.href} aria-label={`${plan.name}: ${plan.done} of ${plan.total} stops done. Open the full journey`}>
+            <span className="fr-tl">{plan.name}</span>
+            <span className="fr-track"><i style={{ width: `${plan.pct}%` }} /><b style={{ left: `${plan.pct}%` }} /></span>
+            <span className="fr-tn">{plan.done} of {plan.total} stops</span>
+          </a>
         )}
+      </div>
+
+      <div className="fr-card">
+        <div className="fr-scene">
+          <svg className="fr-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon className="fr-asphalt" points="6,100 94,100 56,8 44,8" />
+            <line className="fr-edge" x1="6" y1="100" x2="44" y2="8" />
+            <line className="fr-edge" x1="94" y1="100" x2="56" y2="8" />
+            <line className="fr-dash" x1="50" y1="100" x2="50" y2="8" />
+          </svg>
+          <div className="fr-meter" aria-hidden="true"><i style={{ height: `${frac * 100}%` }} /></div>
+          <div className="fr-car" style={{ top: `${carTop}%`, transform: `translateX(-50%) scale(${1 - frac * 0.45})` }} aria-hidden="true">
+            <svg viewBox="0 0 40 56"><rect x="6" y="4" width="28" height="48" rx="9" /><rect className="fr-glass" x="10" y="12" width="20" height="10" rx="3" /><rect className="fr-glass" x="10" y="36" width="20" height="8" rx="3" /></svg>
+          </div>
+
+          {current ? (
+            <div className="fr-sign">
+              <div className="fr-sign-top">
+                <span>{plan?.name ?? 'Next stop'}</span>
+                {isHigh(current) && <span className="fr-hi">High priority</span>}
+              </div>
+              <h2 className="fr-title">{current.title}</h2>
+              <button type="button" className="ns-chip fr-plate" onClick={() => setSheet('window')}>
+                {hasWindow(w) ? windowLabel(w) : 'Set day and hours'}
+              </button>
+            </div>
+          ) : (
+            <div className="fr-sign fr-closed">
+              <div className="fr-sign-top"><span>Road closed for now</span></div>
+              <h2 className="fr-title">{lu.closed.length ? 'Nothing is open right now' : 'All clear'}</h2>
+              {lu.closed[0] && <p className="fr-sub">{lu.closed[0].task.title} · {lu.closed[0].why}</p>}
+              {lu.tired.length > 0 && <p className="fr-sub">{lu.tired.length} deep tasks wait for a faster lane.</p>}
+            </div>
+          )}
+        </div>
 
         {current && (
           <div className="fr-clock" role="timer" aria-live="off">
@@ -253,72 +258,77 @@ export function FocusHome() {
               {!timer ? `${planned} min to the next stop` : over ? 'Over time. Finish or skip.' : timer.pausedAt != null ? 'Paused' : `Arrive by ${timeOf(Date.now() + remaining)}`}
             </div>
             {!timer && (
-              <div className="fr-presets" role="radiogroup" aria-label="Minutes">
+              <div className="ns-seg fr-presets" role="radiogroup" aria-label="Minutes">
                 {PRESETS.map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={planned === m} className={planned === m ? 'on' : ''} onClick={() => setMins(m)}>{m}</button>
+                  <button key={m} type="button" role="radio" aria-checked={planned === m} className={'ns-chip' + (planned === m ? ' on' : '')} onClick={() => setMins(m)}>{m}</button>
                 ))}
               </div>
             )}
           </div>
         )}
+
+        {current && (
+          <div className="fr-actions">
+            <button type="button" className="ns-chip fr-act" onClick={skip}>Skip</button>
+            <button type="button" className="ns-chip on fr-act fr-go" onClick={start}>{!timer ? 'Start' : timer.pausedAt != null ? 'Resume' : 'Pause'}</button>
+            <button type="button" className="ns-chip fr-act fr-done" onClick={() => void done()}>Done</button>
+          </div>
+        )}
       </div>
 
-      {current && (
-        <div className="fr-actions">
-          <button type="button" className="fr-btn" onClick={skip}>Skip</button>
-          <button type="button" className="fr-btn fr-go" onClick={start}>{!timer ? 'Start' : timer.pausedAt != null ? 'Resume' : 'Pause'}</button>
-          <button type="button" className="fr-btn fr-done" onClick={() => void done()}>Done</button>
-        </div>
-      )}
-
       <nav className="fr-bar" aria-label="Focus road">
-        <button type="button" onClick={() => setSheet('next')}>Next stops <span className="n">{next.length}</span></button>
-        <button type="button" onClick={() => setLaneOpen(true)}>{LANES.find((l) => l.energy === energy)?.name ?? 'Lane'}</button>
-        <button type="button" onClick={() => setSheet('menu')}>Menu</button>
+        <button type="button" className="rm-btn" onClick={() => setSheet('next')}>Next stops <span className="badge">{next.length}</span></button>
+        <button type="button" className="rm-btn" onClick={() => setLaneOpen(true)}>{LANES.find((l) => l.energy === energy)?.name ?? 'Lane'}</button>
+        <button type="button" className="rm-btn" onClick={() => setSheet('menu')}>Menu</button>
       </nav>
 
       {toast && <div className="fr-toast" role="status">{toast}</div>}
 
       {askLane && (
-        <div className="fr-over" role="dialog" aria-modal="true" aria-label="Pick your lane">
-          <div className="fr-panel">
-            <h3>Pick your lane</h3>
-            <p className="fr-muted">How is your energy right now? The road changes its order to fit.</p>
-            <div className="fr-moods" role="radiogroup" aria-label="Mood">
+        <div className="cap-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !needsCheckin()) setLaneOpen(false) }}>
+          <div className="cap-sheet fr-dlg" role="dialog" aria-modal="true" aria-label="Pick your lane">
+            <h3 className="fr-h">Pick your lane</h3>
+            <p className="cap-preview">How is your energy right now? The road changes its order to fit.</p>
+            <div className="ns-seg" role="radiogroup" aria-label="Mood">
               {moods.map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={mood === m} className={mood === m ? 'on' : ''} onClick={() => setMood(m)}>{m}</button>
+                <button key={m} type="button" role="radio" aria-checked={mood === m} className={'ns-chip' + (mood === m ? ' on' : '')} onClick={() => setMood(m)}>{m}</button>
               ))}
             </div>
-            {LANES.map((l) => (
-              <button key={l.energy} type="button" className={'fr-lane fr-lane-' + l.energy} onClick={() => pickLane(l.energy)}>
-                <strong>{l.name}</strong><span>{l.hint}</span>
-              </button>
-            ))}
-            {!needsCheckin() && <button type="button" className="fr-link" onClick={() => setLaneOpen(false)}>Keep my lane</button>}
+            <div className="srch-list fr-list">
+              {LANES.map((l) => (
+                <button key={l.energy} type="button" className={'srch-hit fr-lane fr-lane-' + l.energy} onClick={() => pickLane(l.energy)}>
+                  <span className="srch-t"><strong>{l.name}</strong></span><span className="srch-sub">{l.hint}</span>
+                </button>
+              ))}
+            </div>
+            {!needsCheckin() && <button type="button" className="ns-chip fr-keep" onClick={() => setLaneOpen(false)}>Keep my lane</button>}
           </div>
         </div>
       )}
 
       {sheet && (
-        <div className="fr-over fr-sheet-wrap" onClick={() => setSheet(null)}>
-          <div className="fr-panel fr-sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="cap-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSheet(null) }}>
+          <div className="cap-sheet fr-dlg" role="dialog" aria-modal="true" aria-label={sheet === 'next' ? 'Next stops' : sheet === 'menu' ? 'Menu' : 'Day and hours'}>
             {sheet === 'next' && (
-              <NextSheet next={next.slice(0, 8)} closed={lu.closed.slice(0, 6)} tired={lu.tired.length} onPick={doNow} />
+              <NextSheet next={next.slice(0, 8)} closed={lu.closed.slice(0, 6)} tired={lu.tired.length} onPick={doNow} onClose={() => setSheet(null)} />
             )}
             {sheet === 'menu' && (
-              <div className="fr-menu">
-                <h3>Menu</h3>
-                <button type="button" onClick={() => { setSheet(null); setView('road') }}>Full road<span>Every open stop, plan overview, context</span></button>
-                <button type="button" onClick={() => { setSheet(null); setView('plan') }}>Plan<span>Folders and journeys</span></button>
-                <button type="button" onClick={() => { setSheet(null); setView('inbox') }}>Inbox<span>Captured items to sort</span></button>
-                <button type="button" onClick={() => { setSheet(null); setSearchOpen(true) }}>Search</button>
-                <button type="button" onClick={() => { setSheet(null); setCaptureOpen(true) }}>Capture a task</button>
-              </div>
+              <>
+                <SheetHead title="Menu" onClose={() => setSheet(null)} />
+                <div className="srch-list fr-list">
+                  <button type="button" className="srch-hit" onClick={() => { setSheet(null); setView('road') }}>Full road<span className="srch-sub">Every open stop, plan overview, context</span></button>
+                  <button type="button" className="srch-hit" onClick={() => { setSheet(null); setView('plan') }}>Plan<span className="srch-sub">Folders and journeys</span></button>
+                  <button type="button" className="srch-hit" onClick={() => { setSheet(null); setView('inbox') }}>Inbox<span className="srch-sub">Captured items to sort</span></button>
+                  <button type="button" className="srch-hit" onClick={() => { setSheet(null); setSearchOpen(true) }}>Search</button>
+                  <button type="button" className="srch-hit" onClick={() => { setSheet(null); setCaptureOpen(true) }}>Capture a task</button>
+                </div>
+              </>
             )}
             {sheet === 'window' && current && (
               <WindowSheet
                 key={current.id}
                 task={current}
+                onClose={() => setSheet(null)}
                 onSave={async (win) => {
                   setSheet(null)
                   try {
@@ -335,43 +345,67 @@ export function FocusHome() {
   )
 }
 
-function NextSheet({ next, closed, tired, onPick }: {
+/** Focus | Full road — the two faces of Home, switched like the header's views. */
+export function FocusRoadTabs({ active }: { active: 'home' | 'road' }) {
+  const setView = useStore((s) => s.setView)
+  return (
+    <div className="rm-tabs fr-tabs" role="tablist" aria-label="Home view">
+      {(['home', 'road'] as const).map((id) => (
+        <button key={id} type="button" role="tab" aria-selected={active === id} className={'rm-tab' + (active === id ? ' active' : '')} onClick={() => setView(id)}>
+          {id === 'home' ? 'Focus' : 'Full road'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function SheetHead({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <div className="cap-row fr-dlg-h">
+      <h3 className="fr-h">{title}</h3>
+      <button type="button" className="ns-chip" onClick={onClose}>Close</button>
+    </div>
+  )
+}
+
+function NextSheet({ next, closed, tired, onPick, onClose }: {
   next: TaskRow[]
   closed: { task: TaskRow; why: string }[]
   tired: number
   onPick: (id: string) => void
+  onClose: () => void
 }) {
   return (
-    <div className="fr-next">
-      <h3>Next stops</h3>
-      {next.length === 0 && <p className="fr-muted">Nothing else is open right now.</p>}
-      <ol>
+    <>
+      <SheetHead title="Next stops" onClose={onClose} />
+      {next.length === 0 && <p className="cap-preview">Nothing else is open right now.</p>}
+      <ol className="srch-list fr-list">
         {next.map((t) => (
-          <li key={t.id}>
-            <span className="fr-nt">{t.title}{isHigh(t) && <em> · high</em>}</span>
-            <button type="button" onClick={() => onPick(t.id)}>Do now</button>
+          <li key={t.id} className="fr-row">
+            <span className="srch-t">{t.title}{isHigh(t) && <span className="srch-k fr-k"> · high</span>}</span>
+            <button type="button" className="ns-chip" onClick={() => onPick(t.id)}>Do now</button>
           </li>
         ))}
       </ol>
       {closed.length > 0 && (
         <>
-          <h4>Closed right now</h4>
-          <ul>
+          <p className="ns-k">Closed right now</p>
+          <ul className="srch-list fr-list">
             {closed.map((c) => (
-              <li key={c.task.id}><span className="fr-nt">{c.task.title}</span><em>{c.why}</em></li>
+              <li key={c.task.id} className="fr-row"><span className="srch-t">{c.task.title}</span><span className="srch-sub">{c.why}</span></li>
             ))}
           </ul>
         </>
       )}
-      {tired > 0 && <p className="fr-muted">{tired} deep tasks are hidden in the slow lane.</p>}
-    </div>
+      {tired > 0 && <p className="cap-preview">{tired} deep tasks are hidden in the slow lane.</p>}
+    </>
   )
 }
 
 type Mode = 'every' | 'days' | 'date'
 const HOURS = Array.from({ length: 25 }, (_, h) => h)
 
-function WindowSheet({ task, onSave }: { task: TaskRow; onSave: (w: TimeWindow) => void }) {
+function WindowSheet({ task, onSave, onClose }: { task: TaskRow; onSave: (w: TimeWindow) => void; onClose: () => void }) {
   const init = readWindow(task)
   const [mode, setMode] = useState<Mode>(init.date ? 'date' : init.days ? 'days' : 'every')
   const [days, setDays] = useState<number[]>(init.days ?? [1, 2, 3, 4, 5])
@@ -388,38 +422,38 @@ function WindowSheet({ task, onSave }: { task: TaskRow; onSave: (w: TimeWindow) 
   }
   const valid = !(mode === 'date' && !date) && !(mode === 'days' && days.length === 0)
   return (
-    <div className="fr-win">
-      <h3>When can this stop be open?</h3>
-      <p className="fr-muted">{task.title}</p>
-      <div className="fr-seg" role="radiogroup" aria-label="Days">
+    <>
+      <SheetHead title="When can this stop be open?" onClose={onClose} />
+      <p className="cap-preview">{task.title}</p>
+      <div className="ns-seg fr-wrap" role="radiogroup" aria-label="Days">
         {(['every', 'days', 'date'] as Mode[]).map((m) => (
-          <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
+          <button key={m} type="button" role="radio" aria-checked={mode === m} className={'ns-chip' + (mode === m ? ' on' : '')} onClick={() => setMode(m)}>
             {m === 'every' ? 'Every day' : m === 'days' ? 'Weekdays I pick' : 'One date'}
           </button>
         ))}
       </div>
       {mode === 'days' && (
-        <div className="fr-days">
+        <div className="ns-seg fr-wrap">
           {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-            <button key={d} type="button" aria-pressed={days.includes(d)} className={days.includes(d) ? 'on' : ''} onClick={() => toggleDay(d)}>{WEEKDAY_LABEL[d]}</button>
+            <button key={d} type="button" aria-pressed={days.includes(d)} className={'ns-chip' + (days.includes(d) ? ' on' : '')} onClick={() => toggleDay(d)}>{WEEKDAY_LABEL[d]}</button>
           ))}
         </div>
       )}
-      {mode === 'date' && <input className="fr-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />}
+      {mode === 'date' && <input className="cap-input fr-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />}
       <label className="fr-check"><input type="checkbox" checked={anyTime} onChange={(e) => setAnyTime(e.target.checked)} /> Any time of day</label>
       {!anyTime && (
-        <div className="fr-hours">
-          <select value={from} onChange={(e) => setFrom(Number(e.target.value))} aria-label="From">
+        <div className="cap-row">
+          <select className="ns-sel" value={from} onChange={(e) => setFrom(Number(e.target.value))} aria-label="From">
             {HOURS.slice(0, 24).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
           </select>
-          <span>to</span>
-          <select value={to} onChange={(e) => setTo(Number(e.target.value))} aria-label="To">
+          <span className="cap-preview">to</span>
+          <select className="ns-sel" value={to} onChange={(e) => setTo(Number(e.target.value))} aria-label="To">
             {HOURS.slice(1).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
           </select>
         </div>
       )}
-      <p className="fr-muted">{valid ? `Shows ${windowLabel(win)}.` : 'Pick at least one day or a date.'}</p>
-      <button type="button" className="fr-btn fr-go fr-wide" disabled={!valid} onClick={() => onSave(win)}>Save</button>
-    </div>
+      <p className="cap-preview">{valid ? `Shows ${windowLabel(win)}.` : 'Pick at least one day or a date.'}</p>
+      <button type="button" className="ns-chip on fr-act" disabled={!valid} onClick={() => onSave(win)}>Save</button>
+    </>
   )
 }
