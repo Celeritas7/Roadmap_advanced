@@ -47,8 +47,8 @@
       "scope": "Exact shared public row and caller types."
     },
     "src/App.tsx": {
-      "gitBlob": "fc7d345c64c7f1b6f609f893132ddb38dd9a5003",
-      "sha256": "99680c35896445f20afb029805965ca117b390d6de6beb643efaabf90a36fce9",
+      "gitBlob": "e2f6efb6d99387f723323c4457c4a76699befc7b",
+      "sha256": "75318e27ae200f25ab0d76d785ee542232bbf9c474d53d598b1c1cddb107f5f2",
       "scope": "Inventory only: sign-in gate, once-ready store initialization, automatic hub and reminder lifecycle."
     },
     "src/store/useStore.ts": {

@@ -28,7 +28,7 @@ async function verifyInputs(){
  const entries=await Promise.all(names.map(async p=>[p,digest(await readFile(join(repo,p)))]));
  assert.equal(entries.length,91);
  assert.equal(digest(entries.map(([p,h])=>p+'\0'+h+'\n').join('')),
-  '73bfdf4253a8f6e97e4d03fe6759e1023e7e00bc869ac1d59e546bc0b3b0d9d5','Retained staging input tree drift');
+  '989838923b256d692c1d654b4b498958b6b731ab3a615795ee11c23acfac5e19','Retained staging input tree drift');
  return Object.fromEntries(entries);
 }
 
