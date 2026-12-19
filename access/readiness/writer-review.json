@@ -56,12 +56,12 @@
     {
       "surface": "production",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "bbaca0c4af59340a2d72e2d8c524534ccd814c1092e04c8e1dcccfe83f48a683",
+      "sha256": "f1d29aec8bb9e0521f56632a3ffe2852df1bc4b6c3112ce6a4a9879045323e57",
       "disposition": "production-native-delegator",
       "rationale": "Production focus-road home screen. It calls the existing store actions toggleTask, addLog and updateTask (the same paths TaskRow and the log sheet use) and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@10467","kind":"delegated-writer","operation":"toggleTask","target":null,"line":174,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
-        {"id":"delegated-writer@10507","kind":"delegated-writer","operation":"addLog","target":null,"line":175,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
+        {"id":"delegated-writer@10591","kind":"delegated-writer","operation":"toggleTask","target":null,"line":176,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10633","kind":"delegated-writer","operation":"addLog","target":null,"line":177,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
@@ -1452,7 +1452,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "436b5f6b1915bc5fe8f99d789b4f2f107342381a00b4393d9ca60fd4ce7636ca",
+      "sha256": "f2993db3d3441abacd78e3494fbe7b1675d4d5ae11c45a1518087d1de7bad235",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1642,12 +1642,12 @@
     {
       "surface": "candidate",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "bbaca0c4af59340a2d72e2d8c524534ccd814c1092e04c8e1dcccfe83f48a683",
+      "sha256": "f1d29aec8bb9e0521f56632a3ffe2852df1bc4b6c3112ce6a4a9879045323e57",
       "disposition": "candidate-checked-controller",
       "rationale": "Unchanged copy of the production focus-road screen. It calls the prepared store's toggleTask, addLog and updateTask actions and adds no direct server writer; any guards are the prepared store's own, not proven by this file. No hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@10467","kind":"delegated-writer","operation":"toggleTask","target":null,"line":174,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
-        {"id":"delegated-writer@10507","kind":"delegated-writer","operation":"addLog","target":null,"line":175,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
+        {"id":"delegated-writer@10591","kind":"delegated-writer","operation":"toggleTask","target":null,"line":176,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10633","kind":"delegated-writer","operation":"addLog","target":null,"line":177,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
@@ -3133,7 +3133,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "ebd5fc497eb1c492e16ead2a4611fa9db7b257f09683dc56bbf881ea2ea37a9f",
+      "sha256": "d575084e1796c776f803311b13ae167058aaf96c90c6394d9d4f42090ccf525c",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []

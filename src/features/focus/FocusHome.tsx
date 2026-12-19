@@ -145,6 +145,7 @@ export function FocusHome() {
         return list.length ? { key: run.key, stops: list, more: [], minutes: list.reduce((s, x) => s + x.minutes, 0), score: 0 } : null
       })()
     : null
+  useEffect(() => { if (run && !runRoad) setRun(null) })   // every task on today's road was deleted
   const hero = runRoad ?? roads.find((r) => r.key === sel) ?? roads[0] ?? null
   const others = roads.filter((r) => r.key !== hero?.key)
   const done = new Set(run?.done ?? [])
@@ -169,14 +170,15 @@ export function FocusHome() {
     const logIt = mins >= 1 && mins <= Math.max(s.minutes * 3, s.minutes + 15)
     const finished = !was && next.done.length === next.ids.length
     const t = byId.get(id)
+    let logged = false
     if (t && t.done === was) {
       try {
         await toggleTask(id)
-        if (logIt) await addLog({ task_id: id, duration_minutes: mins, notes: `Morning road · ${ROAD_INFO[base.key].name}` })
+        if (logIt) { await addLog({ task_id: id, duration_minutes: mins, notes: `Morning road · ${ROAD_INFO[base.key].name}` }); logged = true }
       } catch { /* the store shows its own banner and rolls the tick back */ }
     }
     if (finished) setToast(`Road done · ${hero.minutes} min`)
-    else if (logIt) setToast(`Done · ${mins} min logged`)
+    else if (logged) setToast(`Done · ${mins} min logged`)
   }
   const pickRoad = (key: string) => {
     if (run) { if (run.done.length) { setToast('End this road first'); return } setRun(null) }
