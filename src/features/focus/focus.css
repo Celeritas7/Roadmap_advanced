@@ -1,140 +1,161 @@
-/* Focus road — the home screen. A night road in every theme: the one place
-   in Roadmap meant to look like a drive, not a list. */
-.fr {
-  --fr-night: #0f1418; --fr-tar: #232a30; --fr-line: #e8edf0; --fr-ink: #f2f5f2; --fr-ink2: #a8b3ad;
-  --fr-sign: #00874f; --fr-sign2: #34c27f; --fr-amber: #ffb020; --fr-red: #ff5a4e;
-  position: relative; display: flex; flex-direction: column; gap: 10px;
-  min-height: calc(100dvh - 120px); margin: 8px auto 0; max-width: 560px;
-  padding: 12px 0 0; border-radius: 22px; overflow: hidden;
-  background: radial-gradient(120% 70% at 50% 0%, #1b2a33 0%, var(--fr-night) 60%);
-  color: var(--fr-ink); font-family: var(--display, system-ui), system-ui, sans-serif;
+/* Focus road — the home screen. One stop, one timer, drawn with the app's own
+   tokens so it follows the theme (trailhead, summit, field guide) and the role
+   accent like every other view. Sheets reuse .cap-backdrop/.cap-sheet,
+   buttons reuse .ns-chip/.rm-btn, the view switch reuses .rm-tabs. */
+.rm .fr {
+  --fr-tone: var(--accent);            /* car, meter, progress — role-aware */
+  display: flex; flex-direction: column; gap: 14px; margin: 18px 0 0;
+  font-family: var(--ui); color: var(--ink);
 }
-.fr button { font: inherit; color: inherit; cursor: pointer; }
-.fr.warn { --fr-sign2: var(--fr-amber); }
-.fr.over { --fr-sign2: var(--fr-red); }
+.rm .fr.warn { --fr-tone: var(--rm-warn); }
+.rm .fr.over { --fr-tone: var(--rm-danger); }
 
-/* Plan progress strip: stops done of total on a little road. */
-.fr-trip {
-  display: flex; align-items: center; gap: 10px; margin: 0 14px; padding: 8px 12px; min-height: 44px;
-  border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08);
-  color: var(--fr-ink); text-decoration: none;
+/* Focus | Full road, and the plan progress strip */
+.rm .fr-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 0; }
+.rm .fr .fr-top { margin: 0; }
+.rm .fr-tabs { flex: none; }
+.rm .fr-trip {
+  flex: 1; min-width: 220px; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px;
+  background: var(--panel); border: var(--card-bd); border-radius: var(--rad-sm); box-shadow: var(--shadow-card);
+  color: var(--ink); text-decoration: none;
 }
-.fr-tl { font-weight: 700; font-size: 13px; white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }
-.fr-tn { font-size: 12.5px; color: var(--fr-ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.fr-track { position: relative; flex: 1; height: 10px; border-radius: 5px;
-  background: repeating-linear-gradient(90deg, var(--fr-tar) 0 9px, #3b444b 9px 13px); }
-.fr-track i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: hsl(var(--h, 150) 70% 48%); }
-.fr-track b { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
-  background: var(--fr-ink); border: 3px solid hsl(var(--h, 150) 70% 48%); }
+.rm .fr-trip:hover { border-color: var(--accent); }
+.rm .fr-tl { font-weight: 600; font-size: 13px; white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }
+.rm .fr-tn { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); white-space: nowrap; font-feature-settings: "tnum"; }
+.rm .fr-track { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--road); }
+.rm .fr-track i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); }
+.rm .fr-track b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: var(--panel); border: 3px solid var(--accent); }
 
-/* The road scene */
-.fr-scene { position: relative; flex: 1; min-height: 430px; }
-.fr-road { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fr-asphalt { fill: var(--fr-tar); }
-.fr-edge { stroke: var(--fr-line); stroke-width: .7; opacity: .7; vector-effect: non-scaling-stroke; }
-.fr-dash { stroke: var(--fr-amber); stroke-width: 3; stroke-dasharray: 14 16; vector-effect: non-scaling-stroke; opacity: .85; }
-.fr.run .fr-dash { animation: fr-dash 1.1s linear infinite; }
-@keyframes fr-dash { to { stroke-dashoffset: 30; } }
-.fr-meter { position: absolute; right: 10px; top: 12%; bottom: 8%; width: 6px; border-radius: 3px; background: rgba(255,255,255,.08); }
-.fr-meter i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px; background: var(--fr-sign2); transition: height 1s linear, background .3s; }
-.fr-car { position: absolute; left: 50%; width: 34px; transition: top 1s linear, transform 1s linear; z-index: 1; }
-.fr-car svg { display: block; width: 100%; }
-.fr-car rect { fill: var(--fr-sign2); transition: fill .3s; }
-.fr-car rect.fr-glass { fill: #0d1a22; }
-
-.fr-sign {
-  position: relative; z-index: 2; margin: 6px 16px 0; padding: 14px 16px 12px; border-radius: 12px;
-  background: var(--fr-sign); border: 3px solid #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+/* The card: road scene, clock and actions on one panel, like .home-now */
+.rm .fr-card {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--panel); border: var(--card-bd); border-radius: var(--rad); box-shadow: var(--shadow-card);
 }
-.fr-sign.fr-closed { background: #7a1c14; }
-.fr-sign-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700;
-  letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
-.fr-hi { background: #fff; color: var(--fr-sign); border-radius: 6px; padding: 1px 6px; letter-spacing: .02em; }
-.fr-title { margin: 6px 0 10px; font-size: clamp(22px, 6.4vw, 30px); line-height: 1.15; font-weight: 800; color: #fff; }
-.fr-sub { margin: 4px 0 0; font-size: 14px; color: #ffe1dc; }
-.fr-plate { display: inline-block; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 6px;
-  background: #fff; color: #0b3b25 !important; font-size: 13px; font-weight: 700; }
 
-.fr-clock { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; text-align: center; }
-.fr-time { font-size: clamp(56px, 19vw, 84px); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
-  text-shadow: 0 4px 24px rgba(0,0,0,.6); }
-.fr.warn .fr-time { color: var(--fr-amber); }
-.fr.over .fr-time { color: var(--fr-red); animation: fr-pulse 1s ease-in-out infinite; }
-@keyframes fr-pulse { 50% { opacity: .55; } }
-.fr-cap { font-size: 14px; color: var(--fr-ink2); margin-top: -2px; }
-.fr-presets { display: inline-flex; gap: 6px; margin-top: 10px; }
-.fr-presets button, .fr-moods button, .fr-seg button, .fr-days button {
-  min-width: 48px; min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.18);
-  background: rgba(0,0,0,.35); font-weight: 700; }
-.fr-presets button.on, .fr-moods button.on, .fr-seg button.on, .fr-days button.on {
-  background: var(--fr-ink); color: #0f1418 !important; border-color: var(--fr-ink); }
+/* The road scene uses the same --road / --road-edge / --lane as the full road */
+.rm .fr-scene { position: relative; min-height: 360px; padding: 16px 16px 0; background: var(--panel-2); border-bottom: 1px solid var(--rule); }
+.rm .fr-road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rm .fr-asphalt { fill: var(--road); }
+.rm .fr-edge { stroke: var(--road-edge); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.rm .fr-dash { stroke: var(--lane); stroke-width: 3; stroke-dasharray: 14 16; vector-effect: non-scaling-stroke; }
+.rm .fr.run .fr-dash { animation: fr-dash 1.1s linear infinite; }
+@keyframes fr-dash { to { stroke-dashoffset: -30; } }
+.rm .fr-meter { position: absolute; right: 14px; top: 14%; bottom: 8%; width: 6px; border-radius: 3px; background: var(--rule); }
+.rm .fr-meter i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px; background: var(--fr-tone); transition: height 1s linear, background .3s; }
+.rm .fr-car { position: absolute; left: 50%; width: 34px; z-index: 1; transition: top 1s linear, transform 1s linear;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.18)); }
+.rm .fr-car svg { display: block; width: 100%; }
+.rm .fr-car rect { fill: var(--fr-tone); transition: fill .3s; }
+.rm .fr-car rect.fr-glass { fill: var(--panel); opacity: .85; }
 
-.fr-actions { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 10px; padding: 0 14px; }
-.fr-btn { min-height: 56px; border-radius: 16px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
-  font-size: 17px; font-weight: 800; }
-.fr-go { background: var(--fr-ink); color: #0f1418 !important; border-color: var(--fr-ink); }
-.fr.run .fr-go { background: transparent; color: var(--fr-ink) !important; }
-.fr-done { background: var(--fr-sign); border-color: var(--fr-sign); color: #fff !important; }
-.fr-btn:disabled { opacity: .45; cursor: default; }
-.fr-wide { width: 100%; margin-top: 12px; }
+/* The sign: a card standing at the roadside, marked with the role accent */
+.rm .fr-sign {
+  position: relative; z-index: 2; max-width: 640px; margin: 0 auto; padding: 14px 16px;
+  background: var(--panel); border: var(--card-bd); border-top: 4px solid var(--accent);
+  border-radius: var(--rad-sm); box-shadow: var(--shadow-pop);
+}
+.rm .fr-sign.fr-closed { border-top-color: var(--ink-4); }
+.rm .fr-sign-top { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.rm .fr-closed .fr-sign-top { color: var(--ink-2); }
+.rm .fr-hi { padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); letter-spacing: .04em; }
+.rm .fr-title { margin: 6px 0 10px; font-family: var(--display); font-size: clamp(22px, 5.6vw, 30px); line-height: 1.15;
+  font-weight: 600; letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere; }
+.rm[data-theme="fieldguide"] .fr-title { font-weight: 400; letter-spacing: 0; font-size: clamp(26px, 6.4vw, 34px); }
+.rm .fr-sub { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.rm .fr-plate { min-height: 36px; }
 
-.fr-bar { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 4px;
-  border-top: 1px solid rgba(255,255,255,.08); background: rgba(8,12,15,.92); }
-.fr-bar button { min-height: 54px; border: 0; background: none; font-size: 14px; font-weight: 700; color: var(--fr-ink2) !important; }
-.fr-bar .n { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 5px; border-radius: 10px; background: rgba(255,255,255,.12); font-size: 12px; }
+/* Clock */
+.rm .fr-clock { padding: 16px 16px 4px; text-align: center; }
+.rm .fr-time { font-family: var(--display); font-size: clamp(52px, 15vw, 76px); line-height: 1; font-weight: 600;
+  letter-spacing: -0.02em; font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rm[data-theme="fieldguide"] .fr-time { font-weight: 400; letter-spacing: 0; }
+.rm .fr.warn .fr-time { color: var(--rm-warn); }
+.rm .fr.over .fr-time { color: var(--rm-danger); animation: fr-pulse 1s ease-in-out infinite; }
+@keyframes fr-pulse { 50% { opacity: .6; } }
+.rm .fr-cap { margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
+.rm .fr.warn .fr-cap, .rm .fr.over .fr-cap { color: var(--fr-tone); font-weight: 600; }
+.rm .fr-presets { justify-content: center; margin-top: 12px; }
+.rm .fr-presets .ns-chip { min-width: 52px; font-family: var(--mono); }
 
-/* "You left the road" — rendered only while it has something to say, so
-   nothing peeks at the top edge when it is gone. */
-.fr-away { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 60; margin: 0 auto; max-width: 536px;
-  padding: 12px 14px; border: 0; border-radius: 12px; background: var(--fr-amber); color: #241600 !important;
-  font-weight: 800; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: fr-drop .25s ease-out; }
+/* Skip · Start/Pause · Done */
+.rm .fr-actions { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 10px; padding: 14px 16px 16px; }
+.rm .fr-act { min-height: 48px; font-size: 15px; font-weight: 600; }
+.rm .fr.run .fr-go { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
+.rm .fr-done { color: var(--accent-ink); border-color: var(--accent); }
+.rm .fr-act:disabled { opacity: .45; cursor: default; }
+
+/* Next stops · lane · Menu */
+.rm .fr-bar { display: flex; gap: 8px; }
+.rm .fr-bar .rm-btn { flex: 1; justify-content: center; min-height: 40px; font-size: 13px; }
+
+/* "You left the road": shown only while it has something to say */
+.rm .fr-away {
+  position: fixed; left: 12px; right: 12px; top: 12px; z-index: 65; margin: 0 auto; max-width: 560px;
+  padding: 12px 14px; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+  color: var(--ink); background: color-mix(in oklch, var(--rm-warn) 14%, var(--panel));
+  border: 1px solid var(--rm-warn); border-radius: var(--rad-sm); box-shadow: var(--shadow-pop);
+  animation: fr-drop .25s ease-out;
+}
 @keyframes fr-drop { from { transform: translateY(-12px); opacity: 0; } }
-
-.fr-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; padding: 10px 16px;
-  border-radius: 20px; background: var(--fr-ink); color: #0f1418; font-weight: 700; font-size: 14px; white-space: nowrap; }
-
-/* Overlays: lane picker and bottom sheets */
-.fr-over { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
-  padding: 16px; background: rgba(4,7,9,.72); }
-.fr-sheet-wrap { align-items: flex-end; padding: 0; }
-.fr-panel { width: 100%; max-width: 520px; max-height: 86dvh; overflow: auto; padding: 18px 16px 20px; border-radius: 20px;
-  background: #151c21; color: var(--fr-ink); border: 1px solid rgba(255,255,255,.08); }
-.fr-sheet { border-radius: 20px 20px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
-.fr-panel h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
-.fr-panel h4 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--fr-ink2); }
-.fr-muted { margin: 0 0 10px; color: var(--fr-ink2); font-size: 14px; }
-.fr-moods { display: flex; gap: 8px; margin: 4px 0 12px; }
-.fr-lane { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin-top: 8px; padding: 14px 16px;
-  min-height: 64px; border-radius: 14px; border: 0; background: #222b31; text-align: left; border-left: 6px solid; }
-.fr-lane strong { font-size: 17px; }
-.fr-lane span { color: var(--fr-ink2); font-size: 13.5px; }
-.fr-lane-high { border-left-color: var(--fr-sign2); }
-.fr-lane-mid { border-left-color: var(--fr-amber); }
-.fr-lane-low { border-left-color: #5aa0ff; }
-.fr-link { margin-top: 12px; border: 0; background: none; color: var(--fr-ink2) !important; text-decoration: underline; min-height: 40px; }
-
-.fr-next ol, .fr-next ul { list-style: none; margin: 0; padding: 0; }
-.fr-next li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-.fr-nt { flex: 1; font-size: 15px; }
-.fr-next em { color: var(--fr-ink2); font-style: normal; font-size: 13px; }
-.fr-next li button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.2); background: none; font-weight: 700; }
-.fr-menu button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 52px; padding: 10px 4px;
-  border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; font-size: 16px; font-weight: 700; text-align: left; }
-.fr-menu button span { font-size: 13px; font-weight: 400; color: var(--fr-ink2); }
-.fr-win .fr-seg, .fr-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.fr-date, .fr-hours select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
-  background: #0f1418; color: var(--fr-ink); font: inherit; }
-.fr-hours { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
-.fr-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
-
-/* Way back from the full road */
-.rm .fr-back { margin: 10px 0 4px; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--ink-4);
-  background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-
-@media (max-width: 768px) {
-  .fr { margin: 4px -10px 0; min-height: calc(100dvh - 96px); border-radius: 18px; }
+.rm .fr-toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 65; transform: translateX(-50%); padding: 10px 16px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: 999px;
+  box-shadow: var(--shadow-pop); font-size: 13.5px; font-weight: 600; white-space: nowrap;
 }
+
+/* Sheets (lane, next stops, menu, day and hours) on the capture-sheet pattern */
+.rm .fr-dlg { max-height: min(86dvh, 680px); overflow-y: auto; }
+.rm .fr-dlg-h { justify-content: space-between; }
+.rm .fr-h { margin: 0; font-family: var(--display); font-size: 18px; font-weight: 600; color: var(--ink); }
+.rm[data-theme="fieldguide"] .fr-h { font-weight: 400; font-size: 22px; }
+.rm .fr-list { margin: 0 -6px; }
+.rm .fr-list .srch-hit { width: 100%; text-align: left; font: inherit; font-size: 14.5px; color: var(--ink); background: none; border: 0; }
+.rm .fr-list .srch-hit:hover, .rm .fr-list .srch-hit:focus-visible { background: var(--hover); }
+.rm .fr-lane { border-left: 4px solid var(--rule-strong) !important; border-radius: 0 8px 8px 0 !important; margin: 2px 0; }
+.rm .fr-lane-high { border-left-color: var(--accent) !important; }
+.rm .fr-lane-mid { border-left-color: var(--rm-warn) !important; }
+.rm .fr-lane-low { border-left-color: var(--ink-3) !important; }
+.rm .fr-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+.rm .fr-row:last-child { border-bottom: 0; }
+.rm .fr-row .srch-t { flex: 1; min-width: 0; }
+.rm .fr-k { margin: 0 0 0 4px; }
+.rm .fr-dlg .ns-k { margin: 6px 0 0; }
+.rm .fr-wrap { flex-wrap: wrap; }
+.rm .fr-keep { align-self: flex-start; }
+.rm .fr-date { flex: none; width: 100%; }
+.rm .fr-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--ink); }
+.rm .fr-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+@media (min-width: 900px) {
+  .rm .fr-scene { min-height: 400px; }
+  .rm .fr-actions { max-width: 640px; width: 100%; margin: 0 auto; }
+  .rm .fr-bar { max-width: 640px; width: 100%; margin: 0 auto; }
+}
+
+/* Phone: 44 px targets, and the bar sits on the bottom edge like a tab bar */
+@media (max-width: 768px) {
+  .rm .fr { gap: 12px; margin-top: 12px; }
+  .rm .fr-top { margin-top: 12px; }
+  /* the header's phone rule gives .rm-tabs order 2 and three columns */
+  .rm .fr-top .fr-tabs { order: 0; width: 100%; flex: 1 0 100%; grid-template-columns: repeat(2, 1fr); }
+  .rm .fr-top .fr-tabs .rm-tab { flex: 1; min-height: 44px; }
+  .rm .fr-trip { min-width: 0; flex-basis: 100%; }
+  .rm .fr-scene { min-height: 320px; padding: 12px 12px 0; }
+  .rm .fr .ns-chip, .rm .fr-dlg .ns-chip, .rm .fr-dlg .ns-sel { min-height: 44px; }
+  .rm .fr-act { min-height: 52px; }
+  .rm .fr-bar {
+    position: sticky; bottom: 0; z-index: 5; margin: 0 -16px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--canvas) 86%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+    border-top: 1px solid var(--rule);
+  }
+  .rm .fr-bar .rm-btn { min-height: 44px; }
+  .rm .fr-toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fr.run .fr-dash, .fr.over .fr-time { animation: none; }
-  .fr-car, .fr-meter i { transition: none; }
+  .rm .fr.run .fr-dash, .rm .fr.over .fr-time, .rm .fr-away { animation: none; }
+  .rm .fr-car, .rm .fr-meter i { transition: none; }
 }

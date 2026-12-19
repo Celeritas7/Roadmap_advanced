@@ -1181,6 +1181,13 @@ body {
 /* Summit is the only dark theme — lift it to clear 4.5:1 on #14171e. */
 .rm[data-theme="summit"]     { --rm-warn: oklch(.80 .14 70); }
 
+/* Overtime red, the partner of --rm-warn (the focus road timer). Text
+   contrast on --panel, --panel-2 and every role canvas: trailhead ≥ 6.1:1,
+   field guide ≥ 6.0:1, summit ≥ 6.6:1. */
+.rm[data-theme="trailhead"]  { --rm-danger: oklch(.50 .19 27); }
+.rm[data-theme="fieldguide"] { --rm-danger: oklch(.48 .18 27); }
+.rm[data-theme="summit"]     { --rm-danger: oklch(.74 .16 24); }
+
 /* .rm-tab ships border: 0, so the tint needs a real border to show. Both the
    deferred count and the signed-out state use it: neither is a clean pass. */
 .rm .rm-tab[data-wf-deferred],

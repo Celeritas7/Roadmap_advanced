@@ -10,12 +10,12 @@
     {
       "surface": "production",
       "path": "src/App.tsx",
-      "sha256": "99680c35896445f20afb029805965ca117b390d6de6beb643efaabf90a36fce9",
+      "sha256": "75318e27ae200f25ab0d76d785ee542232bbf9c474d53d598b1c1cddb107f5f2",
       "disposition": "production-native-delegator",
       "rationale": "Production startup invokes the native store, legacy hub and reminder lifetime. No app-entry retirement or deployed-client closure is established.",
       "sites": [
-        {"id":"delegated-writer@2601","kind":"delegated-writer","operation":"startTaskBroadcasts","target":null,"line":58,"sha256":"50282f0d6851272b6ca0f06b6f361bc9ab8099c995d2b6c753166cf477c4ae13"},
-        {"id":"delegated-writer@3268","kind":"delegated-writer","operation":"bootHub","target":null,"line":73,"sha256":"1fb5d6af4fed7e7b19abf6254a58436ee90dda50ba46a23feaac7d1c85574ca5"}
+        {"id":"delegated-writer@2616","kind":"delegated-writer","operation":"startTaskBroadcasts","target":null,"line":58,"sha256":"50282f0d6851272b6ca0f06b6f361bc9ab8099c995d2b6c753166cf477c4ae13"},
+        {"id":"delegated-writer@3283","kind":"delegated-writer","operation":"bootHub","target":null,"line":73,"sha256":"1fb5d6af4fed7e7b19abf6254a58436ee90dda50ba46a23feaac7d1c85574ca5"}
       ]
     },
     {
@@ -56,20 +56,20 @@
     {
       "surface": "production",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "f38e2d7a615b21858a41c20098c3c7c9bb7483642c03c3bd6e8162cbea770a9e",
+      "sha256": "680c02f0bacc348f86abf32bb651ebb5027ffd15d80e1fc13a18230a2a0eaf78",
       "disposition": "production-native-delegator",
       "rationale": "Production focus-road home screen. It calls the existing store actions toggleTask, addLog and updateTask (the same paths TaskRow and the log sheet use) and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@6986","kind":"delegated-writer","operation":"toggleTask","target":null,"line":171,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"},
-        {"id":"delegated-writer@7036","kind":"delegated-writer","operation":"addLog","target":null,"line":172,"sha256":"37b4a83f2820f9e99d747f3ad957bcf40e121fe4dca8591f591869f180bd2d52"},
-        {"id":"delegated-writer@12299","kind":"delegated-writer","operation":"done","target":null,"line":270,"sha256":"96ba075074a3257a5d4bbc95c475fb743118a79cefb7c04c09f178cd428236e9"},
-        {"id":"delegated-writer@15310","kind":"delegated-writer","operation":"updateTask","target":null,"line":325,"sha256":"a2a34d63b1570f8904d731ac4fe63e08e530517adb3a2218982bc6f6e7172804"}
+        {"id":"delegated-writer@6966","kind":"delegated-writer","operation":"toggleTask","target":null,"line":171,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"},
+        {"id":"delegated-writer@7016","kind":"delegated-writer","operation":"addLog","target":null,"line":172,"sha256":"37b4a83f2820f9e99d747f3ad957bcf40e121fe4dca8591f591869f180bd2d52"},
+        {"id":"delegated-writer@12489","kind":"delegated-writer","operation":"done","target":null,"line":274,"sha256":"96ba075074a3257a5d4bbc95c475fb743118a79cefb7c04c09f178cd428236e9"},
+        {"id":"delegated-writer@16304","kind":"delegated-writer","operation":"updateTask","target":null,"line":335,"sha256":"a2a34d63b1570f8904d731ac4fe63e08e530517adb3a2218982bc6f6e7172804"}
       ]
     },
     {
       "surface": "production",
       "path": "src/features/focus/focus.css",
-      "sha256": "2791ec31c27af0ca130118d72d48094f6374c72d9dcb172912b35c45afd647e7",
+      "sha256": "682a90862b5e28c66e7406a5841ced344b5fb505fb55d70b12be3efd46e2c146",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -451,7 +451,7 @@
     {
       "surface": "production",
       "path": "src/index.css",
-      "sha256": "c059de0ad7e00c8485f6a98e660f5f40ab8d3e5b372ce8d6c68f9e67f9c091bf",
+      "sha256": "e20c045f9992caba395711200e4761c42d2073dc9a06e21888c263cc8af2116d",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -1454,7 +1454,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "f74a039d0267602f400e7899b5e886f63852288eea662add2162ea732ec03ebb",
+      "sha256": "83eea1e2c09ae4d3c0805b4cbe6c060fa88f6a2ca9f7fdb6a7e934c467298e92",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1604,7 +1604,7 @@
     {
       "surface": "candidate",
       "path": "src/App.tsx",
-      "sha256": "adbf7938fbe48ad215b0e5845add688fe8cc45c637e76667fc349e2936b28627",
+      "sha256": "16e4b3f41328dd605d4183cfb07257171a825ee177f66eb71af4b26922f14df8",
       "disposition": "candidate-boundary",
       "rationale": "Prepared A5A entry/account lifecycle/owner-read/hold/transport boundary or its status presentation. Only the unchanged synthetic loopback candidate is reviewed; no hosted installation, production qualification or SQL closure follows.",
       "sites": []
@@ -1644,20 +1644,20 @@
     {
       "surface": "candidate",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "f38e2d7a615b21858a41c20098c3c7c9bb7483642c03c3bd6e8162cbea770a9e",
+      "sha256": "680c02f0bacc348f86abf32bb651ebb5027ffd15d80e1fc13a18230a2a0eaf78",
       "disposition": "candidate-checked-controller",
       "rationale": "Unchanged copy of the production focus-road screen. It calls the prepared store's toggleTask, addLog and updateTask actions and adds no direct server writer; any guards are the prepared store's own, not proven by this file. No hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@6986","kind":"delegated-writer","operation":"toggleTask","target":null,"line":171,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"},
-        {"id":"delegated-writer@7036","kind":"delegated-writer","operation":"addLog","target":null,"line":172,"sha256":"37b4a83f2820f9e99d747f3ad957bcf40e121fe4dca8591f591869f180bd2d52"},
-        {"id":"delegated-writer@12299","kind":"delegated-writer","operation":"done","target":null,"line":270,"sha256":"96ba075074a3257a5d4bbc95c475fb743118a79cefb7c04c09f178cd428236e9"},
-        {"id":"delegated-writer@15310","kind":"delegated-writer","operation":"updateTask","target":null,"line":325,"sha256":"a2a34d63b1570f8904d731ac4fe63e08e530517adb3a2218982bc6f6e7172804"}
+        {"id":"delegated-writer@6966","kind":"delegated-writer","operation":"toggleTask","target":null,"line":171,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"},
+        {"id":"delegated-writer@7016","kind":"delegated-writer","operation":"addLog","target":null,"line":172,"sha256":"37b4a83f2820f9e99d747f3ad957bcf40e121fe4dca8591f591869f180bd2d52"},
+        {"id":"delegated-writer@12489","kind":"delegated-writer","operation":"done","target":null,"line":274,"sha256":"96ba075074a3257a5d4bbc95c475fb743118a79cefb7c04c09f178cd428236e9"},
+        {"id":"delegated-writer@16304","kind":"delegated-writer","operation":"updateTask","target":null,"line":335,"sha256":"a2a34d63b1570f8904d731ac4fe63e08e530517adb3a2218982bc6f6e7172804"}
       ]
     },
     {
       "surface": "candidate",
       "path": "src/features/focus/focus.css",
-      "sha256": "2791ec31c27af0ca130118d72d48094f6374c72d9dcb172912b35c45afd647e7",
+      "sha256": "682a90862b5e28c66e7406a5841ced344b5fb505fb55d70b12be3efd46e2c146",
       "disposition": "candidate-non-writer",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -2043,7 +2043,7 @@
     {
       "surface": "candidate",
       "path": "src/index.css",
-      "sha256": "c059de0ad7e00c8485f6a98e660f5f40ab8d3e5b372ce8d6c68f9e67f9c091bf",
+      "sha256": "e20c045f9992caba395711200e4761c42d2073dc9a06e21888c263cc8af2116d",
       "disposition": "candidate-non-writer",
       "rationale": "Unchanged/generated presentation, type, helper or local-state asset without a reviewed direct server writer. Exact bytes are pinned; imports or delegated callbacks are not a whole-program reachability or authorization proof.",
       "sites": []
@@ -3137,7 +3137,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "dc80485e9cc7ca6191b381e87eb3f0ea3c66cc92fd288f34456c7092cc4af7e6",
+      "sha256": "e510c8af4d848ec4cef929d45e680f36750026410129cdab2649ede1840db637",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
