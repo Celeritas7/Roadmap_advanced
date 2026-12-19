@@ -1,140 +1,199 @@
-/* Focus road — the home screen. A night road in every theme: the one place
-   in Roadmap meant to look like a drive, not a list. */
-.fr {
-  --fr-night: #0f1418; --fr-tar: #232a30; --fr-line: #e8edf0; --fr-ink: #f2f5f2; --fr-ink2: #a8b3ad;
-  --fr-sign: #00874f; --fr-sign2: #34c27f; --fr-amber: #ffb020; --fr-red: #ff5a4e;
-  position: relative; display: flex; flex-direction: column; gap: 10px;
-  min-height: calc(100dvh - 120px); margin: 8px auto 0; max-width: 560px;
-  padding: 12px 0 0; border-radius: 22px; overflow: hidden;
-  background: radial-gradient(120% 70% at 50% 0%, #1b2a33 0%, var(--fr-night) 60%);
-  color: var(--fr-ink); font-family: var(--display, system-ui), system-ui, sans-serif;
+/* Morning roads — the home screen. Tasks from every roadmap grouped into
+   roads that fit where you are, drawn as a winding road you drive stop by
+   stop. Only the app's tokens (index.css) plus a few road-scene tokens below.
+   index.css loads after this file, so every rule is scoped under `.rm .mr`. */
+.rm .mr {
+  /* roadmap colours: hsl(hue var(--mr-cs) var(--mr-cl) + band shifts), set inline per stop */
+  --mr-cs: 60%; --mr-cl: 40%; --mr-g: -10%; --mr-b: 4%; --mr-onc: #fff;
+  /* sign colour for the main button, the finish flag and labels */
+  --mr-sign: hsl(var(--role-h, 222) 56% 31%); --mr-sign-ink: #fff; --mr-label: var(--mr-sign);
+  --mr-ground1: #eef3e8; --mr-ground2: #f8f6f0; --mr-tree: #a9c49a; --mr-tree2: #86a677;
+  --mr-dw: 600;
+  position: relative; max-width: 560px; margin: 0 auto; padding: 0 0 8px;
+  color: var(--ink); font-family: var(--ui);
 }
-.fr button { font: inherit; color: inherit; cursor: pointer; }
-.fr.warn { --fr-sign2: var(--fr-amber); }
-.fr.over { --fr-sign2: var(--fr-red); }
-
-/* Plan progress strip: stops done of total on a little road. */
-.fr-trip {
-  display: flex; align-items: center; gap: 10px; margin: 0 14px; padding: 8px 12px; min-height: 44px;
-  border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08);
-  color: var(--fr-ink); text-decoration: none;
+.rm[data-theme="fieldguide"] .mr {
+  --mr-cs: 55%; --mr-cl: 37%; --mr-g: -9%; --mr-b: 3%;
+  --mr-ground1: #ebe2cc; --mr-ground2: #f4eddf; --mr-tree: #b5a676; --mr-tree2: #988a5c;
+  --mr-dw: 400;
 }
-.fr-tl { font-weight: 700; font-size: 13px; white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; }
-.fr-tn { font-size: 12.5px; color: var(--fr-ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.fr-track { position: relative; flex: 1; height: 10px; border-radius: 5px;
-  background: repeating-linear-gradient(90deg, var(--fr-tar) 0 9px, #3b444b 9px 13px); }
-.fr-track i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: hsl(var(--h, 150) 70% 48%); }
-.fr-track b { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
-  background: var(--fr-ink); border: 3px solid hsl(var(--h, 150) 70% 48%); }
-
-/* The road scene */
-.fr-scene { position: relative; flex: 1; min-height: 430px; }
-.fr-road { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fr-asphalt { fill: var(--fr-tar); }
-.fr-edge { stroke: var(--fr-line); stroke-width: .7; opacity: .7; vector-effect: non-scaling-stroke; }
-.fr-dash { stroke: var(--fr-amber); stroke-width: 3; stroke-dasharray: 14 16; vector-effect: non-scaling-stroke; opacity: .85; }
-.fr.run .fr-dash { animation: fr-dash 1.1s linear infinite; }
-@keyframes fr-dash { to { stroke-dashoffset: 30; } }
-.fr-meter { position: absolute; right: 10px; top: 12%; bottom: 8%; width: 6px; border-radius: 3px; background: rgba(255,255,255,.08); }
-.fr-meter i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px; background: var(--fr-sign2); transition: height 1s linear, background .3s; }
-.fr-car { position: absolute; left: 50%; width: 34px; transition: top 1s linear, transform 1s linear; z-index: 1; }
-.fr-car svg { display: block; width: 100%; }
-.fr-car rect { fill: var(--fr-sign2); transition: fill .3s; }
-.fr-car rect.fr-glass { fill: #0d1a22; }
-
-.fr-sign {
-  position: relative; z-index: 2; margin: 6px 16px 0; padding: 14px 16px 12px; border-radius: 12px;
-  background: var(--fr-sign); border: 3px solid #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+.rm[data-theme="summit"] .mr {
+  --mr-cs: 72%; --mr-cl: 66%; --mr-g: -4%; --mr-b: 8%; --mr-onc: #08111f;
+  --mr-sign: var(--accent); --mr-sign-ink: var(--on-accent); --mr-label: var(--accent-ink);
+  --mr-ground1: #10151d; --mr-ground2: #0c1016; --mr-tree: #1f2e27; --mr-tree2: #17231d;
 }
-.fr-sign.fr-closed { background: #7a1c14; }
-.fr-sign-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700;
-  letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
-.fr-hi { background: #fff; color: var(--fr-sign); border-radius: 6px; padding: 1px 6px; letter-spacing: .02em; }
-.fr-title { margin: 6px 0 10px; font-size: clamp(22px, 6.4vw, 30px); line-height: 1.15; font-weight: 800; color: #fff; }
-.fr-sub { margin: 4px 0 0; font-size: 14px; color: #ffe1dc; }
-.fr-plate { display: inline-block; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 6px;
-  background: #fff; color: #0b3b25 !important; font-size: 13px; font-weight: 700; }
+.rm .mr button { font: inherit; color: inherit; cursor: pointer; }
+.rm .mr :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.rm .mr h1, .rm .mr h2, .rm .mr h3, .rm .mr h4, .rm .mr p { margin: 0; }
 
-.fr-clock { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; text-align: center; }
-.fr-time { font-size: clamp(56px, 19vw, 84px); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
-  text-shadow: 0 4px 24px rgba(0,0,0,.6); }
-.fr.warn .fr-time { color: var(--fr-amber); }
-.fr.over .fr-time { color: var(--fr-red); animation: fr-pulse 1s ease-in-out infinite; }
-@keyframes fr-pulse { 50% { opacity: .55; } }
-.fr-cap { font-size: 14px; color: var(--fr-ink2); margin-top: -2px; }
-.fr-presets { display: inline-flex; gap: 6px; margin-top: 10px; }
-.fr-presets button, .fr-moods button, .fr-seg button, .fr-days button {
-  min-width: 48px; min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.18);
-  background: rgba(0,0,0,.35); font-weight: 700; }
-.fr-presets button.on, .fr-moods button.on, .fr-seg button.on, .fr-days button.on {
-  background: var(--fr-ink); color: #0f1418 !important; border-color: var(--fr-ink); }
+/* ── header: date, greeting, where you are ── */
+.rm .mr-hd { padding: 18px 0 4px; }
+.rm .mr-date { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.rm .mr-greet { margin: 2px 0 14px; font: var(--mr-dw) 34px/1.05 var(--display); letter-spacing: -.02em; }
+.rm[data-theme="fieldguide"] .mr-greet { font-size: 42px; letter-spacing: 0; }
+.rm .mr-ctx {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 8px 6px 6px;
+  border-radius: 16px; border: 1px solid var(--rule-strong); background: var(--panel); box-shadow: var(--shadow-card);
+  text-align: left;
+}
+.rm .mr-ctx-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--mr-label); }
+.rm .mr-ctx-ic svg { width: 22px; height: 22px; }
+.rm .mr-ctx-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.rm .mr-ctx-t b { font-weight: 600; font-size: 16px; }
+.rm .mr-ctx-t em { font-style: normal; font-size: 14px; }
+.rm .mr-ctx-t small { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 500; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+.rm .mr-ctx-t small.warn { color: var(--mr-label); }
+.rm .mr-live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: hsl(145 60% 42%); box-shadow: 0 0 0 3px hsl(145 60% 42% / .2); }
+.rm .mr-ctx-ch { flex: none; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); font-size: 13px; font-weight: 600; color: var(--mr-label); }
 
-.fr-actions { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 10px; padding: 0 14px; }
-.fr-btn { min-height: 56px; border-radius: 16px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
-  font-size: 17px; font-weight: 800; }
-.fr-go { background: var(--fr-ink); color: #0f1418 !important; border-color: var(--fr-ink); }
-.fr.run .fr-go { background: transparent; color: var(--fr-ink) !important; }
-.fr-done { background: var(--fr-sign); border-color: var(--fr-sign); color: #fff !important; }
-.fr-btn:disabled { opacity: .45; cursor: default; }
-.fr-wide { width: 100%; margin-top: 12px; }
+/* ── best road ── */
+.rm .mr-hero { padding: 18px 0 0; }
+.rm .mr-kick { font-size: 13px; font-weight: 600; color: var(--mr-label); }
+.rm .mr-hero h2 { margin: 2px 0 4px; font: var(--mr-dw) 28px/1.1 var(--display); letter-spacing: -.015em; scroll-margin-top: 80px; }
+.rm[data-theme="fieldguide"] .mr-hero h2 { font-size: 34px; letter-spacing: 0; }
+.rm .mr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--ink-2); }
+.rm .mr-meta b { color: var(--ink); font-weight: 600; }
+.rm .mr-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rm .mr-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule-strong); font-size: 13px; font-weight: 600; }
+.rm .mr-pill i, .rm .mr-c-map i, .rm .mr-grp li i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.rm .mr-why { margin-top: 8px; font-size: 14px; color: var(--ink-2); }
 
-.fr-bar { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 4px;
-  border-top: 1px solid rgba(255,255,255,.08); background: rgba(8,12,15,.92); }
-.fr-bar button { min-height: 54px; border: 0; background: none; font-size: 14px; font-weight: 700; color: var(--fr-ink2) !important; }
-.fr-bar .n { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 5px; border-radius: 10px; background: rgba(255,255,255,.12); font-size: 12px; }
+/* the road scene */
+.rm .mr-trail { position: relative; margin: 16px -16px 0; padding: 10px 16px 16px; background: linear-gradient(var(--mr-ground1), var(--mr-ground2)); }
+.rm .mr-trail > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rm .mr-r-sh { fill: none; stroke: #000; stroke-opacity: .07; stroke-width: 36; stroke-linecap: round; }
+.rm .mr-r-e { fill: none; stroke: var(--road-edge); stroke-width: 32; stroke-linecap: round; }
+.rm .mr-r-a { fill: none; stroke: var(--road); stroke-width: 26; stroke-linecap: round; }
+.rm .mr-r-l { fill: none; stroke: var(--lane); stroke-width: 2.5; stroke-dasharray: 9 11; stroke-linecap: round; }
+.rm .mr-r-done { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.rm .mr-t1 { fill: var(--mr-tree); } .rm .mr-t2 { fill: var(--mr-tree2); } .rm .mr-tsh { fill: #000; opacity: .06; }
+.rm .mr-node { position: relative; z-index: 2; display: flex; justify-content: center; }
+.rm .mr-node span { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule-strong); box-shadow: var(--shadow-card); font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.rm .mr-fin span { background: var(--mr-sign); border-color: var(--mr-sign); color: var(--mr-sign-ink); }
+.rm .mr-flag { width: 16px; height: 16px; }
+.rm .mr-stops { position: relative; z-index: 2; list-style: none; margin: 0; padding: 18px 0; display: grid; gap: 26px; }
+.rm .mr-st { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: center; }
+.rm .mr-st.R { grid-template-columns: minmax(0, 1fr) 56px; }
+.rm .mr-st.R .mr-st-node { order: 2; }
+.rm .mr-st-node {
+  justify-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--c); color: var(--mr-onc); border: 4px solid var(--panel); box-shadow: 0 0 0 2px var(--c), var(--shadow-card);
+  font: 700 15px/1 var(--ui);
+}
+.rm .mr-st-node svg { width: 18px; height: 18px; }
+.rm .mr-st.done .mr-st-node { background: var(--panel); color: var(--c); }
+.rm .mr-card { min-width: 0; padding: 12px 13px; border-radius: 16px; background: var(--panel); border: 1px solid var(--rule-strong); box-shadow: var(--shadow-card); transition: background .2s; }
+.rm .mr-st.next .mr-card { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), var(--shadow-pop); }
+.rm .mr-st.done .mr-card { background: var(--panel-2); box-shadow: none; }   /* toned down, text keeps full contrast */
+.rm .mr-c-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--ink-2); }
+.rm .mr-c-time { padding: 4px 7px; border-radius: 7px; background: var(--panel-2); font: 600 13px/1 var(--mono); color: var(--ink); }
+.rm .mr-c-map { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.rm .mr-c-map i { width: 8px; height: 8px; }
+.rm .mr-c-title { display: block; margin-top: 6px; font-weight: 600; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.rm .mr-st.done .mr-c-title { text-decoration: line-through; text-decoration-color: var(--ink-4); }
+.rm .mr-c-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rm .mr-lk { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--c); color: var(--mr-onc); text-decoration: none; font-size: 14px; font-weight: 600; }
+.rm .mr-lk svg { width: 14px; height: 14px; }
+.rm .mr-lk.alt { background: var(--panel); color: var(--ink); border: 1.5px solid var(--c); }
+.rm .mr-nolk { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--ink-2); }
+.rm .mr-ck { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--panel-2); font-size: 14px; font-weight: 600; }
+.rm .mr-ck svg { width: 16px; height: 16px; }
+.rm .mr-ck[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--mr-label); }
+.rm .mr-more { position: relative; z-index: 2; margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: var(--panel); border: 1px dashed var(--rule-strong); font-size: 13px; color: var(--ink-2); }
+.rm .mr-car { position: absolute; z-index: 1; left: 0; top: 0; width: 30px; height: 42px; margin: -21px 0 0 -15px; transition: transform .7s cubic-bezier(.4, 0, .2, 1); pointer-events: none; }
+.rm .mr-car svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .25)); }
+.rm .mr-car-body { fill: var(--mr-sign); }
+.rm .mr-car-glass { fill: var(--panel); opacity: .85; }
 
-/* "You left the road" — rendered only while it has something to say, so
-   nothing peeks at the top edge when it is gone. */
-.fr-away { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 60; margin: 0 auto; max-width: 536px;
-  padding: 12px 14px; border: 0; border-radius: 12px; background: var(--fr-amber); color: #241600 !important;
-  font-weight: 800; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: fr-drop .25s ease-out; }
-@keyframes fr-drop { from { transform: translateY(-12px); opacity: 0; } }
+/* sticky start / progress bar */
+.rm .mr-cta {
+  position: sticky; bottom: 0; z-index: 6; display: flex; gap: 8px; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--canvas) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--rule);
+}
+.rm .mr-cta button, .rm .mr-cta a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 16px; font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none; text-align: center; }
+.rm .mr-cta .mr-go { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: var(--mr-sign); color: var(--mr-sign-ink); }
+.rm .mr-cta .mr-skip { flex: none; padding: 0 18px; border: 1px solid var(--rule-strong); background: var(--panel); color: var(--ink); }
+.rm .mr-prog { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 52px; }
+.rm .mr-prog b { font-size: 15px; }
+.rm .mr-bar { display: block; height: 8px; border-radius: 4px; background: var(--rule-strong); overflow: hidden; }
+.rm .mr-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .4s; }
 
-.fr-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; padding: 10px 16px;
-  border-radius: 20px; background: var(--fr-ink); color: #0f1418; font-weight: 700; font-size: 14px; white-space: nowrap; }
+/* ── other roads ── */
+.rm .mr-others { padding: 26px 0 6px; }
+.rm .mr-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rm .mr-sec-h h3 { font: var(--mr-dw) 21px/1.2 var(--display); }
+.rm[data-theme="fieldguide"] .mr-sec-h h3 { font-size: 25px; }
+.rm .mr-navb { display: flex; gap: 6px; }
+.rm .mr-navb button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--panel); }
+.rm .mr-navb svg { width: 18px; height: 18px; }
+.rm .mr-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 12px 16px 16px; scroll-padding: 0 16px; scrollbar-width: none; }
+.rm .mr-rail::-webkit-scrollbar { display: none; }
+.rm .mr-mini {
+  flex: 0 0 78%; max-width: 300px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; padding: 14px;
+  border-radius: 18px; background: var(--panel); border: 1px solid var(--rule-strong); box-shadow: var(--shadow-card); text-align: left;
+}
+.rm .mr-mini svg { display: block; width: 100%; height: 58px; }
+.rm .mr-m-e { fill: none; stroke: var(--road-edge); stroke-width: 13; stroke-linecap: round; }
+.rm .mr-m-a { fill: none; stroke: var(--road); stroke-width: 10; stroke-linecap: round; }
+.rm .mr-m-l { fill: none; stroke: var(--lane); stroke-width: 1.5; stroke-dasharray: 5 6; }
+.rm .mr-m-dot { stroke: var(--panel); stroke-width: 2.5; }
+.rm .mr-mini b { font: var(--mr-dw) 18px/1.2 var(--display); }
+.rm[data-theme="fieldguide"] .mr-mini b { font-size: 21px; }
+.rm .mr-mini small { font-size: 13px; line-height: 1.35; color: var(--ink-2); }
 
-/* Overlays: lane picker and bottom sheets */
-.fr-over { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
-  padding: 16px; background: rgba(4,7,9,.72); }
-.fr-sheet-wrap { align-items: flex-end; padding: 0; }
-.fr-panel { width: 100%; max-width: 520px; max-height: 86dvh; overflow: auto; padding: 18px 16px 20px; border-radius: 20px;
-  background: #151c21; color: var(--fr-ink); border: 1px solid rgba(255,255,255,.08); }
-.fr-sheet { border-radius: 20px 20px 0 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
-.fr-panel h3 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
-.fr-panel h4 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--fr-ink2); }
-.fr-muted { margin: 0 0 10px; color: var(--fr-ink2); font-size: 14px; }
-.fr-moods { display: flex; gap: 8px; margin: 4px 0 12px; }
-.fr-lane { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin-top: 8px; padding: 14px 16px;
-  min-height: 64px; border-radius: 14px; border: 0; background: #222b31; text-align: left; border-left: 6px solid; }
-.fr-lane strong { font-size: 17px; }
-.fr-lane span { color: var(--fr-ink2); font-size: 13.5px; }
-.fr-lane-high { border-left-color: var(--fr-sign2); }
-.fr-lane-mid { border-left-color: var(--fr-amber); }
-.fr-lane-low { border-left-color: #5aa0ff; }
-.fr-link { margin-top: 12px; border: 0; background: none; color: var(--fr-ink2) !important; text-decoration: underline; min-height: 40px; }
+/* ── folds: what waits, how it works ── */
+.rm .mr-fold { margin-top: 12px; border: 1px solid var(--rule-strong); border-radius: 16px; background: var(--panel); }
+.rm .mr-fold summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 12px 16px; font-weight: 600; cursor: pointer; list-style: none; }
+.rm .mr-fold summary::-webkit-details-marker { display: none; }
+.rm .mr-fold summary::after { content: ''; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform .2s; }
+.rm .mr-fold[open] summary::after { transform: rotate(-135deg); }
+.rm .mr-fold-b { display: grid; gap: 12px; padding: 0 16px 16px; font-size: 14px; color: var(--ink-2); }
+.rm .mr-grp h4 { margin-bottom: 4px; font-size: 14px; color: var(--ink); }
+.rm .mr-grp ul, .rm .mr-rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rm .mr-grp li { display: flex; align-items: center; gap: 8px; }
+.rm .mr-grp li i { width: 8px; height: 8px; }
+.rm .mr-rules { gap: 8px; }
+.rm .mr-rules b { color: var(--ink); }
+.rm .mr-empty { margin-top: 18px; padding: 20px; border-radius: 16px; border: 1px dashed var(--rule-strong); color: var(--ink-2); }
+.rm .mr-empty b { display: block; color: var(--ink); font: var(--mr-dw) 22px/1.2 var(--display); }
 
-.fr-next ol, .fr-next ul { list-style: none; margin: 0; padding: 0; }
-.fr-next li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-.fr-nt { flex: 1; font-size: 15px; }
-.fr-next em { color: var(--fr-ink2); font-style: normal; font-size: 13px; }
-.fr-next li button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.2); background: none; font-weight: 700; }
-.fr-menu button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 52px; padding: 10px 4px;
-  border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: none; font-size: 16px; font-weight: 700; text-align: left; }
-.fr-menu button span { font-size: 13px; font-weight: 400; color: var(--fr-ink2); }
-.fr-win .fr-seg, .fr-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.fr-date, .fr-hours select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
-  background: #0f1418; color: var(--fr-ink); font: inherit; }
-.fr-hours { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
-.fr-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
+/* the way to everything else */
+.rm .mr-nav { display: flex; justify-content: center; margin: 18px 0 8px; }
+.rm .mr-menu-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--panel); font-size: 14px; font-weight: 600; }
+.rm .mr-menu-btn span { font-weight: 500; color: var(--ink-2); }
+
+/* ── sheets ── */
+.rm .mr-sheet-bg { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 12, 16, .38); }
+.rm .mr-sheet {
+  width: 100%; max-width: 560px; max-height: 90dvh; overflow: auto; padding: 10px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0; background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop);
+}
+.rm .mr-grab { width: 40px; height: 5px; margin: 0 auto 10px; border-radius: 3px; background: var(--rule-strong); }
+.rm .mr-sheet h3 { margin-bottom: 4px; font: var(--mr-dw) 22px/1.2 var(--display); }
+.rm .mr-sheet > p { margin-bottom: 12px; font-size: 14px; color: var(--ink-2); }
+.rm .mr-opts-g { margin-top: 14px; }
+.rm .mr-opts-g > span { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.rm .mr-opts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.rm .mr-opts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 6px 4px; border-radius: 14px; border: 1px solid var(--rule-strong); background: var(--panel-2); font-size: 14px; font-weight: 600; line-height: 1.1; }
+.rm .mr-opts svg { width: 22px; height: 22px; }
+.rm .mr-opts button[aria-pressed="true"] { background: var(--mr-sign); border-color: var(--mr-sign); color: var(--mr-sign-ink); }
+.rm .mr-sheet .mr-sheet-done { width: 100%; margin-top: 18px; min-height: 52px; border: 0; border-radius: 16px; background: var(--mr-sign); color: var(--mr-sign-ink); font-size: 16px; font-weight: 600; }
+.rm .mr-menu { display: grid; gap: 6px; margin-top: 8px; }
+.rm .mr-menu button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 52px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--rule-strong); background: var(--panel-2); font-size: 15px; font-weight: 600; text-align: left; }
+.rm .mr-menu button span { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.rm .mr-toast {
+  position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 45; transform: translateX(-50%);
+  max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--canvas); font-size: 14px; font-weight: 600; box-shadow: var(--shadow-pop);
+}
 
 /* Way back from the full road */
-.rm .fr-back { margin: 10px 0 4px; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--ink-4);
-  background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.rm .fr-back { margin: 10px 0 4px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--rule-strong);
+  background: var(--panel); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 
-@media (max-width: 768px) {
-  .fr { margin: 4px -10px 0; min-height: calc(100dvh - 96px); border-radius: 18px; }
+@media (min-width: 769px) {
+  .rm .mr-trail, .rm .mr-cta, .rm .mr-rail { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
+  .rm .mr-trail { border-radius: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fr.run .fr-dash, .fr.over .fr-time { animation: none; }
-  .fr-car, .fr-meter i { transition: none; }
+  .rm .mr-car, .rm .mr-bar i, .rm .mr-card, .rm .mr-fold summary::after { transition: none; }
 }

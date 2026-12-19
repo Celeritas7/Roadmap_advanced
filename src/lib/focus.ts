@@ -231,3 +231,204 @@ export function clock(ms: number): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`
 }
+
+// ── Morning roads ──────────────────────────────────────────────────────
+// The home screen groups open tasks from every roadmap into roads that fit
+// where you are, your mood, the minutes you have and the time of day. All of
+// it is read from tags; nothing here touches the store or the database.
+//   place  train | home | office   (live location through the hub, or a pick)
+//   mood   low | steady | fresh    (the energy check-in)
+// Optional tags make it exact: min:N, voice, pen, outside, morning, evening.
+
+export type RoadPlace = 'train' | 'home' | 'office'
+export type RoadMood = 'low' | 'steady' | 'fresh'
+export type RoadWhen = 'morning' | 'day' | 'evening'
+export type Situation = { place: RoadPlace; mood: RoadMood; budget: number; when: RoadWhen }
+export type RoadKey = 'quick' | 'listen' | 'read' | 'write' | 'speak' | 'phone' | 'deep' | 'desk' | 'move' | 'chores' | 'evening'
+export type RoadStop = { task: TaskRow; roadmap: string; hue: number; minutes: number; estimated: boolean }
+export type Road = { key: RoadKey; stops: RoadStop[]; more: RoadStop[]; minutes: number; score: number }
+export type Waiting = { reason: string; stops: RoadStop[] }
+
+export const ROAD_INFO: Record<RoadKey, { name: string; blurb: string }> = {
+  quick: { name: 'Quick review round', blurb: 'Each language’s quick review, back to back' },
+  listen: { name: 'Listening', blurb: 'Earphones in, eyes free' },
+  read: { name: 'Short reads', blurb: 'One short text per language' },
+  write: { name: 'Writing practice', blurb: 'Writing tests across languages' },
+  speak: { name: 'Speak aloud', blurb: 'Talking practice for a quiet room' },
+  phone: { name: 'Phone checks', blurb: 'Things you can do on the phone' },
+  deep: { name: 'Deep work', blurb: 'Longer tasks for the computer' },
+  desk: { name: 'Desk quick wins', blurb: 'Short tasks for the computer' },
+  move: { name: 'Move', blurb: 'Exercise' },
+  chores: { name: 'Home chores', blurb: 'Things to sort out at home' },
+  evening: { name: 'Wind down', blurb: 'Evening routine' },
+}
+export const PLACE_LABEL: Record<RoadPlace, string> = { train: 'Train', home: 'Home', office: 'Office' }
+const PLACE_CAN: Record<RoadPlace, string[]> = { train: [], home: ['laptop', 'voice', 'pen', 'home'], office: ['laptop', 'pen'] }
+
+const tagged = (t: Pick<TaskRow, 'tags'>, x: string) => t.tags.includes(x)
+const phoneOk = (t: Pick<TaskRow, 'tags'>) => tagged(t, 'phone-only') || tagged(t, 'audio-only')
+
+/** Open tasks that can be a stop: not done, parked, orphaned, a Weekly Focus idea note or an all-day habit. */
+export const roadPool = (tasks: TaskRow[]): TaskRow[] =>
+  tasks.filter((t) => t.kind === 'task' && !t.done && !['parked', 'orphaned', 'wf', 'all-day'].some((x) => tagged(t, x)) && !/\ball day\b/i.test(t.title))
+
+/** One stop per title: copies of a folder repeat the same task, so keep the copy with the most tags. */
+export function uniqueByTitle(tasks: TaskRow[]): TaskRow[] {
+  const best = new Map<string, TaskRow>()
+  for (const t of tasks) {
+    const k = t.title.trim().toLowerCase()
+    const b = best.get(k)
+    if (!b || t.tags.length > b.tags.length) best.set(k, t)
+  }
+  return tasks.filter((t) => best.get(t.title.trim().toLowerCase()) === t)
+}
+
+export function stopMinutes(t: Pick<TaskRow, 'tags' | 'title'>): { minutes: number; estimated: boolean } {
+  const tag = t.tags.find((x) => /^min:\d+$/.test(x))
+  if (tag) return { minutes: Number(tag.slice(4)), estimated: false }
+  const m = /(\d+)\s*-?\s*min\b/i.exec(t.title)
+  if (m) return { minutes: Number(m[1]), estimated: false }
+  if (tagged(t, 'deep-focus')) return { minutes: 45, estimated: true }
+  if (tagged(t, 'short-burst') || tagged(t, 'phone-only')) return { minutes: 10, estimated: true }
+  if (tagged(t, 'keyboard')) return { minutes: 20, estimated: true }
+  return { minutes: 15, estimated: true }
+}
+
+/** Morning or evening, from a tag or the title ("before bed", "tomorrow's", "11 pm"). */
+export function stopTime(t: Pick<TaskRow, 'tags' | 'title'>): 'morning' | 'evening' | null {
+  if (tagged(t, 'evening')) return 'evening'
+  if (tagged(t, 'morning')) return 'morning'
+  return /\b(evening|before bed|tomorrow|lights out|\d{1,2}\s*pm)\b/i.test(t.title) ? 'evening' : null
+}
+
+/** What a task needs, from its tags: the computer, talking out loud, pen and paper, going out, or home. */
+export function stopNeeds(t: Pick<TaskRow, 'tags'>): Set<string> {
+  const n = new Set<string>()
+  if (tagged(t, 'keyboard') || (tagged(t, 'dx') && !tagged(t, 'short-burst') && !phoneOk(t))) n.add('laptop')
+  if (tagged(t, 'voice') || tagged(t, 'ph-speaking')) n.add('voice')
+  if (tagged(t, 'pen') || (tagged(t, 'ph-writing') && !tagged(t, 'keyboard'))) n.add('pen')
+  if (tagged(t, 'outside')) n.add('out')
+  if ((tagged(t, 'home') || tagged(t, 'exercise')) && !tagged(t, 'train') && !phoneOk(t) && !tagged(t, 'lang') && !tagged(t, 'dx')) n.add('home')
+  return n
+}
+
+/** Why a task can't be a stop right now, or null when it fits. The train only takes tasks tagged for it or for the phone. */
+export function blockReason(t: Pick<TaskRow, 'tags' | 'title'>, s: Situation): string | null {
+  const n = stopNeeds(t), can = PLACE_CAN[s.place], when = stopTime(t), min = stopMinutes(t).minutes
+  if (when === 'evening' && s.when !== 'evening') return 'Evening task'
+  if (when === 'morning' && s.when === 'evening') return 'Morning task'
+  if (n.has('out')) return 'Done outside'
+  if (n.has('voice') && !can.includes('voice')) return s.place === 'train' ? 'Talking out loud on a train' : 'Talking out loud at work'
+  if (n.has('laptop') && !can.includes('laptop')) return 'Needs the computer'
+  if (n.has('pen') && !can.includes('pen')) return 'Needs pen and paper'
+  if (n.has('home') && !can.includes('home')) return 'Only at home'
+  if (s.place === 'train' && !tagged(t, 'train') && !tagged(t, 'phone-only')) return 'Not tagged for the train'
+  if (s.place === 'office' && (tagged(t, 'deep-focus') || min >= 30)) return 'Too long for a break'
+  if (s.mood === 'low' && tagged(t, 'deep-focus')) return 'Needs a fresh head'
+  if (s.mood === 'low' && (tagged(t, 'ph-writing') || n.has('voice'))) return 'Needs more energy'
+  if (min > s.budget) return `Longer than ${s.budget} min`
+  return null
+}
+
+/** The kind of practice a task is, so a road can mix roadmaps: all quick reviews together, all listening together. */
+export function roadKey(t: Pick<TaskRow, 'tags' | 'title'>): RoadKey {
+  if (stopTime(t) === 'evening') return 'evening'
+  if (tagged(t, 'ph-quick')) return 'quick'
+  if (tagged(t, 'ph-listening')) return 'listen'
+  if (tagged(t, 'ph-reading')) return 'read'
+  if (tagged(t, 'ph-writing')) return 'write'
+  if (tagged(t, 'ph-speaking')) return 'speak'
+  if (tagged(t, 'phone-only')) return 'phone'
+  if (stopNeeds(t).has('laptop')) return tagged(t, 'deep-focus') || stopMinutes(t).minutes >= 30 ? 'deep' : 'desk'
+  if (tagged(t, 'exercise')) return 'move'
+  return 'chores'
+}
+
+function roadScore(key: RoadKey, stops: RoadStop[], s: Situation): number {
+  let n = 0
+  for (const { task: t } of stops) {
+    if (s.place === 'train' && tagged(t, 'train')) n += 3
+    if (s.place === 'home' && tagged(t, 'home')) n += 1
+    if (tagged(t, 'high')) n += 4
+    if (t.streak > 0) n += 3
+    if (tagged(t, 'daily-routine') && s.when === 'morning') n += 2
+    if (s.mood === 'fresh' && tagged(t, 'deep-focus')) n += 8
+    if (s.mood === 'fresh' && (tagged(t, 'ph-writing') || tagged(t, 'ph-speaking'))) n += 4
+    if (s.mood === 'low' && (tagged(t, 'audio-only') || tagged(t, 'ph-quick'))) n += 3
+  }
+  if (['quick', 'listen', 'read', 'write', 'speak'].includes(key)) n += new Set(stops.map((x) => x.roadmap)).size * 2
+  if (key === 'evening' && s.when !== 'evening') n -= 50
+  return n / Math.sqrt(stops.length)
+}
+const stopOrder = (s: Situation) => (a: RoadStop, b: RoadStop) =>
+  (Number(tagged(b.task, 'high')) - Number(tagged(a.task, 'high'))) ||
+  (s.mood === 'fresh' ? Number(tagged(b.task, 'deep-focus')) - Number(tagged(a.task, 'deep-focus')) : 0) ||
+  ((b.task.streak || 0) - (a.task.streak || 0)) ||
+  (Number(tagged(b.task, 'daily-routine')) - Number(tagged(a.task, 'daily-routine'))) ||
+  (a.minutes - b.minutes)
+
+/** Roads for this situation, best first, each trimmed to the free minutes; the rest wait with a reason. */
+export function buildRoads(stops: RoadStop[], s: Situation): { roads: Road[]; waiting: Waiting[] } {
+  const groups = new Map<RoadKey, RoadStop[]>(), wait = new Map<string, RoadStop[]>()
+  for (const st of stops) {
+    const why = blockReason(st.task, s)
+    if (why) wait.set(why, [...(wait.get(why) ?? []), st])
+    else { const k = roadKey(st.task); groups.set(k, [...(groups.get(k) ?? []), st]) }
+  }
+  const roads: Road[] = []
+  for (const [key, list] of groups) {
+    list.sort(stopOrder(s))
+    const take: RoadStop[] = [], more: RoadStop[] = []
+    let sum = 0
+    for (const st of list) {
+      if (sum + st.minutes <= s.budget) { take.push(st); sum += st.minutes } else more.push(st)
+    }
+    if (take.length) roads.push({ key, stops: take, more, minutes: sum, score: roadScore(key, take, s) })
+  }
+  roads.sort((a, b) => b.score - a.score)
+  const waiting = [...wait].map(([reason, list]) => ({ reason, stops: list })).sort((a, b) => b.stops.length - a.stops.length)
+  return { roads, waiting }
+}
+
+/** One line on why a road fits. */
+export function roadWhy(road: Pick<Road, 'key' | 'stops'>, s: Situation): string {
+  const bits: string[] = [], L = road.stops.map((x) => x.task)
+  if (s.place === 'train') bits.push(L.every((t) => tagged(t, 'audio-only')) ? 'Earphones: fine when the train is full' : 'Phone only: no typing, no talking')
+  else bits.push(s.place === 'home' ? 'At home: everything works' : 'Office break: quiet and short')
+  if (L.some((t) => t.streak > 0)) bits.push('keeps a streak going')
+  if (L.some((t) => tagged(t, 'high'))) bits.push('high priority')
+  if (s.mood === 'low') bits.push('light enough for a low day')
+  if (s.mood === 'fresh' && L.some((t) => tagged(t, 'deep-focus') || tagged(t, 'ph-writing') || tagged(t, 'ph-speaking'))) bits.push('good use of a fresh head')
+  return bits.join(' · ')
+}
+
+/** The hub's place class as a road place: a café counts as a quiet break, being out as the phone-only road. */
+export function placeFromHub(cls: string): RoadPlace | null {
+  return cls === 'home' ? 'home' : cls === 'office' || cls === 'cafe' ? 'office' : cls === 'transit' || cls === 'out' ? 'train' : null
+}
+export const dayPartOf = (d: Date): RoadWhen => (d.getHours() < 11 ? 'morning' : d.getHours() < 17 ? 'day' : 'evening')
+export const moodOf = (e: Energy | undefined): RoadMood => (e === 'high' ? 'fresh' : e === 'low' ? 'low' : 'steady')
+export const energyOf = (m: RoadMood): Energy => (m === 'fresh' ? 'high' : m === 'low' ? 'low' : 'mid')
+
+// Device-local road state: the road you're driving today, a place pick (2 h) and your usual free minutes.
+const K_ROAD_RUN = 'rm-road-run'
+const K_ROAD_PLACE = 'rm-road-place'
+const K_ROAD_BUDGET = 'rm-road-budget'
+const PLACE_PICK_MS = 2 * 3600_000
+/** A road under way today. `last` = when the latest stop was ticked (minutes for the log count from it). */
+export type RoadRun = { day: string; key: RoadKey; start: number; ids: string[]; done: string[]; last?: number }
+export function readRoadRun(day: string): RoadRun | null {
+  const r = readJson<RoadRun>(K_ROAD_RUN)
+  return r && r.day === day && Array.isArray(r.ids) && Array.isArray(r.done) ? r : null
+}
+export const saveRoadRun = (r: RoadRun | null) => writeJson(K_ROAD_RUN, r)
+export function readRoadPlace(now = Date.now()): RoadPlace | null {
+  const p = readJson<{ place: RoadPlace; at: number }>(K_ROAD_PLACE)
+  return p && p.place in PLACE_CAN && now - p.at < PLACE_PICK_MS ? p.place : null
+}
+export const saveRoadPlace = (p: RoadPlace | null) => writeJson(K_ROAD_PLACE, p ? { place: p, at: Date.now() } : null)
+export function readRoadBudget(): number {
+  const n = readJson<number>(K_ROAD_BUDGET)
+  return typeof n === 'number' && n > 0 ? n : 20
+}
+export const saveRoadBudget = (m: number) => writeJson(K_ROAD_BUDGET, m)
