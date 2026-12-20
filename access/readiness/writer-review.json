@@ -56,20 +56,18 @@
     {
       "surface": "production",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "680c02f0bacc348f86abf32bb651ebb5027ffd15d80e1fc13a18230a2a0eaf78",
+      "sha256": "0de36965dc025843a603627c2d8839ab6e53f1e34c1cd5e32a993f74778894a4",
       "disposition": "production-native-delegator",
       "rationale": "Production focus-road home screen. It calls the existing store actions toggleTask, addLog and updateTask (the same paths TaskRow and the log sheet use) and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@6966","kind":"delegated-writer","operation":"toggleTask","target":null,"line":171,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"},
-        {"id":"delegated-writer@7016","kind":"delegated-writer","operation":"addLog","target":null,"line":172,"sha256":"37b4a83f2820f9e99d747f3ad957bcf40e121fe4dca8591f591869f180bd2d52"},
-        {"id":"delegated-writer@12489","kind":"delegated-writer","operation":"done","target":null,"line":274,"sha256":"96ba075074a3257a5d4bbc95c475fb743118a79cefb7c04c09f178cd428236e9"},
-        {"id":"delegated-writer@16304","kind":"delegated-writer","operation":"updateTask","target":null,"line":335,"sha256":"a2a34d63b1570f8904d731ac4fe63e08e530517adb3a2218982bc6f6e7172804"}
+        {"id":"delegated-writer@10591","kind":"delegated-writer","operation":"toggleTask","target":null,"line":176,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10633","kind":"delegated-writer","operation":"addLog","target":null,"line":177,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
       "surface": "production",
       "path": "src/features/focus/focus.css",
-      "sha256": "682a90862b5e28c66e7406a5841ced344b5fb505fb55d70b12be3efd46e2c146",
+      "sha256": "1a033d5e003fd3e9051d2903966573a21a31d918079274d55cafc8fd531a564a",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -499,7 +497,7 @@
     {
       "surface": "production",
       "path": "src/lib/focus.ts",
-      "sha256": "362833f73fba8e2b8943520108b6b1859761a13ac606fc5b2917b58b61fda88b",
+      "sha256": "26c8c6a3eb3d7d5d166e7c9579a0b62a74a4c49a36e383d5cd9ae7ad6fc843a4",
       "disposition": "production-non-writer",
       "rationale": "Focus-road helpers: time-window tags, lane ordering and the timer, skip, pick and away clocks. No server writer; its only side effects are local timer/skip/pick storage.",
       "sites": [
@@ -1454,7 +1452,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "83eea1e2c09ae4d3c0805b4cbe6c060fa88f6a2ca9f7fdb6a7e934c467298e92",
+      "sha256": "8fe2b5b4589a615abca4d264d7c187424d64a6215271e22ef2ad999e03160221",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1644,20 +1642,18 @@
     {
       "surface": "candidate",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "680c02f0bacc348f86abf32bb651ebb5027ffd15d80e1fc13a18230a2a0eaf78",
+      "sha256": "0de36965dc025843a603627c2d8839ab6e53f1e34c1cd5e32a993f74778894a4",
       "disposition": "candidate-checked-controller",
       "rationale": "Unchanged copy of the production focus-road screen. It calls the prepared store's toggleTask, addLog and updateTask actions and adds no direct server writer; any guards are the prepared store's own, not proven by this file. No hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@6966","kind":"delegated-writer","operation":"toggleTask","target":null,"line":171,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"},
-        {"id":"delegated-writer@7016","kind":"delegated-writer","operation":"addLog","target":null,"line":172,"sha256":"37b4a83f2820f9e99d747f3ad957bcf40e121fe4dca8591f591869f180bd2d52"},
-        {"id":"delegated-writer@12489","kind":"delegated-writer","operation":"done","target":null,"line":274,"sha256":"96ba075074a3257a5d4bbc95c475fb743118a79cefb7c04c09f178cd428236e9"},
-        {"id":"delegated-writer@16304","kind":"delegated-writer","operation":"updateTask","target":null,"line":335,"sha256":"a2a34d63b1570f8904d731ac4fe63e08e530517adb3a2218982bc6f6e7172804"}
+        {"id":"delegated-writer@10591","kind":"delegated-writer","operation":"toggleTask","target":null,"line":176,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10633","kind":"delegated-writer","operation":"addLog","target":null,"line":177,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
       "surface": "candidate",
       "path": "src/features/focus/focus.css",
-      "sha256": "682a90862b5e28c66e7406a5841ced344b5fb505fb55d70b12be3efd46e2c146",
+      "sha256": "1a033d5e003fd3e9051d2903966573a21a31d918079274d55cafc8fd531a564a",
       "disposition": "candidate-non-writer",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -2130,7 +2126,7 @@
     {
       "surface": "candidate",
       "path": "src/lib/focus.ts",
-      "sha256": "362833f73fba8e2b8943520108b6b1859761a13ac606fc5b2917b58b61fda88b",
+      "sha256": "26c8c6a3eb3d7d5d166e7c9579a0b62a74a4c49a36e383d5cd9ae7ad6fc843a4",
       "disposition": "candidate-non-writer",
       "rationale": "Unchanged copy of the production focus-road helpers. No server writer; local timer/skip/pick storage only.",
       "sites": [
@@ -3137,7 +3133,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "e510c8af4d848ec4cef929d45e680f36750026410129cdab2649ede1840db637",
+      "sha256": "c14104bdb606010c2969e7647e22f2e1820c04e97797e8f136827375b4b48a03",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
