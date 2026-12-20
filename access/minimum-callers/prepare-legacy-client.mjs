@@ -17,7 +17,7 @@ const pins=Object.freeze({
  'src/lib/capture.ts':'14132427d007adf5f87632afbe4c5578dceb41a2',
  'src/lib/category.ts':'3bd4de60214d4f99aaea0d5d480528898f690d01',
  'src/lib/dailyReset.ts':'9ec1c6727c367cb62c3d28ff400df60b62fc2c37',
- 'src/lib/focus.ts':'726f5789715c338f5ff1d7f30143d1017e9b87b8',
+ 'src/lib/focus.ts':'f8cd649a133256d07fbc780aaa62f17a34ba67e3',
  'src/lib/mirrorGuard.ts':'c25437fc167e5ce27abc054ed8c8f40285a0498c',
  'src/lib/rmHub.ts':'7b61c34569e24ad92babac93baba03afb0369666',
  'src/lib/rotation.ts':'5a845948ee53737b933ec5edfadc0aeb27a6998e',
