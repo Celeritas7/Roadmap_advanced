@@ -298,14 +298,14 @@ export function FocusHome() {
 
 // Roadmap colour per theme (focus.css sets the variables). Greens and yellows
 // are darkened and blues lightened so the number or link text keeps 4.5:1.
-/** Roads | Full road — the two faces of Home, switched like the header's views (App.tsx shows it on the full road too). */
-export function FocusRoadTabs({ active }: { active: 'home' | 'road' }) {
+/** Roads | Full road | Goals — the faces of Home, switched like the header's views (App.tsx shows it on the full road too). */
+export function FocusRoadTabs({ active }: { active: 'home' | 'road' | 'goals' }) {
   const setView = useStore((s) => s.setView)
   return (
     <div className="rm-tabs fr-tabs" role="tablist" aria-label="Home view">
-      {(['home', 'road'] as const).map((id) => (
+      {(['home', 'road', 'goals'] as const).map((id) => (
         <button key={id} type="button" role="tab" aria-selected={active === id} className={'rm-tab' + (active === id ? ' active' : '')} onClick={() => setView(id)}>
-          {id === 'home' ? 'Roads' : 'Full road'}
+          {id === 'home' ? 'Roads' : id === 'road' ? 'Full road' : 'Goals'}
         </button>
       ))}
     </div>

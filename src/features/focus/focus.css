@@ -194,7 +194,7 @@
 @media (max-width: 768px) {
   .rm .fr-top { margin-top: 12px; }
   /* the header's phone rule gives .rm-tabs order 2 and three columns */
-  .rm .fr-top .fr-tabs { order: 0; width: 100%; flex: 1 0 100%; grid-template-columns: repeat(2, 1fr); }
+  .rm .fr-top .fr-tabs { order: 0; width: 100%; flex: 1 0 100%; grid-template-columns: repeat(3, 1fr); }
   .rm .fr-top .fr-tabs .rm-tab { flex: 1; min-height: 44px; }
 }
 
