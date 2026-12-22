@@ -2,8 +2,8 @@
   "commit": "dbdc99206f2321f99ff7e7d28a09b099012d99c9",
   "sha256": {
     "index.html": "577739942619c0c8e01c1781904660772fda577c579f89c28f02c4b1499f65ca",
-    "src/App.tsx": "75318e27ae200f25ab0d76d785ee542232bbf9c474d53d598b1c1cddb107f5f2",
-    "src/store/useStore.ts": "76596c280591f64d6bd6e228ec8392532aad9abeda0c261a377d53fbc1e2c417",
+    "src/App.tsx": "9b2d23c52579c07fd139300409ea560c8debaaed2535a43598fb0953313dc776",
+    "src/store/useStore.ts": "d8fb5197fa409a0c8b7664361d5457a1bf8dbafb94ebf90109f59b3733084df8",
     "src/store/studySessions.ts": "87e09fca6591badb99238a057690364e8e4c889391c95a5242170857851a72b5",
     "src/features/plan/launch.ts": "c16c29b7f44d559253d1998ce0dac08594cdca59fa03a6c00bddae7222bc18dd",
     "src/lib/supabase.ts": "1aa6e98bf7e2d31013153cd60401143b2ce779c85e768840988b9e22fdbc4db6",

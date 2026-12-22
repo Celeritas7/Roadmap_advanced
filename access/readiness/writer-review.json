@@ -10,12 +10,12 @@
     {
       "surface": "production",
       "path": "src/App.tsx",
-      "sha256": "75318e27ae200f25ab0d76d785ee542232bbf9c474d53d598b1c1cddb107f5f2",
+      "sha256": "9b2d23c52579c07fd139300409ea560c8debaaed2535a43598fb0953313dc776",
       "disposition": "production-native-delegator",
       "rationale": "Production startup invokes the native store, legacy hub and reminder lifetime. No app-entry retirement or deployed-client closure is established.",
       "sites": [
-        {"id":"delegated-writer@2616","kind":"delegated-writer","operation":"startTaskBroadcasts","target":null,"line":58,"sha256":"50282f0d6851272b6ca0f06b6f361bc9ab8099c995d2b6c753166cf477c4ae13"},
-        {"id":"delegated-writer@3283","kind":"delegated-writer","operation":"bootHub","target":null,"line":73,"sha256":"1fb5d6af4fed7e7b19abf6254a58436ee90dda50ba46a23feaac7d1c85574ca5"}
+        {"id":"delegated-writer@2683","kind":"delegated-writer","operation":"startTaskBroadcasts","target":null,"line":59,"sha256":"50282f0d6851272b6ca0f06b6f361bc9ab8099c995d2b6c753166cf477c4ae13"},
+        {"id":"delegated-writer@3350","kind":"delegated-writer","operation":"bootHub","target":null,"line":74,"sha256":"1fb5d6af4fed7e7b19abf6254a58436ee90dda50ba46a23feaac7d1c85574ca5"}
       ]
     },
     {
@@ -55,8 +55,19 @@
     },
     {
       "surface": "production",
+      "path": "src/features/focus/CrossingRoads.tsx",
+      "sha256": "b574f10061535dc7892dd9e774dec74b0baceb730c8773e6d105939f49c82ec6",
+      "disposition": "production-native-delegator",
+      "rationale": "Production goal-roads screen. It calls the existing store action toggleTask (the same path TaskRow uses), keeps only its goal pick in local storage and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
+      "sites": [
+        {"id":"local-state-mutation@775","kind":"local-state-mutation","operation":"setItem","target":null,"line":14,"sha256":"a1c327a40e9e511aaef364961d0f49ae1efc43a238d46b22b7c7839dce38c75b"},
+        {"id":"delegated-writer@4071","kind":"delegated-writer","operation":"toggleTask","target":null,"line":80,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"}
+      ]
+    },
+    {
+      "surface": "production",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "0de36965dc025843a603627c2d8839ab6e53f1e34c1cd5e32a993f74778894a4",
+      "sha256": "53a871a5b3ce925929b4d8ff7c328b92669b1657ec327cec894cf5ef098b9c66",
       "disposition": "production-native-delegator",
       "rationale": "Production focus-road home screen. It calls the existing store actions toggleTask, addLog and updateTask (the same paths TaskRow and the log sheet use) and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
@@ -66,8 +77,16 @@
     },
     {
       "surface": "production",
+      "path": "src/features/focus/crossing.css",
+      "sha256": "a5b95932395639498aec14f2f5d1e8d4fadcc4e2feb4a4a1a9ad00818db18dbe",
+      "disposition": "production-non-writer",
+      "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
+      "sites": []
+    },
+    {
+      "surface": "production",
       "path": "src/features/focus/focus.css",
-      "sha256": "1a033d5e003fd3e9051d2903966573a21a31d918079274d55cafc8fd531a564a",
+      "sha256": "b188171fd2baa5a43475e75a352146f0305ad7b4914acdf67a1025fc81a189f5",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -449,7 +468,7 @@
     {
       "surface": "production",
       "path": "src/index.css",
-      "sha256": "e20c045f9992caba395711200e4761c42d2073dc9a06e21888c263cc8af2116d",
+      "sha256": "c059de0ad7e00c8485f6a98e660f5f40ab8d3e5b372ce8d6c68f9e67f9c091bf",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -484,6 +503,14 @@
       "sha256": "81c3939b5fc4f5b3a534ee3ce29ea6763481892ea383e6e2bab851968f56ef0a",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
+      "sites": []
+    },
+    {
+      "surface": "production",
+      "path": "src/lib/crossing.ts",
+      "sha256": "10b6a64f094a74c4e1f7050a163cd9e8bade983997f9350ac6fea052be575938",
+      "disposition": "production-non-writer",
+      "rationale": "Pure goal-road layout helpers. No store import, no storage and no server writer; exact bytes and census are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
     },
     {
@@ -783,39 +810,39 @@
     {
       "surface": "production",
       "path": "src/store/useStore.ts",
-      "sha256": "76596c280591f64d6bd6e228ec8392532aad9abeda0c261a377d53fbc1e2c417",
+      "sha256": "d8fb5197fa409a0c8b7664361d5457a1bf8dbafb94ebf90109f59b3733084df8",
       "disposition": "production-native-delegator",
       "rationale": "Production optimistic native writer callers, daily reset, comparison/session delegates and name-based Captured/category folder inference remain. Explicit folder decisions and installed writer closure are separate gates.",
       "sites": [
-        {"id":"delegated-writer@6867","kind":"delegated-writer","operation":"updateComparison","target":null,"line":189,"sha256":"ab5ee6550c0b57a5a0cb16bcf57c59d2e327735c29499af2d49a2d0d91cb554c"},
-        {"id":"delegated-writer@7174","kind":"delegated-writer","operation":"updateComparison","target":null,"line":194,"sha256":"bfdc767dc0b77054bb2e31b930713c92a0053a89bf7f85ec4ca34b330e83e137"},
-        {"id":"delegated-writer@8531","kind":"delegated-writer","operation":"runDailyReset","target":null,"line":232,"sha256":"71ef4acc9b36730cf2dfba387be9c6ef683519726c538e3e2b042dd29986279f"},
-        {"id":"delegated-writer@8591","kind":"delegated-writer","operation":"runDailyReset","target":null,"line":233,"sha256":"71ef4acc9b36730cf2dfba387be9c6ef683519726c538e3e2b042dd29986279f"},
-        {"id":"delegated-writer@9723","kind":"delegated-writer","operation":"tickMirror","target":null,"line":259,"sha256":"3dc89c88ff8ec8c65e2f6d47f2192f632bad77416ee628e5a7a3aeb7809bc4f7"},
-        {"id":"delegated-writer@10424","kind":"delegated-writer","operation":"updateTask","target":null,"line":279,"sha256":"a21105d78952c6b8e8f75dbb83d35d49b0f7d96158187098d69d75188c1f9203"},
-        {"id":"delegated-writer@10540","kind":"delegated-writer","operation":"markDone","target":null,"line":281,"sha256":"8be3aeeeec0ca2e98b7be153417c261a08e1e7eea54aedb82a97a7d356c3b344"},
-        {"id":"delegated-writer@11245","kind":"delegated-writer","operation":"completeSessionManually","target":null,"line":294,"sha256":"9cef9c98590a1ce69066289d88a54469528c49fa0ee1b7a064af3546276220a4"},
-        {"id":"delegated-writer@11347","kind":"delegated-writer","operation":"uncompleteSessionToday","target":null,"line":296,"sha256":"553c44acc1c3e1837c013b108b7344cfff35c17c32b4578bb0d882a39ab53074"},
-        {"id":"delegated-writer@12054","kind":"delegated-writer","operation":"insertTask","target":null,"line":325,"sha256":"32a1739dcb3aeda249d502861d51703b50263bc070c86073718fb787a4fd88fa"},
-        {"id":"delegated-writer@12866","kind":"delegated-writer","operation":"insertTask","target":null,"line":353,"sha256":"f5e77b30de9bccad31d2388166c7cab0d7a3e6606c9486a0ac92c4068731f08b"},
-        {"id":"delegated-writer@13296","kind":"delegated-writer","operation":"updateTask","target":null,"line":366,"sha256":"a21105d78952c6b8e8f75dbb83d35d49b0f7d96158187098d69d75188c1f9203"},
-        {"id":"delegated-writer@13939","kind":"delegated-writer","operation":"updateTask","target":null,"line":382,"sha256":"a72ba84d1cb00dd4caa7c5cdf8e534317d25329effc83b395f77e047a02489fe"},
-        {"id":"delegated-writer@14816","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":404,"sha256":"d89b73ee1d063e11e766f0da92d505eec57f37ba5914a0ad465e46c8f960e9b7"},
-        {"id":"delegated-writer@15581","kind":"delegated-writer","operation":"deleteTask","target":null,"line":424,"sha256":"4c191c6d38976b94fa66858060060026884eb689743c3e43429034380d8fe517"},
-        {"id":"local-state-mutation@15852","kind":"local-state-mutation","operation":"setItem","target":null,"line":436,"sha256":"090f33c1b1a8fee21ee90984395bbd215da485cfb92de8407c9897cb396db198"},
-        {"id":"delegated-writer@16392","kind":"delegated-writer","operation":"updateTask","target":null,"line":452,"sha256":"c362bf742d87327b3190bd356df31545f75fa38e39c5ba8c0a1efe33fe7d5bc9"},
-        {"id":"delegated-writer@17409","kind":"delegated-writer","operation":"reorderTasks","target":null,"line":477,"sha256":"e76736f0bb4fd50ee4a88aee2053baa157f7d349cc307fb48265490651913549"},
-        {"id":"delegated-writer@18296","kind":"delegated-writer","operation":"insertLog","target":null,"line":507,"sha256":"ce20f06a3fd1f1e64012feab3e0e489182006b2361e4283d646f5f36661cd3f9"},
-        {"id":"delegated-writer@18659","kind":"delegated-writer","operation":"deleteLog","target":null,"line":520,"sha256":"ed4001f81704fc9b7f544302842c736b3df3892c6d9e801bead8f7f044aa0137"},
-        {"id":"delegated-writer@19005","kind":"delegated-writer","operation":"insertResource","target":null,"line":531,"sha256":"8e397f995273814109ba9b859f532358e6f2e74daacef3ed98b3413b694aed00"},
-        {"id":"delegated-writer@19374","kind":"delegated-writer","operation":"deleteResource","target":null,"line":543,"sha256":"ac4e919a0497456758deaad9e4c18dadf0e6c8b1188cc9517c725b34aa56480c"},
-        {"id":"delegated-writer@19854","kind":"delegated-writer","operation":"upsertSettings","target":null,"line":558,"sha256":"36ec398379223136b08578c6a4bc1c8975d94a1874640a65073448764419b7ea"},
-        {"id":"delegated-writer@22229","kind":"delegated-writer","operation":"updateTask","target":null,"line":617,"sha256":"4247252ea0108866d26b13c2dc20eadebc8820b40c851bc158141f88ccc5da7f"},
-        {"id":"delegated-writer@22956","kind":"delegated-writer","operation":"doCapture","target":null,"line":632,"sha256":"2a60310811a34b61ec30d59adddc59f6e579dd95014dd267514dec7310f00d69"},
-        {"id":"delegated-writer@23103","kind":"delegated-writer","operation":"doCapture","target":null,"line":637,"sha256":"2a60310811a34b61ec30d59adddc59f6e579dd95014dd267514dec7310f00d69"},
-        {"id":"delegated-writer@23646","kind":"delegated-writer","operation":"addFolder","target":null,"line":651,"sha256":"fd6cd2907363921633eb4f0498e02c80de454673e06c606cced300c8f174e1a3"},
-        {"id":"delegated-writer@23743","kind":"delegated-writer","operation":"addFolder","target":null,"line":652,"sha256":"16dae94329810185e4d61fad9a65bf46bd8701666470693239f8e3ddfa87ebac"},
-        {"id":"delegated-writer@23808","kind":"delegated-writer","operation":"addTask","target":null,"line":653,"sha256":"9c97916e7f8c912e1fa069f6470c0203cefa570c87d4a9db16dba286d8a3df0c"}
+        {"id":"delegated-writer@6877","kind":"delegated-writer","operation":"updateComparison","target":null,"line":189,"sha256":"ab5ee6550c0b57a5a0cb16bcf57c59d2e327735c29499af2d49a2d0d91cb554c"},
+        {"id":"delegated-writer@7184","kind":"delegated-writer","operation":"updateComparison","target":null,"line":194,"sha256":"bfdc767dc0b77054bb2e31b930713c92a0053a89bf7f85ec4ca34b330e83e137"},
+        {"id":"delegated-writer@8541","kind":"delegated-writer","operation":"runDailyReset","target":null,"line":232,"sha256":"71ef4acc9b36730cf2dfba387be9c6ef683519726c538e3e2b042dd29986279f"},
+        {"id":"delegated-writer@8601","kind":"delegated-writer","operation":"runDailyReset","target":null,"line":233,"sha256":"71ef4acc9b36730cf2dfba387be9c6ef683519726c538e3e2b042dd29986279f"},
+        {"id":"delegated-writer@9733","kind":"delegated-writer","operation":"tickMirror","target":null,"line":259,"sha256":"3dc89c88ff8ec8c65e2f6d47f2192f632bad77416ee628e5a7a3aeb7809bc4f7"},
+        {"id":"delegated-writer@10434","kind":"delegated-writer","operation":"updateTask","target":null,"line":279,"sha256":"a21105d78952c6b8e8f75dbb83d35d49b0f7d96158187098d69d75188c1f9203"},
+        {"id":"delegated-writer@10550","kind":"delegated-writer","operation":"markDone","target":null,"line":281,"sha256":"8be3aeeeec0ca2e98b7be153417c261a08e1e7eea54aedb82a97a7d356c3b344"},
+        {"id":"delegated-writer@11255","kind":"delegated-writer","operation":"completeSessionManually","target":null,"line":294,"sha256":"9cef9c98590a1ce69066289d88a54469528c49fa0ee1b7a064af3546276220a4"},
+        {"id":"delegated-writer@11357","kind":"delegated-writer","operation":"uncompleteSessionToday","target":null,"line":296,"sha256":"553c44acc1c3e1837c013b108b7344cfff35c17c32b4578bb0d882a39ab53074"},
+        {"id":"delegated-writer@12064","kind":"delegated-writer","operation":"insertTask","target":null,"line":325,"sha256":"32a1739dcb3aeda249d502861d51703b50263bc070c86073718fb787a4fd88fa"},
+        {"id":"delegated-writer@12876","kind":"delegated-writer","operation":"insertTask","target":null,"line":353,"sha256":"f5e77b30de9bccad31d2388166c7cab0d7a3e6606c9486a0ac92c4068731f08b"},
+        {"id":"delegated-writer@13306","kind":"delegated-writer","operation":"updateTask","target":null,"line":366,"sha256":"a21105d78952c6b8e8f75dbb83d35d49b0f7d96158187098d69d75188c1f9203"},
+        {"id":"delegated-writer@13949","kind":"delegated-writer","operation":"updateTask","target":null,"line":382,"sha256":"a72ba84d1cb00dd4caa7c5cdf8e534317d25329effc83b395f77e047a02489fe"},
+        {"id":"delegated-writer@14826","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":404,"sha256":"d89b73ee1d063e11e766f0da92d505eec57f37ba5914a0ad465e46c8f960e9b7"},
+        {"id":"delegated-writer@15591","kind":"delegated-writer","operation":"deleteTask","target":null,"line":424,"sha256":"4c191c6d38976b94fa66858060060026884eb689743c3e43429034380d8fe517"},
+        {"id":"local-state-mutation@15862","kind":"local-state-mutation","operation":"setItem","target":null,"line":436,"sha256":"090f33c1b1a8fee21ee90984395bbd215da485cfb92de8407c9897cb396db198"},
+        {"id":"delegated-writer@16402","kind":"delegated-writer","operation":"updateTask","target":null,"line":452,"sha256":"c362bf742d87327b3190bd356df31545f75fa38e39c5ba8c0a1efe33fe7d5bc9"},
+        {"id":"delegated-writer@17419","kind":"delegated-writer","operation":"reorderTasks","target":null,"line":477,"sha256":"e76736f0bb4fd50ee4a88aee2053baa157f7d349cc307fb48265490651913549"},
+        {"id":"delegated-writer@18306","kind":"delegated-writer","operation":"insertLog","target":null,"line":507,"sha256":"ce20f06a3fd1f1e64012feab3e0e489182006b2361e4283d646f5f36661cd3f9"},
+        {"id":"delegated-writer@18669","kind":"delegated-writer","operation":"deleteLog","target":null,"line":520,"sha256":"ed4001f81704fc9b7f544302842c736b3df3892c6d9e801bead8f7f044aa0137"},
+        {"id":"delegated-writer@19015","kind":"delegated-writer","operation":"insertResource","target":null,"line":531,"sha256":"8e397f995273814109ba9b859f532358e6f2e74daacef3ed98b3413b694aed00"},
+        {"id":"delegated-writer@19384","kind":"delegated-writer","operation":"deleteResource","target":null,"line":543,"sha256":"ac4e919a0497456758deaad9e4c18dadf0e6c8b1188cc9517c725b34aa56480c"},
+        {"id":"delegated-writer@19864","kind":"delegated-writer","operation":"upsertSettings","target":null,"line":558,"sha256":"36ec398379223136b08578c6a4bc1c8975d94a1874640a65073448764419b7ea"},
+        {"id":"delegated-writer@22239","kind":"delegated-writer","operation":"updateTask","target":null,"line":617,"sha256":"4247252ea0108866d26b13c2dc20eadebc8820b40c851bc158141f88ccc5da7f"},
+        {"id":"delegated-writer@22966","kind":"delegated-writer","operation":"doCapture","target":null,"line":632,"sha256":"2a60310811a34b61ec30d59adddc59f6e579dd95014dd267514dec7310f00d69"},
+        {"id":"delegated-writer@23113","kind":"delegated-writer","operation":"doCapture","target":null,"line":637,"sha256":"2a60310811a34b61ec30d59adddc59f6e579dd95014dd267514dec7310f00d69"},
+        {"id":"delegated-writer@23656","kind":"delegated-writer","operation":"addFolder","target":null,"line":651,"sha256":"fd6cd2907363921633eb4f0498e02c80de454673e06c606cced300c8f174e1a3"},
+        {"id":"delegated-writer@23753","kind":"delegated-writer","operation":"addFolder","target":null,"line":652,"sha256":"16dae94329810185e4d61fad9a65bf46bd8701666470693239f8e3ddfa87ebac"},
+        {"id":"delegated-writer@23818","kind":"delegated-writer","operation":"addTask","target":null,"line":653,"sha256":"9c97916e7f8c912e1fa069f6470c0203cefa570c87d4a9db16dba286d8a3df0c"}
       ]
     },
     {
@@ -1452,7 +1479,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "8fe2b5b4589a615abca4d264d7c187424d64a6215271e22ef2ad999e03160221",
+      "sha256": "a5efaed374b38a3b037b35dda3c05409dea802d344473925cfd41d4400e37e51",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1602,7 +1629,7 @@
     {
       "surface": "candidate",
       "path": "src/App.tsx",
-      "sha256": "16e4b3f41328dd605d4183cfb07257171a825ee177f66eb71af4b26922f14df8",
+      "sha256": "0674b1d41febab82e1257baebc243f04df320ca64dd7fe49fa7424a6eba1b105",
       "disposition": "candidate-boundary",
       "rationale": "Prepared A5A entry/account lifecycle/owner-read/hold/transport boundary or its status presentation. Only the unchanged synthetic loopback candidate is reviewed; no hosted installation, production qualification or SQL closure follows.",
       "sites": []
@@ -1641,8 +1668,19 @@
     },
     {
       "surface": "candidate",
+      "path": "src/features/focus/CrossingRoads.tsx",
+      "sha256": "b574f10061535dc7892dd9e774dec74b0baceb730c8773e6d105939f49c82ec6",
+      "disposition": "candidate-checked-controller",
+      "rationale": "Production goal-roads screen. It calls the existing store action toggleTask (the same path TaskRow uses), keeps only its goal pick in local storage and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
+      "sites": [
+        {"id":"local-state-mutation@775","kind":"local-state-mutation","operation":"setItem","target":null,"line":14,"sha256":"a1c327a40e9e511aaef364961d0f49ae1efc43a238d46b22b7c7839dce38c75b"},
+        {"id":"delegated-writer@4071","kind":"delegated-writer","operation":"toggleTask","target":null,"line":80,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"}
+      ]
+    },
+    {
+      "surface": "candidate",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "0de36965dc025843a603627c2d8839ab6e53f1e34c1cd5e32a993f74778894a4",
+      "sha256": "53a871a5b3ce925929b4d8ff7c328b92669b1657ec327cec894cf5ef098b9c66",
       "disposition": "candidate-checked-controller",
       "rationale": "Unchanged copy of the production focus-road screen. It calls the prepared store's toggleTask, addLog and updateTask actions and adds no direct server writer; any guards are the prepared store's own, not proven by this file. No hosted write or admission permission is granted.",
       "sites": [
@@ -1652,8 +1690,16 @@
     },
     {
       "surface": "candidate",
+      "path": "src/features/focus/crossing.css",
+      "sha256": "a5b95932395639498aec14f2f5d1e8d4fadcc4e2feb4a4a1a9ad00818db18dbe",
+      "disposition": "candidate-non-writer",
+      "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
+      "sites": []
+    },
+    {
+      "surface": "candidate",
       "path": "src/features/focus/focus.css",
-      "sha256": "1a033d5e003fd3e9051d2903966573a21a31d918079274d55cafc8fd531a564a",
+      "sha256": "b188171fd2baa5a43475e75a352146f0305ad7b4914acdf67a1025fc81a189f5",
       "disposition": "candidate-non-writer",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -2039,7 +2085,7 @@
     {
       "surface": "candidate",
       "path": "src/index.css",
-      "sha256": "e20c045f9992caba395711200e4761c42d2073dc9a06e21888c263cc8af2116d",
+      "sha256": "c059de0ad7e00c8485f6a98e660f5f40ab8d3e5b372ce8d6c68f9e67f9c091bf",
       "disposition": "candidate-non-writer",
       "rationale": "Unchanged/generated presentation, type, helper or local-state asset without a reviewed direct server writer. Exact bytes are pinned; imports or delegated callbacks are not a whole-program reachability or authorization proof.",
       "sites": []
@@ -2113,6 +2159,14 @@
       "sha256": "81c3939b5fc4f5b3a534ee3ce29ea6763481892ea383e6e2bab851968f56ef0a",
       "disposition": "candidate-non-writer",
       "rationale": "Unchanged/generated presentation, type, helper or local-state asset without a reviewed direct server writer. Exact bytes are pinned; imports or delegated callbacks are not a whole-program reachability or authorization proof.",
+      "sites": []
+    },
+    {
+      "surface": "candidate",
+      "path": "src/lib/crossing.ts",
+      "sha256": "10b6a64f094a74c4e1f7050a163cd9e8bade983997f9350ac6fea052be575938",
+      "disposition": "candidate-non-writer",
+      "rationale": "Pure goal-road layout helpers. No store import, no storage and no server writer; exact bytes and census are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
     },
     {
@@ -3068,34 +3122,34 @@
     {
       "surface": "candidate",
       "path": "src/store/useStore.ts",
-      "sha256": "6898d9fdb78b69faa691741222ba7e17856513abb6a432458cf829eccb557816",
+      "sha256": "b23c4f412851d5a304877bfbc65d13abd6500515a84506c9aa7eab6359194706",
       "disposition": "candidate-checked-controller",
       "rationale": "Prepared native store delegates supported metadata, explicit-parent creation, structure, daily/session, comparison and log operations through guarded controllers. Unsupported legacy methods refuse before mutation. Presence does not authorize a hosted call.",
       "sites": [
-        {"id":"delegated-writer@9623","kind":"delegated-writer","operation":"tickMirror","target":null,"line":242,"sha256":"3dc89c88ff8ec8c65e2f6d47f2192f632bad77416ee628e5a7a3aeb7809bc4f7"},
-        {"id":"delegated-writer@9793","kind":"delegated-writer","operation":"setDailyTask","target":null,"line":250,"sha256":"b346f5a7d881f15d99403976b560f7b0e5a10f7f5ee9c57a85cc64affd38b8e0"},
-        {"id":"delegated-writer@9923","kind":"delegated-writer","operation":"markDone","target":null,"line":252,"sha256":"8be3aeeeec0ca2e98b7be153417c261a08e1e7eea54aedb82a97a7d356c3b344"},
-        {"id":"delegated-writer@10657","kind":"delegated-writer","operation":"updateTask","target":null,"line":273,"sha256":"a21105d78952c6b8e8f75dbb83d35d49b0f7d96158187098d69d75188c1f9203"},
-        {"id":"delegated-writer@10773","kind":"delegated-writer","operation":"markDone","target":null,"line":275,"sha256":"8be3aeeeec0ca2e98b7be153417c261a08e1e7eea54aedb82a97a7d356c3b344"},
-        {"id":"delegated-writer@11478","kind":"delegated-writer","operation":"completeSessionManually","target":null,"line":288,"sha256":"9cef9c98590a1ce69066289d88a54469528c49fa0ee1b7a064af3546276220a4"},
-        {"id":"delegated-writer@11580","kind":"delegated-writer","operation":"uncompleteSessionToday","target":null,"line":290,"sha256":"553c44acc1c3e1837c013b108b7344cfff35c17c32b4578bb0d882a39ab53074"},
-        {"id":"delegated-writer@12032","kind":"delegated-writer","operation":"saveTaskCreation","target":null,"line":306,"sha256":"db06304d6299a07ee5d3834b9140d1ade8c97796c6d2827335c2b6451b1be94b"},
-        {"id":"delegated-writer@12574","kind":"delegated-writer","operation":"saveTaskCreation","target":null,"line":323,"sha256":"d9d25a4b439f9bcdd5196908495ad0045d022d5d0d4f1c0fde0802b19a19890d"},
-        {"id":"delegated-writer@12752","kind":"delegated-writer","operation":"saveStructure","target":null,"line":330,"sha256":"fecc8304f6ce193051620b910d2ab95ecad5b53a9db4aac0c4d62e7b38f11c0d"},
-        {"id":"delegated-writer@12995","kind":"delegated-writer","operation":"editTaskMetadata","target":null,"line":334,"sha256":"df52b0b646b29d725df00056a2ea40fa00acf89c5e621d5b215340b3ce529593"},
-        {"id":"delegated-writer@13041","kind":"delegated-writer","operation":"moveTaskStructures","target":null,"line":334,"sha256":"31a932ac38ed6596977c8cab2394e1b6993b857d99d5f4aafe67bd6be2eef1b2"},
-        {"id":"delegated-writer@13255","kind":"delegated-writer","operation":"editTaskMetadata","target":null,"line":338,"sha256":"b410600973d821424d83940dc78cc5dd4135fc843f83f9959f323c7ed7949ff4"},
-        {"id":"delegated-writer@13296","kind":"delegated-writer","operation":"moveTaskStructures","target":null,"line":338,"sha256":"f5615cc4653df10e13f60f84921cfd1d9d78bfe0a082c8735ac5f7a914ad2b0f"},
-        {"id":"delegated-writer@13432","kind":"delegated-writer","operation":"queueTaskDeletion","target":null,"line":342,"sha256":"62d20c441ccaafb2d7ad511825ff68b01d3200fb8f5b63a7fa18c9d0a1790f3a"},
-        {"id":"delegated-writer@13561","kind":"delegated-writer","operation":"queueTaskDeletion","target":null,"line":346,"sha256":"b204e11ea303d16959483356e1a96f7d7d7c09c212aec7a831074216282f9edc"},
-        {"id":"local-state-mutation@13741","kind":"local-state-mutation","operation":"setItem","target":null,"line":353,"sha256":"090f33c1b1a8fee21ee90984395bbd215da485cfb92de8407c9897cb396db198"},
-        {"id":"delegated-writer@14281","kind":"delegated-writer","operation":"updateTask","target":null,"line":369,"sha256":"c362bf742d87327b3190bd356df31545f75fa38e39c5ba8c0a1efe33fe7d5bc9"},
-        {"id":"delegated-writer@14401","kind":"delegated-writer","operation":"reorderTaskStructure","target":null,"line":373,"sha256":"59e527920ab10d1b4ad61f113cdf7aeb3599afdfc88e3d6904fedd11e82a8d1e"},
-        {"id":"delegated-writer@15245","kind":"delegated-writer","operation":"saveDailyLog","target":null,"line":398,"sha256":"6e799bd07d87a3c73958f39fdf5de5917def276704fa06bc6eed68e49740fd1b"},
-        {"id":"delegated-writer@15680","kind":"delegated-writer","operation":"deleteLog","target":null,"line":410,"sha256":"ed4001f81704fc9b7f544302842c736b3df3892c6d9e801bead8f7f044aa0137"},
-        {"id":"delegated-writer@16216","kind":"delegated-writer","operation":"insertResource","target":null,"line":424,"sha256":"8e397f995273814109ba9b859f532358e6f2e74daacef3ed98b3413b694aed00"},
-        {"id":"delegated-writer@16748","kind":"delegated-writer","operation":"deleteResource","target":null,"line":439,"sha256":"ac4e919a0497456758deaad9e4c18dadf0e6c8b1188cc9517c725b34aa56480c"},
-        {"id":"delegated-writer@17257","kind":"delegated-writer","operation":"upsertSettings","target":null,"line":456,"sha256":"36ec398379223136b08578c6a4bc1c8975d94a1874640a65073448764419b7ea"}
+        {"id":"delegated-writer@9633","kind":"delegated-writer","operation":"tickMirror","target":null,"line":242,"sha256":"3dc89c88ff8ec8c65e2f6d47f2192f632bad77416ee628e5a7a3aeb7809bc4f7"},
+        {"id":"delegated-writer@9803","kind":"delegated-writer","operation":"setDailyTask","target":null,"line":250,"sha256":"b346f5a7d881f15d99403976b560f7b0e5a10f7f5ee9c57a85cc64affd38b8e0"},
+        {"id":"delegated-writer@9933","kind":"delegated-writer","operation":"markDone","target":null,"line":252,"sha256":"8be3aeeeec0ca2e98b7be153417c261a08e1e7eea54aedb82a97a7d356c3b344"},
+        {"id":"delegated-writer@10667","kind":"delegated-writer","operation":"updateTask","target":null,"line":273,"sha256":"a21105d78952c6b8e8f75dbb83d35d49b0f7d96158187098d69d75188c1f9203"},
+        {"id":"delegated-writer@10783","kind":"delegated-writer","operation":"markDone","target":null,"line":275,"sha256":"8be3aeeeec0ca2e98b7be153417c261a08e1e7eea54aedb82a97a7d356c3b344"},
+        {"id":"delegated-writer@11488","kind":"delegated-writer","operation":"completeSessionManually","target":null,"line":288,"sha256":"9cef9c98590a1ce69066289d88a54469528c49fa0ee1b7a064af3546276220a4"},
+        {"id":"delegated-writer@11590","kind":"delegated-writer","operation":"uncompleteSessionToday","target":null,"line":290,"sha256":"553c44acc1c3e1837c013b108b7344cfff35c17c32b4578bb0d882a39ab53074"},
+        {"id":"delegated-writer@12042","kind":"delegated-writer","operation":"saveTaskCreation","target":null,"line":306,"sha256":"db06304d6299a07ee5d3834b9140d1ade8c97796c6d2827335c2b6451b1be94b"},
+        {"id":"delegated-writer@12584","kind":"delegated-writer","operation":"saveTaskCreation","target":null,"line":323,"sha256":"d9d25a4b439f9bcdd5196908495ad0045d022d5d0d4f1c0fde0802b19a19890d"},
+        {"id":"delegated-writer@12762","kind":"delegated-writer","operation":"saveStructure","target":null,"line":330,"sha256":"fecc8304f6ce193051620b910d2ab95ecad5b53a9db4aac0c4d62e7b38f11c0d"},
+        {"id":"delegated-writer@13005","kind":"delegated-writer","operation":"editTaskMetadata","target":null,"line":334,"sha256":"df52b0b646b29d725df00056a2ea40fa00acf89c5e621d5b215340b3ce529593"},
+        {"id":"delegated-writer@13051","kind":"delegated-writer","operation":"moveTaskStructures","target":null,"line":334,"sha256":"31a932ac38ed6596977c8cab2394e1b6993b857d99d5f4aafe67bd6be2eef1b2"},
+        {"id":"delegated-writer@13265","kind":"delegated-writer","operation":"editTaskMetadata","target":null,"line":338,"sha256":"b410600973d821424d83940dc78cc5dd4135fc843f83f9959f323c7ed7949ff4"},
+        {"id":"delegated-writer@13306","kind":"delegated-writer","operation":"moveTaskStructures","target":null,"line":338,"sha256":"f5615cc4653df10e13f60f84921cfd1d9d78bfe0a082c8735ac5f7a914ad2b0f"},
+        {"id":"delegated-writer@13442","kind":"delegated-writer","operation":"queueTaskDeletion","target":null,"line":342,"sha256":"62d20c441ccaafb2d7ad511825ff68b01d3200fb8f5b63a7fa18c9d0a1790f3a"},
+        {"id":"delegated-writer@13571","kind":"delegated-writer","operation":"queueTaskDeletion","target":null,"line":346,"sha256":"b204e11ea303d16959483356e1a96f7d7d7c09c212aec7a831074216282f9edc"},
+        {"id":"local-state-mutation@13751","kind":"local-state-mutation","operation":"setItem","target":null,"line":353,"sha256":"090f33c1b1a8fee21ee90984395bbd215da485cfb92de8407c9897cb396db198"},
+        {"id":"delegated-writer@14291","kind":"delegated-writer","operation":"updateTask","target":null,"line":369,"sha256":"c362bf742d87327b3190bd356df31545f75fa38e39c5ba8c0a1efe33fe7d5bc9"},
+        {"id":"delegated-writer@14411","kind":"delegated-writer","operation":"reorderTaskStructure","target":null,"line":373,"sha256":"59e527920ab10d1b4ad61f113cdf7aeb3599afdfc88e3d6904fedd11e82a8d1e"},
+        {"id":"delegated-writer@15255","kind":"delegated-writer","operation":"saveDailyLog","target":null,"line":398,"sha256":"6e799bd07d87a3c73958f39fdf5de5917def276704fa06bc6eed68e49740fd1b"},
+        {"id":"delegated-writer@15690","kind":"delegated-writer","operation":"deleteLog","target":null,"line":410,"sha256":"ed4001f81704fc9b7f544302842c736b3df3892c6d9e801bead8f7f044aa0137"},
+        {"id":"delegated-writer@16226","kind":"delegated-writer","operation":"insertResource","target":null,"line":424,"sha256":"8e397f995273814109ba9b859f532358e6f2e74daacef3ed98b3413b694aed00"},
+        {"id":"delegated-writer@16758","kind":"delegated-writer","operation":"deleteResource","target":null,"line":439,"sha256":"ac4e919a0497456758deaad9e4c18dadf0e6c8b1188cc9517c725b34aa56480c"},
+        {"id":"delegated-writer@17267","kind":"delegated-writer","operation":"upsertSettings","target":null,"line":456,"sha256":"36ec398379223136b08578c6a4bc1c8975d94a1874640a65073448764419b7ea"}
       ]
     },
     {
@@ -3133,7 +3187,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "c14104bdb606010c2969e7647e22f2e1820c04e97797e8f136827375b4b48a03",
+      "sha256": "d4d9a42ea4cd9287c11d04fae7b6d70142b6d11b1db6d12ea7e9bccd12b5bcb5",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []

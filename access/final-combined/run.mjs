@@ -13,7 +13,7 @@ async function pinned(path,sha){
 const core=await pinned('../minimum-closure/managed-authority.mjs','2c0e85129c8a0c72bc6edc12ad779fb3b12a9746');
 const final=await pinned('../minimum-closure/final-transaction-fixture.mjs','a155058d8774b60f752334ec2baea187e0b430bf');
 await pinned('../private-package-successor/fixture.mjs','c5a6a72dd3200f7a826e57447307c33940618d6b');
-const signed=await pinned('../signed-cross-app/acceptance.mjs','6a49ae7406044a48da2a9617382c464f12fe3609');
+const signed=await pinned('../signed-cross-app/acceptance.mjs','e96462e03ed7275aa678de91dd220bd77826d97b');
 const tag=randomBytes(8).toString('hex'),fn='.combined-final-'+tag+'.mjs',sn='.combined-signed-'+tag+'.mjs';
 const corePath=fileURLToPath(new URL('../minimum-closure/.combined-run-'+tag+'.mjs',import.meta.url));
 const finalPath=fileURLToPath(new URL('../minimum-closure/'+fn,import.meta.url));

@@ -30,7 +30,7 @@ const pins=Object.freeze({
  'src/store/selectors.ts':'18a6f3e45899cac1dde3aa2043671f2271842a5b',
  'src/store/studySessions.ts':'29aa8cdb2f9bdf7ff39a9437f0b48b4ce7854c2b',
  'src/store/sync.ts':'9113002bc382943cb82883ab27173ae8580b345a',
- 'src/store/useStore.ts':'6474e25f9482ad7ee6505308128443d0c17b7f58',
+ 'src/store/useStore.ts':'240f55eed01699e19cdbfb9ddba0ee4c4f0d68f2',
  'src/types.ts':'5e8f1ef23e5582679b449058e46084dfa63ea97a',
  'src/vite-env.d.ts':'69d2e559c1c5e3c15c333dee3eb2bd1a6080a770',
 });
