@@ -27,7 +27,7 @@ PINS = {
     "minimum-closure/Roadmap_RM_A5C_final_authority.py": "2f06ba648be85fbe2f5b81ddb0f2b8cb8e3bb02d",
     "minimum-closure/Roadmap_RM_A5C_integrated_candidate.py": "c2bd818270e2ffeb6a305fd8fad89528c8c06267",
     "private-package-successor/local.mjs": "57db4bfc0013b5d7b50af23caa6b323e108c28ee",
-    "private-package-successor/compose.mjs": "7a70857eda6133b6b0c1c538f2b369fb6a15da17",
+    "private-package-successor/compose.mjs": "383441f3ad83ea5ce0187e633c7fa881de884fae",
     "checked-actions/component.sql": "2d568b450312753b208ec0b241146dcb31a85766",
     "akatsuki-compatibility/component.sql": "18751ed33970efee61a98ff528bd6702914935d4",
 }
