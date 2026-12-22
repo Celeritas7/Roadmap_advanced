@@ -2,8 +2,10 @@
 // Roads cross only where both hold the same task. Layout in lib/crossing.ts.
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from '../../store/useStore.ts'
-import { MAX_GOALS, defaultPick, goalsOf, isDone, layoutRoads, orderLanes, roadStops, type Node } from '../../lib/crossing.ts'
+import { MAX_GOALS, defaultPick, goalsOf, isDone, layoutRoads, linksFor, orderLanes, roadStops, type Node } from '../../lib/crossing.ts'
 import { FocusRoadTabs } from './FocusHome.tsx'
+import { launchResource } from '../plan/launch.ts'
+import type { ResourceRow } from '../../types.ts'
 import './crossing.css'
 
 const W = 360, ROW = 100, TOP = 30
@@ -15,6 +17,7 @@ const savePick = (v: string[]) => { try { localStorage.setItem(K_PICK, JSON.stri
 
 export function CrossingRoads() {
   const tree = useStore((s) => s.tree)
+  const resources = useStore((s) => s.resources)
   const toggleTask = useStore((s) => s.toggleTask)
   const goals = useMemo(() => goalsOf(tree), [tree])
   const [pick, setPick] = useState<string[] | null>(() => readPick())
@@ -71,6 +74,15 @@ export function CrossingRoads() {
   const steps = followed >= 0 ? mine(followed) : []
   const stepAt = current ? steps.findIndex((node) => node.id === current.id) : -1
 
+  const tasksOf = (node: Node) => node.stops.flatMap((s) => s.tasks)
+  const { links, borrowed } = current ? linksFor(tasksOf(current), tree, resources, matchMedia('(pointer: coarse)').matches) : { links: [], borrowed: false }
+  const launch = (node: Node, link: ResourceRow) => {
+    const tasks = tasksOf(node)
+    setSel(node.id)
+    setTicked((prev) => new Set([...prev, ...tasks.map((t) => t.id)]))   // keeps the stop on the road when the app reports it done
+    // a borrowed link still reports against the task on this road
+    launchResource(link, (tasks.find((t) => t.id === link.task_id) ?? tasks[0]).id)
+  }
   const mark = async (node: Node) => {
     const done = !nodeDone(node)
     const tasks = node.stops.flatMap((s) => s.tasks).filter((t) => t.done !== done)
@@ -173,6 +185,14 @@ export function CrossingRoads() {
             {current.roads.length === 2 && `Counts for ${names(current.roads)}. `}
             {current.also.length > 0 && `Also on ${names(current.also)}, too far apart to cross here.`}
           </p>
+          {links.length ? (
+            <div className="cr-links">
+              {links.slice(0, 3).map((l) => (
+                <button key={l.id} type="button" onClick={() => launch(current, l)}>{l.label || 'Open'}<span aria-hidden="true"> ↗</span></button>
+              ))}
+            </div>
+          ) : <p className="cr-nolink">No link saved yet</p>}
+          {borrowed && <p>Link borrowed from a task with the same name.</p>}
           <div className="cr-actions">
             {followed >= 0 && <button type="button" className="rm-btn" disabled={stepAt <= 0} onClick={() => setSel(steps[stepAt - 1].id)}>Previous</button>}
             <button type="button" className="cr-mark" disabled={busy} onClick={() => void mark(current)}>

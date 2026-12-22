@@ -13,7 +13,7 @@ const core=await pinned('../../minimum-closure/managed-authority.mjs','2c0e85129
 const final=await pinned('../../minimum-closure/final-transaction-fixture.mjs','a155058d8774b60f752334ec2baea187e0b430bf');
 await pinned('../../private-package-successor/fixture.mjs','c5a6a72dd3200f7a826e57447307c33940618d6b');
 await pinned('../../final-combined/caller-fixture.mjs','8b841656be7b238ba127e1915b09a6048e86bad2');
-const signed=await pinned('../combined/acceptance.mjs','1d2caac86bd0b0e090309d6a3832535fea115553');
+const signed=await pinned('../combined/acceptance.mjs','cf13c5c48cb6228421e7e96aa701a4b2cd7bf01c');
 await pinned('../combined/weekly-focus.mjs','c27242a6d91a7059dc73736498931dd63802d8ee');
 const tag=randomBytes(8).toString('hex'),fn='.containment-final-'+tag+'.mjs',sn='.containment-signed-'+tag+'.mjs';
 const corePath=fileURLToPath(new URL('../../minimum-closure/.containment-run-'+tag+'.mjs',import.meta.url));

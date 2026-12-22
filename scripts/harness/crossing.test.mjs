@@ -1,6 +1,6 @@
 // Unit test for the goal roads layout. Run: node --experimental-strip-types scripts/harness/crossing.test.mjs
 import assert from 'node:assert/strict'
-import { defaultPick, goalsOf, layoutRoads, orderLanes, roadStops } from '../../src/lib/crossing.ts'
+import { copiesOf, defaultPick, goalsOf, layoutRoads, linksFor, orderLanes, roadStops } from '../../src/lib/crossing.ts'
 
 const stop = (key) => ({ key, title: key, tasks: [] })
 const road = (s) => s.split(' ').filter(Boolean).map(stop)
@@ -46,3 +46,19 @@ assert.deepEqual(defaultPick(goals).slice(0, 2).sort(), ['languages', 'quick stu
 assert.deepEqual(orderLanes([goals[0], goals[2], goals[1]]).map((g) => g.key).indexOf('food') !== 1, true)
 assert.deepEqual(roadStops(goals[0], goals, new Set()).stops.map((s) => s.key), ['drill', 'shared one'])
 console.log('crossing: all checks passed')
+
+// launch links and copies
+{
+  const f = row('F1', null, 'group'), g = row('F2', null, 'group')
+  const a = row('App study', f.id), b = row(' app study', g.id), c = row('Other', g.id), w = row('App study', g.id, 'task', { tags: ['wf'] })
+  const rows = [f, g, a, b, c, w]
+  const link = (id, task_id, url, position = 0) => ({ id, task_id, url, position, label: id, kind: 'web', created_at: '' })
+  const res = [link('one', a.id, 'https://x.io/App/'), link('two', a.id, 'https://x.io/App/index.html', 1), link('three', a.id, 'https://x.io/App/#', 2), link('pc', a.id, 'http://localhost:5180/', 3)]
+  assert.deepEqual(copiesOf(rows, a.id).map((t) => t.id), [a.id, b.id])
+  assert.deepEqual(copiesOf(rows, w.id).map((t) => t.id), [w.id])            // a Weekly Focus mirror ticks only itself
+  assert.deepEqual(copiesOf(rows, 'gone'), [])
+  assert.deepEqual(linksFor([a], rows, res).links.map((l) => l.id), ['one', 'pc'])
+  assert.deepEqual(linksFor([a], rows, res, true), { links: [res[0]], borrowed: false })
+  assert.equal(linksFor([b], rows, res).borrowed, true)
+  assert.deepEqual(linksFor([c], rows, res), { links: [], borrowed: false })
+}

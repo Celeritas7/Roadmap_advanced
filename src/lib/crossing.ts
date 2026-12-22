@@ -1,6 +1,6 @@
 // Goal roads: one road per top folder, each with its own start and finish.
 // Two roads cross only where both hold the same task (same title). Pure: no store imports.
-import type { TaskRow } from '../types.ts'
+import type { ResourceRow, TaskRow } from '../types.ts'
 import { buildTree, type TreeNode } from './tree.ts'
 
 export const MAX_GOALS = 4
@@ -33,6 +33,34 @@ export function goalsOf(rows: TaskRow[]): Goal[] {
     root.children.forEach(walk)
   }
   return [...goals.values()].map((g) => g.goal).filter((g) => g.stops.length > 0)
+}
+
+/** Every copy of a task on the goal roads (same title), itself included. One task finished finishes them all. */
+export function copiesOf(rows: TaskRow[], id: string): TaskRow[] {
+  const self = rows.find((t) => t.id === id)
+  if (!self || self.kind === 'group') return []
+  const k = titleKey(self.title)
+  const onRoads = HIDDEN.some((x) => self.tags.includes(x)) ? [] : goalsOf(rows).flatMap((g) => g.stops).filter((s) => s.key === k).flatMap((s) => s.tasks)
+  return [self, ...onRoads.filter((t) => t.id !== id)]
+}
+
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i
+const sameUrl = (u: string) => u.trim().replace(/#$/, '').replace(/\/index\.html$/i, '/').toLowerCase()
+
+/** Launch links for a stop: its own, else those saved on a task with the same title.
+ *  `phone` drops localhost links, which only open on the computer running that app. */
+export function linksFor(tasks: TaskRow[], rows: TaskRow[], resources: ResourceRow[], phone = false): { links: ResourceRow[]; borrowed: boolean } {
+  const of = (ts: TaskRow[]) => {
+    const ids = new Set(ts.map((t) => t.id)), seen = new Set<string>()
+    return resources.filter((r) => ids.has(r.task_id) && !(phone && LOCAL.test(r.url)))
+      .sort((a, b) => a.position - b.position)
+      .filter((r) => { const u = sameUrl(r.url); return !seen.has(u) && !!seen.add(u) })
+  }
+  const own = of(tasks)
+  if (own.length || !tasks.length) return { links: own, borrowed: false }
+  const k = titleKey(tasks[0].title)
+  const twins = of(rows.filter((t) => t.kind !== 'group' && titleKey(t.title) === k))
+  return { links: twins, borrowed: twins.length > 0 }
 }
 
 export const isDone = (s: GoalStop) => s.tasks.every((t) => t.done)

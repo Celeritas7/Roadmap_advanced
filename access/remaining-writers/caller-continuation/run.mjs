@@ -9,9 +9,9 @@ assert.deepEqual(process.argv.slice(2),['--fixture']);
 const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
 const exact=(s,a,b)=>{assert.equal(s.split(a).length,2,'Saved-work fixture anchor drift: '+a);return s.replace(a,()=>b)};
 let source=await readFile(new URL('../successor/run.mjs',import.meta.url),'utf8');
-assert.equal(blob(source),'fb372945002fab5aa113f3793f473ba62921cfe1');
+assert.equal(blob(source),'274cb25ea0d5228f518b285dacc554ba637c3a69');
 source=exact(source,
- "const signed=await pinned('../combined/acceptance.mjs','1d2caac86bd0b0e090309d6a3832535fea115553');",
+ "const signed=await pinned('../combined/acceptance.mjs','cf13c5c48cb6228421e7e96aa701a4b2cd7bf01c');",
  "const {renderCallerAcceptance}=await import('./render.mjs');\nconst signed=await renderCallerAcceptance();");
 source=exact(source,"status:'PASS_COMPOSED_SIGNED_CONTAINMENT'","status:'PASS_SAVED_WORK_COMPLETE_PACKAGE'");
 // The retained core witness predates this source-shaped history dependency.

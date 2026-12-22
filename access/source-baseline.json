@@ -22,7 +22,7 @@
     "src/features/inbox/parts.tsx": "235af52cd1200b54a5d9fff25d16a3124ceee971f99d434b68bd2fd80c164797",
     "src/features/tree/Tree.tsx": "260529a952c94205566981c0fa4f7dd15740d627e54cf9123a5d345283a90802",
     "src/lib/suggester.ts": "e76c3c2d27b749c1109f55d9fe5fa377e225607248c484d2200e22fe9eaac008",
-    "src/lib/rmHub.ts": "df3961fab7c4f1cc15b3a7140a7d5bcf21cadd134d9ab2b9fd9c1882ada39f15",
+    "src/lib/rmHub.ts": "3a03548ba260d83adf3143fe962af85591aea0d2271efd81ac2394f3b4e9843b",
     "public/akatsuki/rm-adapter.js": "ebe3a2fae5903401a07e1b1fc33d7a609b940997142871a7e0bafb170f0b2805",
     "public/akatsuki/akatsuki-client.js": "a4bf06c7f9a3af335cf3e738569259be6e1c28b3c34ef1f8a78263ffe47decbb",
     "src/features/home/NowStrip.tsx": "913961d8d3e36828e7c5a3ffd95e4ad1acd6ce8e2bf58b879b2f71e8f6c1d820",

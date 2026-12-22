@@ -67,8 +67,8 @@
       "scope": "Inventory only: signed-in state subscription and login/logout transport; no Auth service qualification."
     },
     "src/lib/rmHub.ts": {
-      "gitBlob": "7b61c34569e24ad92babac93baba03afb0369666",
-      "sha256": "df3961fab7c4f1cc15b3a7140a7d5bcf21cadd134d9ab2b9fd9c1882ada39f15",
+      "gitBlob": "d1c7a1fe049a3618249b04e1dfcf6628573065ec",
+      "sha256": "3a03548ba260d83adf3143fe962af85591aea0d2271efd81ac2394f3b4e9843b",
       "scope": "Companion legacy-browser qualification: actual startup, stream task insert/update attempts and done-reply task-update refusal; orphan handling, session dispatch and general background loops are not qualified."
     },
     "src/lib/suggester.ts": {

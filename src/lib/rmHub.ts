@@ -5,13 +5,14 @@
 //   · mirrors pair through akatsuki_links (task_links dropped in 0006)
 // bootHub() runs once: signed in AND the store has loaded (App.tsx).
 import { supabase } from './supabase.ts'
-import { dayKey } from './dailyReset.ts'
+import { dayKey, isDaily } from './dailyReset.ts'
 import { PROJECT_BY_ID, applyVocabContexts } from '../seed.ts'
 import * as sync from '../store/sync.ts'
 import * as suggester from './suggester.ts'
 import type { HubPlace, HubReplyRow, HubTagRow, HubVisit, HubWhereNow, RmHubInstance, TaskRow, TaskUpdate, WfAddr } from '../types.ts'
 import type { useStore } from '../store/useStore.ts'
 import { browserMirrorDeps, createMirrorGuard } from './mirrorGuard.ts'
+import { copiesOf } from './crossing.ts'
 
 type Store = typeof useStore
 
@@ -228,6 +229,15 @@ async function tagOrphan(rmId: string) {
   if (row && !row.tags.includes(ORPHAN_TAG)) patchTree(await sync.updateTask(rmId, { tags: [...row.tags, ORPHAN_TAG] }))
 }
 
+/** A study app finished this task: tick it, and its same-title copies on the goal roads.
+ *  A daily task is ticked only for today; yesterday's report must not tick a box that has reset. */
+export async function tickFinished(taskId: string, day: string): Promise<void> {
+  for (const t of copiesOf(get().tree, taskId)) {
+    if (t.done || (isDaily(t) && day !== dayKey())) continue
+    await get().toggleTask(t.id)   // throws on a failed save → the hub row stays pending and is retried
+  }
+}
+
 // session.completed → the existing roadmap_complete_session logic, from the
 // stream instead of the study app calling the RPC.
 async function onSession(p: Record<string, unknown>): Promise<void> {
@@ -242,7 +252,8 @@ async function onSession(p: Record<string, unknown>): Promise<void> {
     p_verification: String(p.verification ?? 'app'),
   })
   if (error) throw error
-  void get().refreshSessions()
+  await get().refreshSessions()   // first, so toggleTask sees the app's proof and doesn't relabel it 'manual'
+  await tickFinished(taskId, String(p.day_key ?? dayKey()))
 }
 
 // ── task.done round trip ────────────────────────────────────────────────
