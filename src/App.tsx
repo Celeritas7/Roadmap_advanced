@@ -22,6 +22,7 @@ import { bootHub } from './lib/rmHub.ts'
 import { startTaskBroadcasts } from './lib/taskReminders.ts'
 import { NowStrip } from './features/home/NowStrip.tsx'
 import { FocusHome, FocusRoadTabs } from './features/focus/FocusHome.tsx'
+import { CrossingRoads } from './features/focus/CrossingRoads.tsx'
 import { InboxView } from './features/inbox/InboxView.tsx'
 import { CaptureSheet } from './features/capture/CaptureSheet.tsx'
 import { SearchSheet } from './features/search/SearchSheet.tsx'
@@ -158,8 +159,8 @@ export default function App() {
         {ready && !loadFailed && <CompareSheet />}
         <header className="rm-header">
           <Header />
-          {view !== 'home' && view !== 'road' && <RolesTier />}
-          {view !== 'home' && <Subbar />}
+          {view !== 'home' && view !== 'road' && view !== 'goals' && <RolesTier />}
+          {view !== 'home' && view !== 'goals' && <Subbar />}
         </header>
         <main className="rm-pad">
           {loading ? (
@@ -196,6 +197,8 @@ export default function App() {
                   <NowStrip />
                   <HomeView />
                 </>
+              ) : view === 'goals' ? (
+                <CrossingRoads />
               ) : view === 'inbox' ? (
                 <InboxView />
               ) : (
