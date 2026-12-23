@@ -260,12 +260,12 @@
     {
       "surface": "production",
       "path": "src/features/plan/LaunchPopover.tsx",
-      "sha256": "06343b4fe7b7c6be06ae76cdb99164cbdef709e372f3dbe60c4000726668361c",
+      "sha256": "7adda97b1769f82695bd28b5ff7ecf5f43f5ebdc1a69339f5f48f317de08d826",
       "disposition": "production-native-delegator",
       "rationale": "Production UI caller of existing store/session/hub writer paths. Exact source presence is reviewed; account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@2190","kind":"delegated-writer","operation":"addResource","target":null,"line":61,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
-        {"id":"delegated-writer@3974","kind":"delegated-writer","operation":"deleteResource","target":null,"line":109,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
+        {"id":"delegated-writer@2386","kind":"delegated-writer","operation":"addResource","target":null,"line":66,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
+        {"id":"delegated-writer@4274","kind":"delegated-writer","operation":"deleteResource","target":null,"line":119,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
       ]
     },
     {
@@ -287,13 +287,13 @@
     {
       "surface": "production",
       "path": "src/features/plan/launch.ts",
-      "sha256": "c16c29b7f44d559253d1998ce0dac08594cdca59fa03a6c00bddae7222bc18dd",
+      "sha256": "028a9fb31950339d7911640c695d7ed6963f0908ed032b4c71bfb20193ade57b",
       "disposition": "production-native-delegator",
       "rationale": "Production UI caller of existing store/session/hub writer paths. Exact source presence is reviewed; account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@2218","kind":"delegated-writer","operation":"startSession","target":null,"line":61,"sha256":"6e54a70295b41c0b615520420221ade34818203316e75445b034af97e10c16ca"},
-        {"id":"delegated-writer@3223","kind":"delegated-writer","operation":"remove","target":null,"line":87,"sha256":"fd902dd91c9c7c67aac9ca0ad33ffd291b563aa6e10370b583b0bacf51ead7d9"},
-        {"id":"delegated-writer@3277","kind":"delegated-writer","operation":"remove","target":null,"line":88,"sha256":"de5e2bcdc5bde08fa3ae632535fbcbed035de9919b71325b13c7481f918ee501"}
+        {"id":"delegated-writer@2265","kind":"delegated-writer","operation":"startSession","target":null,"line":62,"sha256":"6e54a70295b41c0b615520420221ade34818203316e75445b034af97e10c16ca"},
+        {"id":"delegated-writer@3419","kind":"delegated-writer","operation":"remove","target":null,"line":92,"sha256":"fd902dd91c9c7c67aac9ca0ad33ffd291b563aa6e10370b583b0bacf51ead7d9"},
+        {"id":"delegated-writer@3473","kind":"delegated-writer","operation":"remove","target":null,"line":93,"sha256":"de5e2bcdc5bde08fa3ae632535fbcbed035de9919b71325b13c7481f918ee501"}
       ]
     },
     {
@@ -468,7 +468,7 @@
     {
       "surface": "production",
       "path": "src/index.css",
-      "sha256": "9d7bdc715e05573601067054e5e2ea733ca97e8fa670636615ff10e18ba8dc81",
+      "sha256": "51aef506aebff130f48da2a1bdb677e6d2f07c6f498711d23626d654d22e59ce",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -508,7 +508,7 @@
     {
       "surface": "production",
       "path": "src/lib/crossing.ts",
-      "sha256": "41b0675c423717b6271c602afa07fd977126cdb5c55048dcac346fce4938f59b",
+      "sha256": "285f6d62107d72f41dc5ebea937d1ee0340709bdb91044d182c83e591a84b8af",
       "disposition": "production-non-writer",
       "rationale": "Pure goal-road layout helpers. No store import, no storage and no server writer; exact bytes and census are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -1489,7 +1489,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "5388b902508ae193fd28a9d7d1df13de50458d41c6eda676313f164e285a835c",
+      "sha256": "a19c82f839b729264a367fe75778662bf290a97998c74d0caa4a391ad8b939d3",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1889,12 +1889,12 @@
     {
       "surface": "candidate",
       "path": "src/features/plan/LaunchPopover.tsx",
-      "sha256": "4ab7cb42e59b1306dc3413a6670a3ddddadbebff26ff798dadd3c17e7ff8c6b5",
+      "sha256": "6f91b57c305d861b1175e650d5024d66b160997f5542c16f56987c90afba45ac",
       "disposition": "candidate-checked-controller",
       "rationale": "Prepared native controller or its caller, with owner-token/generation, complete-read and recovery-hold guards and a bounded fixture RPC allowlist. Supported operations remain distinct from disabled controls; no hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@2337","kind":"delegated-writer","operation":"addResource","target":null,"line":63,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
-        {"id":"delegated-writer@4358","kind":"delegated-writer","operation":"deleteResource","target":null,"line":113,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
+        {"id":"delegated-writer@2533","kind":"delegated-writer","operation":"addResource","target":null,"line":68,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
+        {"id":"delegated-writer@4658","kind":"delegated-writer","operation":"deleteResource","target":null,"line":123,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
       ]
     },
     {
@@ -1916,13 +1916,13 @@
     {
       "surface": "candidate",
       "path": "src/features/plan/launch.ts",
-      "sha256": "e8bd3e97c13fc2c0753e22a5cad709aea5ff38818903ecd13065e3a2362cb588",
+      "sha256": "39d3472823f3f942846e0dfff07d89cb380cbbbd5124ffc013a47cfb8ae8a7ca",
       "disposition": "candidate-checked-controller",
       "rationale": "Prepared native controller or its caller, with owner-token/generation, complete-read and recovery-hold guards and a bounded fixture RPC allowlist. Supported operations remain distinct from disabled controls; no hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@2079","kind":"delegated-writer","operation":"startSession","target":null,"line":39,"sha256":"3250f7b0d4db0b1b5b4acd83cc5a35307c414ece55f8b67752beeb34ee97223a"},
-        {"id":"delegated-writer@3192","kind":"delegated-writer","operation":"remove","target":null,"line":65,"sha256":"fd902dd91c9c7c67aac9ca0ad33ffd291b563aa6e10370b583b0bacf51ead7d9"},
-        {"id":"delegated-writer@3246","kind":"delegated-writer","operation":"remove","target":null,"line":66,"sha256":"de5e2bcdc5bde08fa3ae632535fbcbed035de9919b71325b13c7481f918ee501"}
+        {"id":"delegated-writer@2126","kind":"delegated-writer","operation":"startSession","target":null,"line":40,"sha256":"3250f7b0d4db0b1b5b4acd83cc5a35307c414ece55f8b67752beeb34ee97223a"},
+        {"id":"delegated-writer@3388","kind":"delegated-writer","operation":"remove","target":null,"line":70,"sha256":"fd902dd91c9c7c67aac9ca0ad33ffd291b563aa6e10370b583b0bacf51ead7d9"},
+        {"id":"delegated-writer@3442","kind":"delegated-writer","operation":"remove","target":null,"line":71,"sha256":"de5e2bcdc5bde08fa3ae632535fbcbed035de9919b71325b13c7481f918ee501"}
       ]
     },
     {
@@ -2095,7 +2095,7 @@
     {
       "surface": "candidate",
       "path": "src/index.css",
-      "sha256": "9d7bdc715e05573601067054e5e2ea733ca97e8fa670636615ff10e18ba8dc81",
+      "sha256": "51aef506aebff130f48da2a1bdb677e6d2f07c6f498711d23626d654d22e59ce",
       "disposition": "candidate-non-writer",
       "rationale": "Unchanged/generated presentation, type, helper or local-state asset without a reviewed direct server writer. Exact bytes are pinned; imports or delegated callbacks are not a whole-program reachability or authorization proof.",
       "sites": []
@@ -2174,7 +2174,7 @@
     {
       "surface": "candidate",
       "path": "src/lib/crossing.ts",
-      "sha256": "41b0675c423717b6271c602afa07fd977126cdb5c55048dcac346fce4938f59b",
+      "sha256": "285f6d62107d72f41dc5ebea937d1ee0340709bdb91044d182c83e591a84b8af",
       "disposition": "candidate-non-writer",
       "rationale": "Pure goal-road layout helpers. No store import, no storage and no server writer; exact bytes and census are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -3207,7 +3207,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "13cb4a9513665b382ae3b3a2ff2f8db35652462d15dd83dd559a031a28207296",
+      "sha256": "6493ecff7243e35f53fccf2eb73c6b9877f90d691b54ca7acf616a933a9ea059",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []

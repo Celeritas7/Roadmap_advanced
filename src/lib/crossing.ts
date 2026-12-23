@@ -45,6 +45,11 @@ export function copiesOf(rows: TaskRow[], id: string): TaskRow[] {
 }
 
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i
+/** A web address typed without its scheme gets one; app://, mailto: and the like stay as typed. */
+export const webUrl = (raw: string): string => {
+  const u = raw.trim(), host = u.match(/^(localhost|[^\s/?#:@.]+(?:\.[^\s/?#:@.]+)+)(?::\d+)?(?=[/?#]|$)/i)?.[1]
+  return host ? (/^(localhost|[\d.]+)$/i.test(host) ? 'http://' : 'https://') + u : u
+}
 const sameUrl = (u: string) => u.trim().replace(/#$/, '').replace(/\/index\.html$/i, '/').toLowerCase()
 
 /** Launch links for a stop: its own, else those saved on a task with the same title.

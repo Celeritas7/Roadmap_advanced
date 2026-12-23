@@ -5,7 +5,7 @@
     "src/App.tsx": "9b2d23c52579c07fd139300409ea560c8debaaed2535a43598fb0953313dc776",
     "src/store/useStore.ts": "d8fb5197fa409a0c8b7664361d5457a1bf8dbafb94ebf90109f59b3733084df8",
     "src/store/studySessions.ts": "87e09fca6591badb99238a057690364e8e4c889391c95a5242170857851a72b5",
-    "src/features/plan/launch.ts": "c16c29b7f44d559253d1998ce0dac08594cdca59fa03a6c00bddae7222bc18dd",
+    "src/features/plan/launch.ts": "028a9fb31950339d7911640c695d7ed6963f0908ed032b4c71bfb20193ade57b",
     "src/lib/supabase.ts": "1aa6e98bf7e2d31013153cd60401143b2ce779c85e768840988b9e22fdbc4db6",
     "src/store/compareSync.ts": "0215161a7565d4be2b5f330d97c8bed48ae6d52643238a59e711c1bab5b8e2d7",
     "src/features/compare/CompareSheet.tsx": "fe9dab3ff0626b1618fca4ffe273cd952d7f83b357c33ccb8de145bbb94e6162",

@@ -5,6 +5,7 @@
 import type { ResourceRow } from '../../types.ts'
 import { dayKey } from '../../lib/dailyReset.ts'
 import { startSession } from '../../store/studySessions.ts'
+import { webUrl } from '../../lib/crossing.ts'
 
 // Handshake contract — these three names are also read by rmSession.js in
 // every study-app repo. Changing one means changing all of them.
@@ -59,6 +60,10 @@ export function launchResource(
   // Open the session first, fire-and-forget. If it fails the launch still
   // happens — the study app's own completion call will create the row.
   if (taskId) void startSession(taskId).catch(() => {})
+
+  // Links saved before the add form filled in https:// still open.
+  const url = webUrl(r.url)
+  if (url !== r.url) r = { ...r, url, kind: 'web' }
 
   const isApp = r.kind === 'app' || !/^https?:/i.test(r.url)
   if (!isApp) {
