@@ -131,6 +131,8 @@ body {
 .rm[data-theme="fieldguide"][data-role="attackers"]  { --canvas: #f5ecdd; }
 .rm[data-theme="fieldguide"][data-role="midplayers"] { --canvas: #edf1e2; }
 .rm[data-theme="fieldguide"][data-role="defenders"]  { --canvas: #eaedf3; }
+/* the light themes' green accent is too bright for white text */
+.rm:is([data-theme="trailhead"], [data-theme="fieldguide"])[data-role="midplayers"] { --on-accent: var(--ink); }
 
 /* summit (dark): brighter accent, role-hued glow via ::before, tinted base */
 .rm[data-theme="summit"][data-role] {
@@ -1118,8 +1120,8 @@ body {
 .rm .vchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--rule-strong);background:var(--panel);border-radius:999px;padding:6px 13px;font-family:inherit;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer}
 .rm .vchip:hover{border-color:var(--accent)}
 .rm .vchip .n{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);background:var(--hover);border-radius:999px;padding:1px 7px}
-.rm .vchip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.rm .vchip.on .n{background:rgba(255,255,255,.22);color:#fff}
+.rm .vchip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.rm .vchip.on .n{background:rgba(255,255,255,.22);color:var(--on-accent)}
 .rm .rv-hint{margin:0 0 10px;font-family:var(--mono);font-size:11px;color:var(--ink-2)}
 .rm .rv-empty{margin:6px 0 2px;font-family:var(--mono);font-size:12px;color:var(--accent-ink)}
 
@@ -1570,10 +1572,11 @@ body {
 .rm .home-cats .flabel{margin-right:4px}
 .rm .vchip.cat{border-color:hsl(var(--h) 45% 78%)}
 .rm .vchip.cat .n{background:hsl(var(--h) 70% 92%);color:hsl(var(--h) 45% 32%)}
-.rm .vchip.cat.on{background:hsl(var(--h) 62% 48%);border-color:hsl(var(--h) 62% 48%)}
+.rm .vchip.cat.on{background:hsl(var(--h) 62% 48%);border-color:hsl(var(--h) 62% 48%);color:#fff}
 .rm .vchip.cat.on .n{background:rgba(255,255,255,.22);color:#fff}
 .rm[data-theme="summit"] .vchip.cat{border-color:hsl(var(--h) 30% 34%)}
 .rm[data-theme="summit"] .vchip.cat .n{background:hsl(var(--h) 35% 22%);color:hsl(var(--h) 70% 78%)}
+.rm[data-theme="summit"] .vchip.cat.on{background:hsl(var(--h) 70% 70%);border-color:hsl(var(--h) 70% 70%);color:var(--on-accent)}
 @media (max-width:768px){.rm .home-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.rm .home-cats::-webkit-scrollbar{display:none}.rm .home-cats .vchip{flex:none}}
 
 /* Phone header: brand + actions on row 1, the Home/Plan/Inbox tabs full width on
