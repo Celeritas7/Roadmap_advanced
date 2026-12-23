@@ -11,12 +11,15 @@ export async function prepareCompletions(stage){
 export async function pollReplies():Promise<void>{await pollCompletionReplies()}
 \n`+source.slice(end);
  const orphan=source.indexOf('async function tagOrphan('),next=source.indexOf('// session.completed',orphan);
- if(orphan<0||next<0)throw Error('Orphan source changed');source=source.slice(0,orphan)+source.slice(next);
+ if(orphan<0||next<0||source.slice(orphan,next).match(/^(?:export )?(?:async )?function |^(?:export )?const /gm)?.length!==1)throw Error('Orphan source changed');source=source.slice(0,orphan)+source.slice(next);
  const patch=source.indexOf('function patchTree('),after=source.indexOf('// R022: project',patch);
  if(patch<0||after<0)throw Error('Mirror view source changed');source=source.slice(0,patch)+source.slice(after);
+ for(const [from,to] of [["import * as sync from '../store/sync.ts'\n",''],['HubPlace, HubReplyRow,','HubPlace,'],
+  ["const REPLY_CURSOR = 'rm-ak-reply-seq'\n",''],["const PENDING_KEY = 'rm-ak-pending-done'\n",'']]){
+  if(source.split(from).length!==2)throw Error('Completion source changed: '+from.trim());
+  source=source.replace(from,to);
+ }
  source="import {requestCompletion,pollCompletionReplies,completions} from '../store/completion-sync.ts'\n"+source
-  .replace("import * as sync from '../store/sync.ts'\n",'').replace('HubPlace, HubReplyRow,','HubPlace,')
-  .replace("const REPLY_CURSOR = 'rm-ak-reply-seq'\n",'').replace("const PENDING_KEY = 'rm-ak-pending-done'\n",'')
   .replaceAll('Object.keys(readPending())','completions.list().map(p=>p.taskId)')
   .replaceAll('void pollReplies()','void pollReplies().catch(()=>{})');
  if(source.includes('readPending(')||source.includes('REPLY_CURSOR'))throw Error('Legacy completion state remains');

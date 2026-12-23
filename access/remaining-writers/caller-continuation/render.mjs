@@ -12,7 +12,7 @@ const lines=items=>items.join('\n');
 
 export async function renderCallerAcceptance(){
  let s=await readFile(new URL('../combined/acceptance.mjs',import.meta.url),'utf8');
- assert.equal(blob(s),'cf13c5c48cb6228421e7e96aa701a4b2cd7bf01c');
+ assert.equal(blob(s),'89df6326d8f161bcff6f8fa40cd42d9c24a397ba');
  s=exact(s,"import {loadWeeklyFocus,wfRevision} from './weekly-focus.mjs';",
   "import {loadWeeklyFocusCaller,wfRevision} from '../caller-continuation/weekly-focus.mjs';\n"+
   "import {historySetup} from '../caller-continuation/history.mjs';");

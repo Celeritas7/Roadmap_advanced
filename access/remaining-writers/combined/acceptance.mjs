@@ -21,7 +21,7 @@ export async function combinedSignedAcceptance({op,admin,lit,json,id,a,b,db,dock
  assert.equal(op("select count(*) from ga_private.rm_wf_server_receipts;"),'3');
  assert.equal(op("select count(*) from ga_private.rm_min_sources where enabled;"),'0');
  const prepare=await readFile(new URL('../../akatsuki-compatibility/prepare-client.mjs',import.meta.url),'utf8');
- assert.equal(blob(prepare),'6bac820f506404afc05025d6f0031437a9872571');
+ assert.equal(blob(prepare),'dc6f967f9a1916d67eb93046a0af858c491ad224');
  const mount=await loadWeeklyFocus(),secret=randomBytes(32).toString('hex'),password=randomBytes(24).toString('hex'),api=db+'-api';
  const stamp=new Date().toISOString(),trace=[],failures=[],cases={};
  let apiCreated=false,browser,server,page,workspace,origin,ui,losePublish=false,loseHistory=false,nextOwner=a;

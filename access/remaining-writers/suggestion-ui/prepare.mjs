@@ -20,8 +20,8 @@ const once=(source,before,after)=>{
  return source.replace(before,()=>after);
 };
 export const sourcePins=Object.freeze({
- '../suggestion-callers/prepare.mjs':'6d4c127c800b48580ced726482457968a68dbb49',
- '../successor/compose.mjs':'d866d13ffb20193b6935fa28d60826089499bd73',
+ '../suggestion-callers/prepare.mjs':'9a543ffb22d83ab1615e9f9cb2e407aa97a40798',
+ '../successor/compose.mjs':'c26f4c67434353ddd5406bf74a3ff843aec6f540',
  '../successor/witness.mjs':'cbc8c927362a2a2046bddd8bbe0d9ef7b51f7820',
  '../suggestion-containment/prepare.mjs':'cc52051d6acff2adcc7e92f45a01f704ddf8cd64',
  '../suggestion-containment/component.sql':'427872eb42a88f8a3b2c1690883a7f0042a79964',

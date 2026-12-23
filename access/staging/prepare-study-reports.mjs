@@ -4,7 +4,12 @@ export async function prepareStudyReports(stage){
  const path=join(stage,'src/lib/rmHub.ts');let source=await readFile(path,'utf8');
  const begin=source.indexOf('async function onSession('),end=source.indexOf('// ── task.done',begin);if(begin<0||end<0)throw Error('Study handler source changed');
  source="import {receiveStudyReport} from '../store/study-report-sync.ts'\n"+source.slice(0,begin)+`export async function onSession(p:Record<string,unknown>,seq:number):Promise<{acknowledged:true;seq:number}>{await receiveStudyReport(p,seq);return {acknowledged:true,seq}}\n\n`+source.slice(end);
- source=source.replace("import { dayKey } from './dailyReset.ts'\n",'');
+ // Only the replaced handler used these; the tick itself moves to study-report-sync.ts.
+ for(const line of ["import { dayKey } from './dailyReset.ts'\n","import { tickFinished } from './finishedTick.ts'\n"]){
+  if(source.split(line).length!==2)throw Error('Study handler import changed: '+line.trim());
+  source=source.replace(line,'');
+ }
+ if(/\b(?:dayKey|isDaily|tickFinished)\b/.test(source))throw Error('Study handler helpers are still used');
  await writeFile(path,source);
  const adapterPath=join(stage,'public/akatsuki/rm-adapter.js');let adapter=await readFile(adapterPath,'utf8');
  const old='const out = await opts.onSession(r.payload, r.seq); return passDefer(out) || {};';if(!adapter.includes(old))throw Error('Study adapter source changed');

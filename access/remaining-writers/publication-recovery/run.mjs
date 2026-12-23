@@ -13,9 +13,9 @@ const tag=randomBytes(8).toString('hex'),fixtureName='.publication-recovery-fixt
 const fixturePath=fileURLToPath(new URL(fixtureName,import.meta.url));
 const entryPath=fileURLToPath(new URL('.publication-recovery-run-'+tag+'.mjs',import.meta.url));
 let source=await readFile(new URL('../successor/run.mjs',import.meta.url),'utf8');
-assert.equal(blob(source),'274cb25ea0d5228f518b285dacc554ba637c3a69');
+assert.equal(blob(source),'75d9c8553a6830c7e0f8a06cefd16b205d482f30');
 source=exact(source,
- "const signed=await pinned('../combined/acceptance.mjs','cf13c5c48cb6228421e7e96aa701a4b2cd7bf01c');",
+ "const signed=await pinned('../combined/acceptance.mjs','89df6326d8f161bcff6f8fa40cd42d9c24a397ba');",
  "const {renderCallerAcceptance}=await import('./render.mjs');\nconst signed=await renderCallerAcceptance();");
 source=exact(source,'../remaining-writers/successor/fixture.mjs','../remaining-writers/publication-recovery/'+fixtureName);
 source=exact(source,'  await combinedSignedAcceptance({op,admin,lit,json,id,a,b,db,docker,network});',

@@ -46,6 +46,8 @@ async function fixture(work){const path=root+'consumer-protocol-test.html';await
  </script>`);let server,browser;try{
   server=await createServer({root,configFile:root+'vite.config.ts',server:{host:'127.0.0.1',port:0}});await server.listen();browser=await chromium.launch({headless:true,...(process.env.ROADMAP_TEST_CHROMIUM?{executablePath:process.env.ROADMAP_TEST_CHROMIUM}:{})});
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('http://127.0.0.1:54321/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
+  await page.route('http://127.0.0.1:54321/rest/v1/roadmap_tasks**',r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
+   const id=new URL(r.request().url()).searchParams.get('id')?.slice(3);return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:r.request().method()==='PATCH'?JSON.stringify({id,kind:'task',title:'Keep notes',tags:[],...r.request().postDataJSON()}):'[]'})});
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/consumer-protocol-test.html');await page.waitForFunction(()=>window.ready);await page.locator('output').waitFor();await work(page);assert.deepEqual(errors,[]);
  }finally{await browser?.close();await server?.close();await rm(path,{force:true})}}
 for(const kind of ['suggestion.answered','session.completed']){
