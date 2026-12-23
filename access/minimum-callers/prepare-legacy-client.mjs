@@ -16,7 +16,7 @@ const pins=Object.freeze({
  'src/features/home/roadViews.ts':'756a9b4befee908e2290b7e5771049af42e34572',
  'src/lib/capture.ts':'14132427d007adf5f87632afbe4c5578dceb41a2',
  'src/lib/category.ts':'3bd4de60214d4f99aaea0d5d480528898f690d01',
- 'src/lib/crossing.ts':'57b80f1c8b3e6beb71c66280ecb8d8b572d47de4',
+ 'src/lib/crossing.ts':'f602b8393010695be5a5ed0fa7b0e5b9c825cebc',
  'src/lib/dailyReset.ts':'9ec1c6727c367cb62c3d28ff400df60b62fc2c37',
  'src/lib/finishedTick.ts':'aa2ecdcb53801fa19bc33115d621224a9a275815',
  'src/lib/focus.ts':'f8cd649a133256d07fbc780aaa62f17a34ba67e3',

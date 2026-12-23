@@ -37,4 +37,5 @@ function Shell() {
     </div>
   )
 }
+;(window as unknown as { rmStore: typeof useStore }).rmStore = useStore
 createRoot(document.getElementById('root')!).render(<Shell />)

@@ -1,6 +1,6 @@
 // Unit test for the goal roads layout. Run: node --experimental-strip-types scripts/harness/crossing.test.mjs
 import assert from 'node:assert/strict'
-import { copiesOf, defaultPick, goalsOf, layoutRoads, linksFor, orderLanes, roadStops } from '../../src/lib/crossing.ts'
+import { copiesOf, defaultPick, goalsOf, layoutRoads, linksFor, orderLanes, roadStops, webUrl } from '../../src/lib/crossing.ts'
 
 const stop = (key) => ({ key, title: key, tasks: [] })
 const road = (s) => s.split(' ').filter(Boolean).map(stop)
@@ -61,4 +61,14 @@ console.log('crossing: all checks passed')
   assert.deepEqual(linksFor([a], rows, res, true), { links: [res[0]], borrowed: false })
   assert.equal(linksFor([b], rows, res).borrowed, true)
   assert.deepEqual(linksFor([c], rows, res), { links: [], borrowed: false })
+}
+
+// a web address typed without https:// gets one; everything else stays as typed
+{
+  for (const [typed, url] of [
+    ['www.nhk.or.jp', 'https://www.nhk.or.jp'], [' celeritas7.github.io/App/?a=b.c#x ', 'https://celeritas7.github.io/App/?a=b.c#x'],
+    ['example.com:8080/x', 'https://example.com:8080/x'], ['example.com?q=1', 'https://example.com?q=1'], ['例え.jp/本', 'https://例え.jp/本'],
+    ['localhost:5173/x', 'http://localhost:5173/x'], ['192.168.0.4', 'http://192.168.0.4'],
+  ]) assert.equal(webUrl(typed), url)
+  for (const same of ['https://a.com/x', 'HTTP://a.com', 'app://a.b/c', 'shortcuts://run-shortcut?name=a.b', 'mailto:me@a.com', 'me@a.com', 'tel:123', 'anki', 'my note.txt here', '/local/path.html', '']) assert.equal(webUrl(same), same)
 }

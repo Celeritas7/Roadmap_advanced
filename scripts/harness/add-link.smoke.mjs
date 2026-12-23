@@ -32,7 +32,7 @@ for (const width of [360, 390]) for (const theme of ['trailhead', 'summit', 'fie
   await snap('1-button')
   const enter = async () => {
     await page.getByPlaceholder('Label (optional)').fill('Chinese app')
-    await page.getByPlaceholder('https://… or app://').fill(URL_)
+    await page.getByPlaceholder('https://… or app://').fill(URL_.replace('https://', ''))   // typed the way people do
   }
   await add.tap()
   await enter()
@@ -48,11 +48,12 @@ for (const width of [360, 390]) for (const theme of ['trailhead', 'summit', 'fie
     return Math.min(...[...document.querySelectorAll('.lr-popform input, .lr-popadd')].map((e) => { const s = getComputedStyle(e), [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((p, q) => q - p); return (a + .05) / (b + .05) }))
   })
   assert.ok(contrast >= 4.5, `form text is readable in ${theme}: ${contrast}`)
-  await page.locator('.lr-popadd').tap()                         // this save fails: nothing is shown as saved, and it can be tried again
-  await page.waitForTimeout(300)
+  await page.locator('.lr-popadd').tap()                         // this save fails: the form says so and keeps what was typed
+  await page.locator('.lr-poperr').waitFor()
   assert.equal(saved.length, 0)
-  await page.locator('.lr-popaddrow').tap()
-  await enter()
+  assert.equal(await page.getByPlaceholder('Label (optional)').inputValue(), 'Chinese app')
+  assert.equal(await page.getByPlaceholder('https://… or app://').inputValue(), URL_.replace('https://', ''))
+  await snap('4-failed')
   await page.locator('.lr-popadd').tap()
   const open = screen === 'roads' ? same.locator('a.mr-lk') : same.locator('.cr-links button')
   await open.first().waitFor()
@@ -65,6 +66,12 @@ for (const width of [360, 390]) for (const theme of ['trailhead', 'summit', 'fie
   await page.evaluate(() => { window.open = (u) => { window.opened = u } })
   await open.first().tap()
   assert.ok((await page.evaluate(() => window.opened)).includes('rm_task=' + row.task_id), 'opens against the same task')
+  // a link saved without https:// before this was fixed opens as a web page too
+  await page.evaluate(() => { const s = window.rmStore; s.setState({ resources: s.getState().resources.map((r) => (r.id === 'new' ? { ...r, url: 'www.nhk.or.jp/news', kind: 'app' } : r)) }) })
+  const at = page.url()
+  await open.first().tap()
+  assert.equal(await page.evaluate(() => window.opened), 'https://www.nhk.or.jp/news')
+  assert.equal(page.url(), at)
   assert.deepEqual(errs, [])
   console.log(width, theme, screen, title, '→', row.task_id)
   await page.close()

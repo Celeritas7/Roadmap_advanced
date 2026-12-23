@@ -117,13 +117,13 @@
       "scope": "Inventory only: normal Plan completion calls useStore.toggleTask."
     },
     "src/features/plan/launch.ts": {
-      "gitBlob": "9d8092623ab98ada16245358b6295665996049ef",
-      "sha256": "c16c29b7f44d559253d1998ce0dac08594cdca59fa03a6c00bddae7222bc18dd",
+      "gitBlob": "9373635c4982e4b3db81aca46a477ac98f31d181",
+      "sha256": "028a9fb31950339d7911640c695d7ed6963f0908ed032b4c71bfb20193ade57b",
       "scope": "Inventory only: resource launch records a session through the actual legacy start adapter."
     },
     "src/features/plan/LaunchPopover.tsx": {
-      "gitBlob": "615c75c905bccfb393f03cd1c1d34f8e1ddca865",
-      "sha256": "06343b4fe7b7c6be06ae76cdb99164cbdef709e372f3dbe60c4000726668361c",
+      "gitBlob": "d8ebdac197ecb06668aa2942b26a0dca3763b6b2",
+      "sha256": "7adda97b1769f82695bd28b5ff7ecf5f43f5ebdc1a69339f5f48f317de08d826",
       "scope": "Inventory only: resource CRUD and launch caller."
     },
     "src/features/inbox/InboxView.tsx": {

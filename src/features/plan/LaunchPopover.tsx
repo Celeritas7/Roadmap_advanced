@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore.ts'
 import { launchResource, showToast } from './launch.ts'
+import { webUrl } from '../../lib/crossing.ts'
 
 export function LaunchPopover({ taskId, taskTitle, cooledLabel = null, addLabel }: { taskId: string; taskTitle: string; cooledLabel?: string | null; addLabel?: string }) {
   const resources = useStore((s) => s.resources)
@@ -19,6 +20,7 @@ export function LaunchPopover({ taskId, taskTitle, cooledLabel = null, addLabel 
   const [adding, setAdding] = useState(false)
   const [label, setLabel] = useState('')
   const [url, setUrl] = useState('')
+  const [save, setSave] = useState<'idle' | 'saving' | 'failed'>('idle')
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -51,14 +53,22 @@ export function LaunchPopover({ taskId, taskTitle, cooledLabel = null, addLabel 
     setOpen(!open)
   }
 
-  const commitAdd = () => {
-    const u = url.trim()
+  const commitAdd = async () => {
+    if (save === 'saving') return
+    const u = webUrl(url)
     if (!u) {
       setAdding(false)
       return
     }
     const fallback = u.replace(/^https?:\/\//i, '').slice(0, 40)
-    void addResource(taskId, label.trim() || fallback, u).catch(() => {})
+    setSave('saving')
+    try {
+      await addResource(taskId, label.trim() || fallback, u)
+    } catch {
+      setSave('failed') // the form stays open with what was typed
+      return
+    }
+    setSave('idle')
     setLabel('')
     setUrl('')
     setAdding(false)
@@ -129,11 +139,12 @@ export function LaunchPopover({ taskId, taskTitle, cooledLabel = null, addLabel 
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()
-                    commitAdd()
+                    void commitAdd()
                   } else if (e.key === 'Escape') setAdding(false)
                 }}
               />
-              <button type="button" className="lr-popadd" onClick={commitAdd}>Add</button>
+              {save === 'failed' && <p className="lr-poperr" role="alert">Couldn’t save the link. Check your connection and try again.</p>}
+              <button type="button" className="lr-popadd" onClick={commitAdd}>{save === 'saving' ? 'Saving…' : 'Add'}</button>
             </div>
           ) : (
             <button type="button" className="lr-popaddrow" onClick={() => setAdding(true)}>
