@@ -95,7 +95,13 @@
 .rm .mr-lk { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--c); color: var(--mr-onc); text-decoration: none; font-size: 14px; font-weight: 600; }
 .rm .mr-lk svg { width: 14px; height: 14px; }
 .rm .mr-lk.alt { background: var(--panel); color: var(--ink); border: 1.5px solid var(--c); }
-.rm .mr-nolk { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--ink-2); }
+/* "+ Add link" on a Roads or Goals card: the launch popover, opened inside the card so it can't run off a phone */
+.rm :is(.mr-c-act, .cr-card) .lr-launchwrap { display: contents; }
+.rm .lr-addlink { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px dashed var(--rule-strong); background: var(--panel); color: var(--ink); font-size: 14px; font-weight: 600; }
+.rm :is(.mr-c-act, .cr-card) .lr-pop { position: static; order: 1; box-sizing: border-box; flex: 1 0 100%; width: 100%; margin-top: 4px; border-color: var(--rule-strong); background: var(--panel-2); box-shadow: none; color: var(--ink); }
+.rm :is(.mr-c-act, .cr-card) .lr-popform input { min-height: 44px; min-width: 0; font-size: 16px; background: var(--panel); color: var(--ink); border-color: var(--rule-strong); }   /* 16px: iOS zooms smaller inputs */
+.rm :is(.mr-c-act, .cr-card) :is(.lr-popadd, .lr-popaddrow, .lr-popdel) { min-height: 44px; min-width: 44px; }
+.rm :is(.mr-c-act, .cr-card) .lr-popadd { background: var(--ink); color: var(--panel); }
 .rm .mr-ck { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--panel-2); font-size: 14px; font-weight: 600; }
 .rm .mr-ck svg { width: 16px; height: 16px; }
 .rm .mr-ck[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--mr-label); }

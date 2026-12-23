@@ -15,6 +15,7 @@ import { useStore } from '../../store/useStore.ts'
 import { PROJECT_BY_ID } from '../../seed.ts'
 import { LANG_BY_ID, taskLang } from '../plan/langMeta.ts'
 import { launchResource } from '../plan/launch.ts'
+import { LaunchPopover } from '../plan/LaunchPopover.tsx'
 import { categoryIndex } from '../../lib/category.ts'
 import { dayKey } from '../../lib/dailyReset.ts'
 import { readCheckin, resolvePlace, saveCheckin } from '../../lib/suggester.ts'
@@ -370,7 +371,7 @@ function RoadView({ road, sit, best, running, done, nextI, allDone, times, start
                   <div className="mr-c-act">
                     {links.length ? links.slice(0, 3).map((l, i) => (
                       <a key={l.id} className={'mr-lk' + (i ? ' alt' : '')} href={l.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); launchResource(l, s.task.id) }}>{l.label || 'Open'}<ExtIcon /></a>
-                    )) : <span className="mr-nolk">No link saved yet</span>}
+                    )) : <LaunchPopover taskId={s.task.id} taskTitle={s.task.title} addLabel="+ Add link" />}
                     <button type="button" className="mr-ck" aria-pressed={isDone} onClick={() => onMark(s)}><CheckIcon />{isDone ? 'Done' : 'Mark done'}</button>
                   </div>
                 </div>
