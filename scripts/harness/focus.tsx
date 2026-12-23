@@ -3,10 +3,11 @@
 // Run:  VITE_SUPABASE_URL=https://x.supabase.co VITE_SUPABASE_ANON_KEY=x npx vite
 // Open: http://localhost:5173/scripts/harness/focus.html?theme=summit&role=midplayers&state=running
 //   theme: trailhead | summit | fieldguide      role: attackers | midplayers | defenders
-//   state: idle | running | overtime | lane | road
+//   state: idle | running | overtime | lane | road | plan (the Languages plan window)
 import { createRoot } from 'react-dom/client'
 import { FocusHome, FocusRoadTabs } from '../../src/features/focus/FocusHome.tsx'
 import { HomeView } from '../../src/features/home/HomeView.tsx'
+import { PlanWindow } from '../../src/features/tree/PlanWindow.tsx'
 import { NowStrip } from '../../src/features/home/NowStrip.tsx'
 import { Header } from '../../src/features/header/Header.tsx'
 import { CaptureSheet } from '../../src/features/capture/CaptureSheet.tsx'
@@ -61,7 +62,7 @@ function Shell() {
         <CaptureSheet /><SearchSheet />
         <header className="rm-header"><Header /></header>
         <main className="rm-pad">
-          {view === 'road' ? (<><div className="fr-top"><FocusRoadTabs active="road" /></div><NowStrip /><HomeView /></>) : <FocusHome />}
+          {state === 'plan' ? <PlanWindow projectId="lang" /> : view === 'road' ? (<><div className="fr-top"><FocusRoadTabs active="road" /></div><NowStrip /><HomeView /></>) : <FocusHome />}
         </main>
       </div>
     </div>

@@ -468,7 +468,7 @@
     {
       "surface": "production",
       "path": "src/index.css",
-      "sha256": "c059de0ad7e00c8485f6a98e660f5f40ab8d3e5b372ce8d6c68f9e67f9c091bf",
+      "sha256": "bfd93814e3f5473ed542f7d45c6996daa69b93b7344513c2f7c066089c74add8",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -1489,7 +1489,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "10790e280882424682b8d53d6c6d3e19d00ac000ef95f4d984b570fc5e66c334",
+      "sha256": "de7098413ddc204b16d4b59911f2b20cd27184cbee56a4b366b1a8e5dafdaa80",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -2095,7 +2095,7 @@
     {
       "surface": "candidate",
       "path": "src/index.css",
-      "sha256": "c059de0ad7e00c8485f6a98e660f5f40ab8d3e5b372ce8d6c68f9e67f9c091bf",
+      "sha256": "bfd93814e3f5473ed542f7d45c6996daa69b93b7344513c2f7c066089c74add8",
       "disposition": "candidate-non-writer",
       "rationale": "Unchanged/generated presentation, type, helper or local-state asset without a reviewed direct server writer. Exact bytes are pinned; imports or delegated callbacks are not a whole-program reachability or authorization proof.",
       "sites": []
@@ -3207,7 +3207,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "f85b6c03f8e1ecfb08c407baf5fcd6a103cf78111a41f226b8c05cc41d5bd4d5",
+      "sha256": "04a0ef71ce0338b9dc8704e1cbe6013342aa1fe5fe520b9ce9f20a8a479d5049",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
