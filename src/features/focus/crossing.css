@@ -42,7 +42,7 @@
 .rm .cr-card p, .rm .cr-kick { font-size: 13px; color: var(--ink-2); }
 .rm .cr-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .rm .cr-links button { flex: 1 1 120px; min-height: 44px; padding: 0 10px; border: 2px solid var(--accent-ink); border-radius: var(--rad-sm); background: var(--panel); color: var(--accent-ink); font-size: 14px; font-weight: 600; }
-.rm .cr-card .cr-nolink { margin-top: 8px; padding: 10px; border: 1px dashed var(--rule-strong); border-radius: var(--rad-sm); text-align: center; }
+.rm .cr-card .lr-addlink { width: 100%; margin-top: 8px; border-radius: var(--rad-sm); }
 .rm .cr-actions { display: flex; gap: 8px; margin-top: 8px; }
 .rm .cr-actions button { min-height: 44px; }
 .rm .cr-mark { flex: 1; border: 0; border-radius: var(--rad-sm); background: var(--ink); color: var(--panel); font-weight: 600; }

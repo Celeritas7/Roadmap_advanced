@@ -5,6 +5,7 @@ import { useStore } from '../../store/useStore.ts'
 import { MAX_GOALS, defaultPick, goalsOf, isDone, layoutRoads, linksFor, orderLanes, roadStops, type Node } from '../../lib/crossing.ts'
 import { FocusRoadTabs } from './FocusHome.tsx'
 import { launchResource } from '../plan/launch.ts'
+import { LaunchPopover } from '../plan/LaunchPopover.tsx'
 import type { ResourceRow } from '../../types.ts'
 import './crossing.css'
 
@@ -191,7 +192,7 @@ export function CrossingRoads() {
                 <button key={l.id} type="button" onClick={() => launch(current, l)}>{l.label || 'Open'}<span aria-hidden="true"> ↗</span></button>
               ))}
             </div>
-          ) : <p className="cr-nolink">No link saved yet</p>}
+          ) : <LaunchPopover key={current.id} taskId={tasksOf(current)[0].id} taskTitle={current.title} addLabel="+ Add link" />}
           {borrowed && <p>Link borrowed from a task with the same name.</p>}
           <div className="cr-actions">
             {followed >= 0 && <button type="button" className="rm-btn" disabled={stepAt <= 0} onClick={() => setSel(steps[stepAt - 1].id)}>Previous</button>}

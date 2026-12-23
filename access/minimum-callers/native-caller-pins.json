@@ -122,8 +122,8 @@
       "scope": "Inventory only: resource launch records a session through the actual legacy start adapter."
     },
     "src/features/plan/LaunchPopover.tsx": {
-      "gitBlob": "5cafbc75800b96065cb7ab9cf11627b70c296676",
-      "sha256": "24ea9e43a957c7e5585a99d1366382254fdb2dbaac2234f8d292ef3a96f2cdfd",
+      "gitBlob": "615c75c905bccfb393f03cd1c1d34f8e1ddca865",
+      "sha256": "06343b4fe7b7c6be06ae76cdb99164cbdef709e372f3dbe60c4000726668361c",
       "scope": "Inventory only: resource CRUD and launch caller."
     },
     "src/features/inbox/InboxView.tsx": {

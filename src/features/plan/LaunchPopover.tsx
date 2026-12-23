@@ -3,11 +3,12 @@
 // Click: 1 resource → launch directly; 0 or 2+ → popover (list + add/delete).
 // Right-click (or long-press context menu) always opens the popover, so
 // single-resource tasks stay editable.
+// `addLabel` swaps the ↗ for a text button that opens straight on the add form (Roads, Goals).
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore.ts'
 import { launchResource, showToast } from './launch.ts'
 
-export function LaunchPopover({ taskId, taskTitle, cooledLabel = null }: { taskId: string; taskTitle: string; cooledLabel?: string | null }) {
+export function LaunchPopover({ taskId, taskTitle, cooledLabel = null, addLabel }: { taskId: string; taskTitle: string; cooledLabel?: string | null; addLabel?: string }) {
   const resources = useStore((s) => s.resources)
   const addResource = useStore((s) => s.addResource)
   const deleteResource = useStore((s) => s.deleteResource)
@@ -45,6 +46,11 @@ export function LaunchPopover({ taskId, taskTitle, cooledLabel = null }: { taskI
     else setOpen((v) => !v)
   }
 
+  const onAddClick = () => {
+    setAdding(!open)
+    setOpen(!open)
+  }
+
   const commitAdd = () => {
     const u = url.trim()
     if (!u) {
@@ -60,7 +66,9 @@ export function LaunchPopover({ taskId, taskTitle, cooledLabel = null }: { taskI
 
   return (
     <div className="lr-launchwrap" ref={ref}>
-      <button
+      {addLabel ? (
+        <button type="button" className="lr-addlink" aria-label={`Add link for "${taskTitle}"`} aria-expanded={open} onClick={onAddClick}>{addLabel}</button>
+      ) : <button
         type="button"
         className={'lr-launch' + (mine.length ? ' has' : '') + (cooledLabel ? ' cool' : '')}
         aria-label={
@@ -77,7 +85,7 @@ export function LaunchPopover({ taskId, taskTitle, cooledLabel = null }: { taskI
         }}
       >
         ↗{mine.length > 1 && <span className="n">{mine.length}</span>}
-      </button>
+      </button>}
       {open && (
         <div className="lr-pop" role="menu" aria-label={`Resources for ${taskTitle}`}>
           {mine.map((r) => (

@@ -56,29 +56,29 @@
     {
       "surface": "production",
       "path": "src/features/focus/CrossingRoads.tsx",
-      "sha256": "f6652d319210d17b1c845d32162cf1c8757c0304da8cf7d386d85d753693fbc7",
+      "sha256": "138e16baa44892bf32b349002595fbf02693917ec0561c3c10eaeb42b9931f18",
       "disposition": "production-native-delegator",
       "rationale": "Production goal-roads screen. It calls the existing store action toggleTask (the same path TaskRow uses), keeps only its goal pick in local storage and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"local-state-mutation@886","kind":"local-state-mutation","operation":"setItem","target":null,"line":16,"sha256":"a1c327a40e9e511aaef364961d0f49ae1efc43a238d46b22b7c7839dce38c75b"},
-        {"id":"delegated-writer@4851","kind":"delegated-writer","operation":"toggleTask","target":null,"line":92,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"}
+        {"id":"local-state-mutation@944","kind":"local-state-mutation","operation":"setItem","target":null,"line":17,"sha256":"a1c327a40e9e511aaef364961d0f49ae1efc43a238d46b22b7c7839dce38c75b"},
+        {"id":"delegated-writer@4909","kind":"delegated-writer","operation":"toggleTask","target":null,"line":93,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"}
       ]
     },
     {
       "surface": "production",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "e3bb3729ad62bb475ed0151b4362798e5ba6b827f970d72df0f25b957e6a0a16",
+      "sha256": "c802b3206432727587a085d2e3ea45398d619a2b0bebc743b059d54a16c578cb",
       "disposition": "production-native-delegator",
       "rationale": "Production focus-road home screen. It calls the existing store actions toggleTask, addLog and updateTask (the same paths TaskRow and the log sheet use) and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@10770","kind":"delegated-writer","operation":"toggleTask","target":null,"line":178,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
-        {"id":"delegated-writer@10812","kind":"delegated-writer","operation":"addLog","target":null,"line":179,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
+        {"id":"delegated-writer@10828","kind":"delegated-writer","operation":"toggleTask","target":null,"line":179,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10870","kind":"delegated-writer","operation":"addLog","target":null,"line":180,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
       "surface": "production",
       "path": "src/features/focus/crossing.css",
-      "sha256": "48f73d00a357073f0a43b8fd21b8573086876856bd6e09f1606a0e53cd49fbd8",
+      "sha256": "1723b092df37f5f51c235b4dc72a2dab4066b05b8d36fbccca6eb5baf684c8cb",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -86,7 +86,7 @@
     {
       "surface": "production",
       "path": "src/features/focus/focus.css",
-      "sha256": "b188171fd2baa5a43475e75a352146f0305ad7b4914acdf67a1025fc81a189f5",
+      "sha256": "8b407e77d02d956b30863e5f9316c57008337aa24b3369cd9c500e63c57bb878",
       "disposition": "production-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -260,12 +260,12 @@
     {
       "surface": "production",
       "path": "src/features/plan/LaunchPopover.tsx",
-      "sha256": "24ea9e43a957c7e5585a99d1366382254fdb2dbaac2234f8d292ef3a96f2cdfd",
+      "sha256": "06343b4fe7b7c6be06ae76cdb99164cbdef709e372f3dbe60c4000726668361c",
       "disposition": "production-native-delegator",
       "rationale": "Production UI caller of existing store/session/hub writer paths. Exact source presence is reviewed; account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@1991","kind":"delegated-writer","operation":"addResource","target":null,"line":55,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
-        {"id":"delegated-writer@3592","kind":"delegated-writer","operation":"deleteResource","target":null,"line":101,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
+        {"id":"delegated-writer@2190","kind":"delegated-writer","operation":"addResource","target":null,"line":61,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
+        {"id":"delegated-writer@3974","kind":"delegated-writer","operation":"deleteResource","target":null,"line":109,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
       ]
     },
     {
@@ -1489,7 +1489,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "e6d7a4bf4d066b75d3492e597d8f1d94e86f2d06aa60585d323de9f761c48440",
+      "sha256": "10790e280882424682b8d53d6c6d3e19d00ac000ef95f4d984b570fc5e66c334",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1679,29 +1679,29 @@
     {
       "surface": "candidate",
       "path": "src/features/focus/CrossingRoads.tsx",
-      "sha256": "f6652d319210d17b1c845d32162cf1c8757c0304da8cf7d386d85d753693fbc7",
+      "sha256": "138e16baa44892bf32b349002595fbf02693917ec0561c3c10eaeb42b9931f18",
       "disposition": "candidate-checked-controller",
       "rationale": "Production goal-roads screen. It calls the existing store action toggleTask (the same path TaskRow uses), keeps only its goal pick in local storage and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"local-state-mutation@886","kind":"local-state-mutation","operation":"setItem","target":null,"line":16,"sha256":"a1c327a40e9e511aaef364961d0f49ae1efc43a238d46b22b7c7839dce38c75b"},
-        {"id":"delegated-writer@4851","kind":"delegated-writer","operation":"toggleTask","target":null,"line":92,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"}
+        {"id":"local-state-mutation@944","kind":"local-state-mutation","operation":"setItem","target":null,"line":17,"sha256":"a1c327a40e9e511aaef364961d0f49ae1efc43a238d46b22b7c7839dce38c75b"},
+        {"id":"delegated-writer@4909","kind":"delegated-writer","operation":"toggleTask","target":null,"line":93,"sha256":"6bc72fd1f343bf9e1cc3dc25c1ab3e45826e8abfed68893bb26e383b6436549e"}
       ]
     },
     {
       "surface": "candidate",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "e3bb3729ad62bb475ed0151b4362798e5ba6b827f970d72df0f25b957e6a0a16",
+      "sha256": "c802b3206432727587a085d2e3ea45398d619a2b0bebc743b059d54a16c578cb",
       "disposition": "candidate-checked-controller",
       "rationale": "Unchanged copy of the production focus-road screen. It calls the prepared store's toggleTask, addLog and updateTask actions and adds no direct server writer; any guards are the prepared store's own, not proven by this file. No hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@10770","kind":"delegated-writer","operation":"toggleTask","target":null,"line":178,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
-        {"id":"delegated-writer@10812","kind":"delegated-writer","operation":"addLog","target":null,"line":179,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
+        {"id":"delegated-writer@10828","kind":"delegated-writer","operation":"toggleTask","target":null,"line":179,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10870","kind":"delegated-writer","operation":"addLog","target":null,"line":180,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
       "surface": "candidate",
       "path": "src/features/focus/crossing.css",
-      "sha256": "48f73d00a357073f0a43b8fd21b8573086876856bd6e09f1606a0e53cd49fbd8",
+      "sha256": "1723b092df37f5f51c235b4dc72a2dab4066b05b8d36fbccca6eb5baf684c8cb",
       "disposition": "candidate-non-writer",
       "rationale": "No reviewed direct server writer in this presentation/type/helper asset. Its exact bytes and census, including any local UI state or syntactically similar DOM calls, are pinned so an added writer or import cannot silently enter the reviewed source set.",
       "sites": []
@@ -1709,7 +1709,7 @@
     {
       "surface": "candidate",
       "path": "src/features/focus/focus.css",
-      "sha256": "b188171fd2baa5a43475e75a352146f0305ad7b4914acdf67a1025fc81a189f5",
+      "sha256": "8b407e77d02d956b30863e5f9316c57008337aa24b3369cd9c500e63c57bb878",
       "disposition": "candidate-non-writer",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1889,12 +1889,12 @@
     {
       "surface": "candidate",
       "path": "src/features/plan/LaunchPopover.tsx",
-      "sha256": "b8e602588d49f58a2cb19442372f4e1d09944569042945bbc201fd9eb9da2332",
+      "sha256": "4ab7cb42e59b1306dc3413a6670a3ddddadbebff26ff798dadd3c17e7ff8c6b5",
       "disposition": "candidate-checked-controller",
       "rationale": "Prepared native controller or its caller, with owner-token/generation, complete-read and recovery-hold guards and a bounded fixture RPC allowlist. Supported operations remain distinct from disabled controls; no hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@2138","kind":"delegated-writer","operation":"addResource","target":null,"line":57,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
-        {"id":"delegated-writer@3976","kind":"delegated-writer","operation":"deleteResource","target":null,"line":105,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
+        {"id":"delegated-writer@2337","kind":"delegated-writer","operation":"addResource","target":null,"line":63,"sha256":"2f7dc372c8ef9bf7257e8944d405d5d367d65eeeb541b4178cd1b55a7d4ca420"},
+        {"id":"delegated-writer@4358","kind":"delegated-writer","operation":"deleteResource","target":null,"line":113,"sha256":"6ab6ba71ab7122c57b891834a58ccba2425f86f4c71bd5010155f180dcbce3e1"}
       ]
     },
     {
@@ -3207,7 +3207,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "370a4dcfcdce7309b352e920a4cce685b0078c974d9cfed99814915a19988345",
+      "sha256": "f85b6c03f8e1ecfb08c407baf5fcd6a103cf78111a41f226b8c05cc41d5bd4d5",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
