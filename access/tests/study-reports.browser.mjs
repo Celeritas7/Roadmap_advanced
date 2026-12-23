@@ -25,7 +25,12 @@ async function fixture(work){const path=root+'study-report-test.html';await writ
  };
  supabase.auth.getSession=async()=>({data:{session:{user:{id:id(1)},access_token:'synthetic-owner-a-token'}},error:null});
  supabase.rpc=(name,args)=>({setHeader:(_k,v)=>{window.calls.push({token:v});return rpc(name,args)}});
- supabase.from=()=>{const q={select:()=>q,eq:()=>q,maybeSingle:()=>({setHeader:()=>Promise.resolve({data:window.hubRow,error:null})})};return q};
+ window.taskWrites=[];
+ supabase.from=()=>{let id,patch;const q={select:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q},update:p=>{patch=p;return q},
+  single:async()=>{window.taskWrites.push({id,patch,acked:window.calls.some(c=>c.name==='ga_roadmap_ack_consumer_event')});return window.mode==='tickFails'?{data:null,error:{message:'synthetic save failure'}}:{data:{...useStore.getState().tree.find(t=>t.id===id),...patch},error:null}},
+  maybeSingle:()=>({setHeader:()=>Promise.resolve({data:window.hubRow,error:null})})};return q};
+ window.withCopies=()=>useStore.setState({tree:[{...task,id:id(30),kind:'group',title:'Goal',parent_id:null,position:0},task,{...task,id:id(31),parent_id:id(30),position:0},{...task,id:id(32),parent_id:id(30),position:1,tags:['daily-routine']},{...task,id:id(33),parent_id:id(30),position:2,title:'Another task'}]});
+ window.ticked=()=>useStore.getState().tree.filter(t=>t.done).map(t=>Number(t.id.slice(-12)));
  window.beginRefresh=()=>{const saved=supabase.from;supabase.from=table=>{if(table!=='roadmap_study_sessions')return saved(table);const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>new Promise(resolve=>window.finishRefresh=()=>resolve({data:[history],error:null}))};return q};window.refreshFlight=useStore.getState().refreshSessions()};
  window.Akatsuki=()=>({listen:handlers=>{window.sessionHandler=handlers['session.completed'];return ()=>{}}});window.RmHub(supabase,{onSession}).start();
  window.deliver=async()=>{try{const result=await window.sessionHandler(window.event);if(!result?.defer&&!result?.reject){if(!window.state().sessions.some(s=>s.task_id===id(3)))throw Error('Ack before visible state');window.acks++;if(window.hubRow){window.hubRow.status='delivered';saveHub()}}return result}catch(e){return {error:e.message}}};
@@ -42,7 +47,7 @@ async function fixture(work){const path=root+'study-report-test.html';await writ
 test('copied session consumer defers lost replies, recovers after reload and acknowledges only applied state',async()=>fixture(async page=>{
  const before=await page.evaluate(()=>({tree:window.state().tree,old:window.state().sessions[0],log:window.state().log}));await page.evaluate(()=>window.mode='lost');assert.match((await page.evaluate(()=>window.deliver())).error,/not confirmed/);assert.equal(await page.evaluate(()=>window.acks),0);
  await page.reload();await page.waitForFunction(()=>window.ready===true);await page.getByRole('button',{name:'Retry study report',exact:true}).click();await page.waitForFunction(()=>window.pending().length===0);assert.equal(await page.locator('output').textContent(),'App-reported completion');await page.getByText(/not independently verified/).waitFor();
- await page.evaluate(()=>window.deliver());assert.equal(await page.evaluate(()=>window.acks),1);assert.equal(await page.evaluate(()=>window.state().sessions.length),2);assert.deepEqual(await page.evaluate(()=>({tree:window.state().tree,old:window.state().sessions[0],log:window.state().log})),before);
+ await page.evaluate(()=>window.deliver());assert.equal(await page.evaluate(()=>window.acks),1);assert.equal(await page.evaluate(()=>window.state().sessions.length),2);assert.deepEqual(await page.evaluate(()=>({tree:window.state().tree,old:window.state().sessions[0],log:window.state().log})),{...before,tree:before.tree.map(t=>({...t,done:true}))});
  assert.equal(await page.evaluate(()=>localStorage.getItem('offline-pack')),'keep-pack');assert.equal(await page.evaluate(()=>sessionStorage.getItem('rm-handshake')),'legacy-keep');assert.deepEqual(await page.evaluate(()=>window.calls.filter(c=>c.name).map(c=>c.args)),[{p_seq:20},{p_seq:20},{p_seq:20},{p_seq:20}]);
 }));
 test('late report responses preserve account isolation and newer local study edits',async()=>fixture(async page=>{
@@ -58,4 +63,13 @@ test('prepared real JLPT module preserves launch time across 4 AM and waits for 
 test('a tab-return refresh started before the report cannot erase newly applied session evidence',async()=>fixture(async page=>{
  await page.evaluate(()=>window.beginRefresh());await page.waitForFunction(()=>!!window.finishRefresh);await page.evaluate(()=>window.deliver());assert.equal(await page.evaluate(()=>window.acks),1);
  await page.evaluate(()=>window.finishRefresh());await page.evaluate(()=>window.refreshFlight);assert.equal(await page.evaluate(()=>window.state().sessions.length),2);assert.equal(await page.locator('output').textContent(),'App-reported completion');
+}));
+test('an accepted report ticks its task and same-title copies before the hub ack; a past daily copy and other tasks stay open',async()=>fixture(async page=>{
+ await page.evaluate(()=>window.withCopies());await page.evaluate(()=>window.deliver());assert.equal(await page.evaluate(()=>window.acks),1);assert.equal(await page.evaluate(()=>window.pending().length),0);
+ assert.deepEqual(await page.evaluate(()=>window.ticked()),[3,31]);assert.deepEqual(await page.evaluate(()=>window.taskWrites.map(w=>[w.patch,w.acked])),[[{done:true},false],[{done:true},false]]);
+}));
+test('a tick that does not save keeps the report unacknowledged until its retry succeeds',async()=>fixture(async page=>{
+ await page.evaluate(()=>{window.withCopies();window.mode='tickFails'});assert.match((await page.evaluate(()=>window.deliver())).error,/not ticked yet/);
+ assert.deepEqual(await page.evaluate(()=>[window.acks,window.pending().length,window.ticked(),window.calls.some(c=>c.name==='ga_roadmap_ack_consumer_event')]),[0,1,[],false]);
+ await page.evaluate(()=>window.mode='ok');await page.getByRole('button',{name:'Retry study report',exact:true}).click();await page.waitForFunction(()=>window.pending().length===0);assert.deepEqual(await page.evaluate(()=>window.ticked()),[3,31]);
 }));

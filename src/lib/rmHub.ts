@@ -12,6 +12,7 @@ import * as suggester from './suggester.ts'
 import type { HubPlace, HubReplyRow, HubTagRow, HubVisit, HubWhereNow, RmHubInstance, TaskRow, TaskUpdate, WfAddr } from '../types.ts'
 import type { useStore } from '../store/useStore.ts'
 import { browserMirrorDeps, createMirrorGuard } from './mirrorGuard.ts'
+import { tickFinished } from './finishedTick.ts'
 
 type Store = typeof useStore
 
@@ -242,7 +243,8 @@ async function onSession(p: Record<string, unknown>): Promise<void> {
     p_verification: String(p.verification ?? 'app'),
   })
   if (error) throw error
-  void get().refreshSessions()
+  await get().refreshSessions()   // first, so toggleTask sees the app's proof and doesn't relabel it 'manual'
+  await tickFinished(store!, taskId, String(p.day_key ?? dayKey()))   // throws on a failed save → the hub row stays pending and is retried
 }
 
 // ── task.done round trip ────────────────────────────────────────────────

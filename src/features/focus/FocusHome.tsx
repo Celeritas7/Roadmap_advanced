@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useStore } from '../../store/useStore.ts'
 import { PROJECT_BY_ID } from '../../seed.ts'
 import { LANG_BY_ID, taskLang } from '../plan/langMeta.ts'
+import { launchResource } from '../plan/launch.ts'
 import { categoryIndex } from '../../lib/category.ts'
 import { dayKey } from '../../lib/dailyReset.ts'
 import { readCheckin, resolvePlace, saveCheckin } from '../../lib/suggester.ts'
@@ -148,7 +149,8 @@ export function FocusHome() {
   useEffect(() => { if (run && !runRoad) setRun(null) })   // every task on today's road was deleted
   const hero = runRoad ?? roads.find((r) => r.key === sel) ?? roads[0] ?? null
   const others = roads.filter((r) => r.key !== hero?.key)
-  const done = new Set(run?.done ?? [])
+  // Ticked here, or ticked since by a study app reporting through the hub.
+  const done = new Set([...(run?.done ?? []), ...(run ? run.ids.filter((id) => byId.get(id)?.done) : [])])
   const nextI = hero ? hero.stops.findIndex((s) => !done.has(s.task.id)) : -1
   const allDone = !!run && !!hero && nextI < 0
   const start = run?.start ?? Math.ceil(Date.now() / 60_000) * 60_000
@@ -161,8 +163,8 @@ export function FocusHome() {
     if (!hero) return
     const now = Date.now()
     const base: RoadRun = run ?? { day, key: hero.key, start: now, ids: hero.stops.map((x) => x.task.id), done: [] }
-    const id = s.task.id, was = base.done.includes(id)
-    const next = { ...base, done: was ? base.done.filter((x) => x !== id) : [...base.done, id], last: was ? base.last : now }
+    const id = s.task.id, was = done.has(id)
+    const next = { ...base, done: was ? [...done].filter((x) => x !== id) : [...done, id], last: was ? base.last : now }
     setRun(next)
     // Minutes since the road started or the last stop, logged like the old focus timer. Only on a road
     // you started, and not when the gap is clearly more than time spent on this stop.
@@ -367,7 +369,7 @@ function RoadView({ road, sit, best, running, done, nextI, allDone, times, start
                   <b className="mr-c-title">{short(s.task.title)}</b>
                   <div className="mr-c-act">
                     {links.length ? links.slice(0, 3).map((l, i) => (
-                      <a key={l.id} className={'mr-lk' + (i ? ' alt' : '')} href={l.url} target="_blank" rel="noopener noreferrer">{l.label || 'Open'}<ExtIcon /></a>
+                      <a key={l.id} className={'mr-lk' + (i ? ' alt' : '')} href={l.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); launchResource(l, s.task.id) }}>{l.label || 'Open'}<ExtIcon /></a>
                     )) : <span className="mr-nolk">No link saved yet</span>}
                     <button type="button" className="mr-ck" aria-pressed={isDone} onClick={() => onMark(s)}><CheckIcon />{isDone ? 'Done' : 'Mark done'}</button>
                   </div>
@@ -384,7 +386,7 @@ function RoadView({ road, sit, best, running, done, nextI, allDone, times, start
         {!running ? (
           <>
             {first
-              ? <a className="mr-go" href={first.url} target="_blank" rel="noopener noreferrer" onClick={onBegin}>Start road · {first.label || 'open link'}</a>
+              ? <a className="mr-go" href={first.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); launchResource(first, road.stops[0].task.id); onBegin() }}>Start road · {first.label || 'open link'}</a>
               : <button type="button" className="mr-go" onClick={onBegin}>Start road</button>}
             <button type="button" className="mr-skip" onClick={onSkip}>Not now</button>
           </>

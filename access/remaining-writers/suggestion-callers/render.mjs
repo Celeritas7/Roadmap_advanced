@@ -9,7 +9,7 @@ const exact=(s,a,b)=>{assert.equal(s.split(a).length,2,'Ordinary suggestion fixt
 
 export async function renderCallerAcceptance(){
  assert.equal(blob(await readFile(new URL('../caller-continuation/render.mjs',import.meta.url),'utf8')),
-  '8646ec411031d716e2065c412ea36b6f706e34eb');
+  '1c650e89de0973522769b4a3d35cd144dfb902ad');
  let source=await renderSavedWork();
  source=exact(source,"import {historySetup} from '../caller-continuation/history.mjs';",
   "import {historySetup} from '../caller-continuation/history.mjs';\n"+

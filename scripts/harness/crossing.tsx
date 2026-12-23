@@ -23,6 +23,10 @@ const tree = FOLDERS.flatMap(([name, tasks], i) => [row(`g${i}`, name, null, 'gr
 localStorage.clear()
 useStore.setState({
   tree, theme, view: 'goals', loading: false,
+  resources: [
+    { id: 'l1', task_id: 't0-0', label: 'Japanese app', url: 'https://celeritas7.github.io/Japanese_study_app_advanced/#', kind: 'web', position: 0, created_at: '' },
+    { id: 'l2', task_id: 't0-2', label: 'Reader', url: 'https://example.com/', kind: 'web', position: 0, created_at: '' },
+  ],
   toggleTask: async (id: string) => useStore.setState({ tree: useStore.getState().tree.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }),
 } as never)
 

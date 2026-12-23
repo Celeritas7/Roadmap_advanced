@@ -78,6 +78,7 @@ async function legacyBrowser(db) {
   const imports = {
     './supabase.ts': { supabase: client },
     './dailyReset.ts': { dayKey: () => '2026-01-01' },
+    './finishedTick.ts': { tickFinished: async () => {} }, // only used by session.completed, which this fixture never sends
     '../seed.ts': { PROJECT_BY_ID: { dx: { label: 'DX Engineer', role: 'attackers' } }, applyVocabContexts() {} },
     '../store/sync.ts': db.sync,
     './suggester.ts': { attach() {}, start() {} },
