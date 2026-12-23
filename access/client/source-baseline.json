@@ -59,7 +59,7 @@
     "src/hooks/useEffectiveRoleId.ts": "06f7b2eeab24e1bdb9c995362cee051c62936fe96f882f5f58615c54eda0719c",
     "src/hooks/useMediaQuery.ts": "e28d932d4c238b432a08738712e788b6d80bd41e27802ed16358863f5dc62c1c",
     "src/hooks/useNow.ts": "b8336c87e2f597e9354bda19af2517e251f312130d2c97dc84d4618a94b8e225",
-    "src/index.css": "c059de0ad7e00c8485f6a98e660f5f40ab8d3e5b372ce8d6c68f9e67f9c091bf",
+    "src/index.css": "bfd93814e3f5473ed542f7d45c6996daa69b93b7344513c2f7c066089c74add8",
     "src/index.css.APPEND.css": "caf79ba04037d2008af4f34ac3ca9081b580833dfeabd6811178bc87fe6d44fd",
     "src/lib/capture.ts": "86b712543d65b8ed1dabaa8b695d767fccf664416f762439c1fe3bcd2420aafb",
     "src/lib/category.ts": "150344a98d30efc5c40b45c7dbd82ec5c0d0087210cdefce49a2f80373a001ed",
