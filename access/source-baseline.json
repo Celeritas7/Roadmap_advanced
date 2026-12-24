@@ -18,14 +18,14 @@
     "src/features/log/TodaysLog.tsx": "4b150b8dbdc74b8365d9aecc647ec5259904c89c71c1ad4e9bd9d98bf33cb3b0",
     "src/features/capture/CaptureSheet.tsx": "940f134c04c58914b74f4522dba9fe4a64b702e928dc6b12e7a04d2bf06c03f2",
     "src/lib/capture.ts": "86b712543d65b8ed1dabaa8b695d767fccf664416f762439c1fe3bcd2420aafb",
-    "src/features/inbox/InboxView.tsx": "f9a06106ca7860cad1f12ac6415a7c0af28f64ef6b756fcb8f5d82ec1798d069",
+    "src/features/inbox/InboxView.tsx": "a0ef2d9b78d5b09a443de1302e76bf9e1924e22c84c7ed845e97c0e403a4a206",
     "src/features/inbox/parts.tsx": "235af52cd1200b54a5d9fff25d16a3124ceee971f99d434b68bd2fd80c164797",
     "src/features/tree/Tree.tsx": "260529a952c94205566981c0fa4f7dd15740d627e54cf9123a5d345283a90802",
     "src/lib/suggester.ts": "e76c3c2d27b749c1109f55d9fe5fa377e225607248c484d2200e22fe9eaac008",
     "src/lib/rmHub.ts": "0759687f1db3dcbe26ce9e4bd02c921bd3f5a10bb20cbd6edbd89e00aa4f97ea",
     "public/akatsuki/rm-adapter.js": "ebe3a2fae5903401a07e1b1fc33d7a609b940997142871a7e0bafb170f0b2805",
     "public/akatsuki/akatsuki-client.js": "a4bf06c7f9a3af335cf3e738569259be6e1c28b3c34ef1f8a78263ffe47decbb",
-    "src/features/home/NowStrip.tsx": "913961d8d3e36828e7c5a3ffd95e4ad1acd6ce8e2bf58b879b2f71e8f6c1d820",
+    "src/features/home/NowStrip.tsx": "3de659028f796355ea500c7592b1e25ef3b647c9ae6bb0f4829c6e4482c65b03",
     "src/features/home/HomeStop.tsx": "bb695c73ed08541baaa470aac4383d9dc7d7c09554e13cf3958582f6a2a50ae0"
   }
 }

@@ -127,8 +127,8 @@
       "scope": "Inventory only: resource CRUD and launch caller."
     },
     "src/features/inbox/InboxView.tsx": {
-      "gitBlob": "798fc4246d97d2b965831797b947031094df431f",
-      "sha256": "f9a06106ca7860cad1f12ac6415a7c0af28f64ef6b756fcb8f5d82ec1798d069",
+      "gitBlob": "6e97f50134adb8b55c31bc987485af5546e5567b",
+      "sha256": "a0ef2d9b78d5b09a443de1302e76bf9e1924e22c84c7ed845e97c0e403a4a206",
       "scope": "Inventory only: delayed batch native update/delete, move/create and comparison callers."
     },
     "src/features/log/TodaysLog.tsx": {
