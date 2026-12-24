@@ -67,12 +67,12 @@
     {
       "surface": "production",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "c802b3206432727587a085d2e3ea45398d619a2b0bebc743b059d54a16c578cb",
+      "sha256": "7d333edcf82302528e1f6821f632ea9a50f3929683ef4d92f978322822bca947",
       "disposition": "production-native-delegator",
       "rationale": "Production focus-road home screen. It calls the existing store actions toggleTask, addLog and updateTask (the same paths TaskRow and the log sheet use) and adds no direct server writer. Account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@10828","kind":"delegated-writer","operation":"toggleTask","target":null,"line":179,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
-        {"id":"delegated-writer@10870","kind":"delegated-writer","operation":"addLog","target":null,"line":180,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
+        {"id":"delegated-writer@10875","kind":"delegated-writer","operation":"toggleTask","target":null,"line":180,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10917","kind":"delegated-writer","operation":"addLog","target":null,"line":181,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
@@ -154,14 +154,14 @@
     {
       "surface": "production",
       "path": "src/features/home/NowStrip.tsx",
-      "sha256": "913961d8d3e36828e7c5a3ffd95e4ad1acd6ce8e2bf58b879b2f71e8f6c1d820",
+      "sha256": "3de659028f796355ea500c7592b1e25ef3b647c9ae6bb0f4829c6e4482c65b03",
       "disposition": "production-native-delegator",
       "rationale": "Production UI caller of existing store/session/hub writer paths. Exact source presence is reviewed; account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"delegated-writer@2470","kind":"delegated-writer","operation":"onAnswer","target":null,"line":53,"sha256":"a88695cd07b909a0b0373ff12471982c1e9fd70ec4c12ec87d12bcbdf2735af1"},
-        {"id":"delegated-writer@7442","kind":"delegated-writer","operation":"correctTag","target":null,"line":163,"sha256":"372e49c60171d177be1da1d617a6b55ac381ce9c9ca2f478e20cb72cf5bed6f6"},
-        {"id":"delegated-writer@7740","kind":"delegated-writer","operation":"correctTag","target":null,"line":167,"sha256":"a262eb4c15c1f7af4679e6ca9e582cbc2f6d710a00f759aea3d0358d6537961f"},
-        {"id":"local-state-mutation@9008","kind":"local-state-mutation","operation":"setItem","target":null,"line":198,"sha256":"a70d29132c0aab973f5aec5cf2ab8aeea66f9688a49e73e1c8886396def2f120"}
+        {"id":"delegated-writer@2517","kind":"delegated-writer","operation":"onAnswer","target":null,"line":54,"sha256":"a88695cd07b909a0b0373ff12471982c1e9fd70ec4c12ec87d12bcbdf2735af1"},
+        {"id":"delegated-writer@7497","kind":"delegated-writer","operation":"correctTag","target":null,"line":164,"sha256":"372e49c60171d177be1da1d617a6b55ac381ce9c9ca2f478e20cb72cf5bed6f6"},
+        {"id":"delegated-writer@7795","kind":"delegated-writer","operation":"correctTag","target":null,"line":168,"sha256":"a262eb4c15c1f7af4679e6ca9e582cbc2f6d710a00f759aea3d0358d6537961f"},
+        {"id":"local-state-mutation@9063","kind":"local-state-mutation","operation":"setItem","target":null,"line":199,"sha256":"a70d29132c0aab973f5aec5cf2ab8aeea66f9688a49e73e1c8886396def2f120"}
       ]
     },
     {
@@ -195,22 +195,22 @@
     {
       "surface": "production",
       "path": "src/features/inbox/InboxView.tsx",
-      "sha256": "f9a06106ca7860cad1f12ac6415a7c0af28f64ef6b756fcb8f5d82ec1798d069",
+      "sha256": "a0ef2d9b78d5b09a443de1302e76bf9e1924e22c84c7ed845e97c0e403a4a206",
       "disposition": "production-native-delegator",
       "rationale": "Production UI caller of existing store/session/hub writer paths. Exact source presence is reviewed; account safety, reachability and installed write authorization are not inferred from a call name.",
       "sites": [
-        {"id":"local-state-mutation@5556","kind":"local-state-mutation","operation":"setItem","target":null,"line":87,"sha256":"3d6f8da31832a11dd2d80c55a1f743ca3cf1abc168d23cd3dae8dadd8ed851a2"},
-        {"id":"local-state-mutation@8891","kind":"local-state-mutation","operation":"setItem","target":null,"line":139,"sha256":"dab713e6a1a1cc7e0cb139044eeb72b5c92cf548c4b43ba2aabf2f26b09d00b2"},
-        {"id":"delegated-writer@9501","kind":"delegated-writer","operation":"deleteTask","target":null,"line":154,"sha256":"aa76e52f99a3c6abfa2f27b2f306122ad8d37e9ed236d6b939a81e00f421ce18"},
-        {"id":"delegated-writer@9529","kind":"delegated-writer","operation":"updateTask","target":null,"line":155,"sha256":"56cf914fa463f9075cd2d681b4be8ff726eeaa19ad409d71bef5c0d7871c486d"},
-        {"id":"delegated-writer@10149","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":164,"sha256":"05f501140bfa4cbb02dff86d8a6079ede234c12d2ab66fc71d1fbfa0618d8fe9"},
-        {"id":"delegated-writer@10197","kind":"delegated-writer","operation":"updateTasks","target":null,"line":165,"sha256":"35c06e6c286f777f157ea668468c54d2669a3ed9a01ccf620580ee8612017fc7"},
-        {"id":"delegated-writer@12049","kind":"delegated-writer","operation":"updateTask","target":null,"line":199,"sha256":"9820c9de674b67a1e0bb88b1a01e776fd613c18c449d9023de6ffcd74b319322"},
-        {"id":"delegated-writer@17957","kind":"delegated-writer","operation":"updateTask","target":null,"line":304,"sha256":"9ec5b73b68baeb241feaa2562175d9e4327026b5c558a8405b1108965b3a206f"},
-        {"id":"delegated-writer@18681","kind":"delegated-writer","operation":"updateTask","target":null,"line":315,"sha256":"9f4f08759984f65ff67fa25284356dabca3dfc2b225f76e009758e7255461d3b"},
-        {"id":"delegated-writer@18843","kind":"delegated-writer","operation":"updateTasks","target":null,"line":318,"sha256":"ba9d5811a89f200bc4756d30404d47cc0d6f46f7390baae175a913c8c229c1ce"},
-        {"id":"delegated-writer@19184","kind":"delegated-writer","operation":"updateTasks","target":null,"line":326,"sha256":"aed2cd51148b0d374122dea147074c0077c954ccd013ec2cdb2d750f2f221643"},
-        {"id":"delegated-writer@19930","kind":"delegated-writer","operation":"addFolder","target":null,"line":339,"sha256":"afd887182627ffadcf39afce3634d601b31c6b1be9433e67080ca3576c28473b"}
+        {"id":"local-state-mutation@5611","kind":"local-state-mutation","operation":"setItem","target":null,"line":88,"sha256":"3d6f8da31832a11dd2d80c55a1f743ca3cf1abc168d23cd3dae8dadd8ed851a2"},
+        {"id":"local-state-mutation@8946","kind":"local-state-mutation","operation":"setItem","target":null,"line":140,"sha256":"dab713e6a1a1cc7e0cb139044eeb72b5c92cf548c4b43ba2aabf2f26b09d00b2"},
+        {"id":"delegated-writer@9556","kind":"delegated-writer","operation":"deleteTask","target":null,"line":155,"sha256":"aa76e52f99a3c6abfa2f27b2f306122ad8d37e9ed236d6b939a81e00f421ce18"},
+        {"id":"delegated-writer@9584","kind":"delegated-writer","operation":"updateTask","target":null,"line":156,"sha256":"56cf914fa463f9075cd2d681b4be8ff726eeaa19ad409d71bef5c0d7871c486d"},
+        {"id":"delegated-writer@10204","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":165,"sha256":"05f501140bfa4cbb02dff86d8a6079ede234c12d2ab66fc71d1fbfa0618d8fe9"},
+        {"id":"delegated-writer@10252","kind":"delegated-writer","operation":"updateTasks","target":null,"line":166,"sha256":"35c06e6c286f777f157ea668468c54d2669a3ed9a01ccf620580ee8612017fc7"},
+        {"id":"delegated-writer@12104","kind":"delegated-writer","operation":"updateTask","target":null,"line":200,"sha256":"9820c9de674b67a1e0bb88b1a01e776fd613c18c449d9023de6ffcd74b319322"},
+        {"id":"delegated-writer@18012","kind":"delegated-writer","operation":"updateTask","target":null,"line":305,"sha256":"9ec5b73b68baeb241feaa2562175d9e4327026b5c558a8405b1108965b3a206f"},
+        {"id":"delegated-writer@18736","kind":"delegated-writer","operation":"updateTask","target":null,"line":316,"sha256":"9f4f08759984f65ff67fa25284356dabca3dfc2b225f76e009758e7255461d3b"},
+        {"id":"delegated-writer@18898","kind":"delegated-writer","operation":"updateTasks","target":null,"line":319,"sha256":"ba9d5811a89f200bc4756d30404d47cc0d6f46f7390baae175a913c8c229c1ce"},
+        {"id":"delegated-writer@19239","kind":"delegated-writer","operation":"updateTasks","target":null,"line":327,"sha256":"aed2cd51148b0d374122dea147074c0077c954ccd013ec2cdb2d750f2f221643"},
+        {"id":"delegated-writer@19985","kind":"delegated-writer","operation":"addFolder","target":null,"line":340,"sha256":"afd887182627ffadcf39afce3634d601b31c6b1be9433e67080ca3576c28473b"}
       ]
     },
     {
@@ -1489,7 +1489,7 @@
     {
       "surface": "candidate",
       "path": "CLIENT-CANDIDATE.json",
-      "sha256": "a19c82f839b729264a367fe75778662bf290a97998c74d0caa4a391ad8b939d3",
+      "sha256": "9402e80845a5c08994cd3d13c7f7270b2f6513cde8ac4f02e66c8641d74bc698",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []
@@ -1690,12 +1690,12 @@
     {
       "surface": "candidate",
       "path": "src/features/focus/FocusHome.tsx",
-      "sha256": "c802b3206432727587a085d2e3ea45398d619a2b0bebc743b059d54a16c578cb",
+      "sha256": "7d333edcf82302528e1f6821f632ea9a50f3929683ef4d92f978322822bca947",
       "disposition": "candidate-checked-controller",
       "rationale": "Unchanged copy of the production focus-road screen. It calls the prepared store's toggleTask, addLog and updateTask actions and adds no direct server writer; any guards are the prepared store's own, not proven by this file. No hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@10828","kind":"delegated-writer","operation":"toggleTask","target":null,"line":179,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
-        {"id":"delegated-writer@10870","kind":"delegated-writer","operation":"addLog","target":null,"line":180,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
+        {"id":"delegated-writer@10875","kind":"delegated-writer","operation":"toggleTask","target":null,"line":180,"sha256":"57226bf4cd22d0e38ef430ad058210c56edaaaacac42edc26ad9b9d025f8501f"},
+        {"id":"delegated-writer@10917","kind":"delegated-writer","operation":"addLog","target":null,"line":181,"sha256":"51e103ae2bad2fbe7ba3f2770a95e366ea476ea29255bfc58dcd3229fccc0ecb"}
       ]
     },
     {
@@ -1785,12 +1785,12 @@
     {
       "surface": "candidate",
       "path": "src/features/home/NowStrip.tsx",
-      "sha256": "1f1e6a8995b42fed3e47c2ab6f6bf2d9d86cc2864c5ebb36bf5647c7bc76990e",
+      "sha256": "e2fbf24745411180a58bcb86e730cefb5dd973157c23ceca63d21b178c4f215e",
       "disposition": "candidate-checked-controller",
       "rationale": "Prepared native controller or its caller, with owner-token/generation, complete-read and recovery-hold guards and a bounded fixture RPC allowlist. Supported operations remain distinct from disabled controls; no hosted write or admission permission is granted.",
       "sites": [
-        {"id":"delegated-writer@2521","kind":"delegated-writer","operation":"onAnswer","target":null,"line":54,"sha256":"a88695cd07b909a0b0373ff12471982c1e9fd70ec4c12ec87d12bcbdf2735af1"},
-        {"id":"local-state-mutation@7939","kind":"local-state-mutation","operation":"setItem","target":null,"line":181,"sha256":"a70d29132c0aab973f5aec5cf2ab8aeea66f9688a49e73e1c8886396def2f120"}
+        {"id":"delegated-writer@2568","kind":"delegated-writer","operation":"onAnswer","target":null,"line":55,"sha256":"a88695cd07b909a0b0373ff12471982c1e9fd70ec4c12ec87d12bcbdf2735af1"},
+        {"id":"local-state-mutation@7994","kind":"local-state-mutation","operation":"setItem","target":null,"line":182,"sha256":"a70d29132c0aab973f5aec5cf2ab8aeea66f9688a49e73e1c8886396def2f120"}
       ]
     },
     {
@@ -1824,23 +1824,23 @@
     {
       "surface": "candidate",
       "path": "src/features/inbox/InboxView.tsx",
-      "sha256": "229034796a6a4b8bec30750d857acb12f02da3b38cc40eae08af7ab4a33b7d7c",
+      "sha256": "6e269c9f131f5793020237cea346a3d5980f394962ee21a3d9a69044d006d3bb",
       "disposition": "candidate-checked-controller",
       "rationale": "Prepared native controller or its caller, with owner-token/generation, complete-read and recovery-hold guards and a bounded fixture RPC allowlist. Supported operations remain distinct from disabled controls; no hosted write or admission permission is granted.",
       "sites": [
-        {"id":"local-state-mutation@5857","kind":"local-state-mutation","operation":"setItem","target":null,"line":90,"sha256":"3d6f8da31832a11dd2d80c55a1f743ca3cf1abc168d23cd3dae8dadd8ed851a2"},
-        {"id":"local-state-mutation@9167","kind":"local-state-mutation","operation":"setItem","target":null,"line":142,"sha256":"dab713e6a1a1cc7e0cb139044eeb72b5c92cf548c4b43ba2aabf2f26b09d00b2"},
-        {"id":"delegated-writer@9839","kind":"delegated-writer","operation":"deleteTask","target":null,"line":157,"sha256":"aa76e52f99a3c6abfa2f27b2f306122ad8d37e9ed236d6b939a81e00f421ce18"},
-        {"id":"delegated-writer@9867","kind":"delegated-writer","operation":"updateTask","target":null,"line":158,"sha256":"56cf914fa463f9075cd2d681b4be8ff726eeaa19ad409d71bef5c0d7871c486d"},
-        {"id":"delegated-writer@10487","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":167,"sha256":"05f501140bfa4cbb02dff86d8a6079ede234c12d2ab66fc71d1fbfa0618d8fe9"},
-        {"id":"delegated-writer@10535","kind":"delegated-writer","operation":"updateTasks","target":null,"line":168,"sha256":"35c06e6c286f777f157ea668468c54d2669a3ed9a01ccf620580ee8612017fc7"},
-        {"id":"delegated-writer@11039","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":174,"sha256":"bbbb40a29de29660829d764783c670c0b4ea0ce71403dad50711f1ac755d4bd6"},
-        {"id":"delegated-writer@12303","kind":"delegated-writer","operation":"deleteTask","target":null,"line":195,"sha256":"1424e11ea5452238aaeb35ce171a2e561fe234b0e54998b85b1b9ed0b34ff2ab"},
-        {"id":"delegated-writer@13104","kind":"delegated-writer","operation":"updateTask","target":null,"line":207,"sha256":"9820c9de674b67a1e0bb88b1a01e776fd613c18c449d9023de6ffcd74b319322"},
-        {"id":"delegated-writer@19389","kind":"delegated-writer","operation":"updateTask","target":null,"line":316,"sha256":"9ec5b73b68baeb241feaa2562175d9e4327026b5c558a8405b1108965b3a206f"},
-        {"id":"delegated-writer@20110","kind":"delegated-writer","operation":"updateTask","target":null,"line":327,"sha256":"9f4f08759984f65ff67fa25284356dabca3dfc2b225f76e009758e7255461d3b"},
-        {"id":"delegated-writer@20280","kind":"delegated-writer","operation":"updateTasks","target":null,"line":330,"sha256":"ba9d5811a89f200bc4756d30404d47cc0d6f46f7390baae175a913c8c229c1ce"},
-        {"id":"delegated-writer@20620","kind":"delegated-writer","operation":"updateTasks","target":null,"line":338,"sha256":"aed2cd51148b0d374122dea147074c0077c954ccd013ec2cdb2d750f2f221643"}
+        {"id":"local-state-mutation@5912","kind":"local-state-mutation","operation":"setItem","target":null,"line":91,"sha256":"3d6f8da31832a11dd2d80c55a1f743ca3cf1abc168d23cd3dae8dadd8ed851a2"},
+        {"id":"local-state-mutation@9222","kind":"local-state-mutation","operation":"setItem","target":null,"line":143,"sha256":"dab713e6a1a1cc7e0cb139044eeb72b5c92cf548c4b43ba2aabf2f26b09d00b2"},
+        {"id":"delegated-writer@9894","kind":"delegated-writer","operation":"deleteTask","target":null,"line":158,"sha256":"aa76e52f99a3c6abfa2f27b2f306122ad8d37e9ed236d6b939a81e00f421ce18"},
+        {"id":"delegated-writer@9922","kind":"delegated-writer","operation":"updateTask","target":null,"line":159,"sha256":"56cf914fa463f9075cd2d681b4be8ff726eeaa19ad409d71bef5c0d7871c486d"},
+        {"id":"delegated-writer@10542","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":168,"sha256":"05f501140bfa4cbb02dff86d8a6079ede234c12d2ab66fc71d1fbfa0618d8fe9"},
+        {"id":"delegated-writer@10590","kind":"delegated-writer","operation":"updateTasks","target":null,"line":169,"sha256":"35c06e6c286f777f157ea668468c54d2669a3ed9a01ccf620580ee8612017fc7"},
+        {"id":"delegated-writer@11094","kind":"delegated-writer","operation":"deleteTasks","target":null,"line":175,"sha256":"bbbb40a29de29660829d764783c670c0b4ea0ce71403dad50711f1ac755d4bd6"},
+        {"id":"delegated-writer@12358","kind":"delegated-writer","operation":"deleteTask","target":null,"line":196,"sha256":"1424e11ea5452238aaeb35ce171a2e561fe234b0e54998b85b1b9ed0b34ff2ab"},
+        {"id":"delegated-writer@13159","kind":"delegated-writer","operation":"updateTask","target":null,"line":208,"sha256":"9820c9de674b67a1e0bb88b1a01e776fd613c18c449d9023de6ffcd74b319322"},
+        {"id":"delegated-writer@19444","kind":"delegated-writer","operation":"updateTask","target":null,"line":317,"sha256":"9ec5b73b68baeb241feaa2562175d9e4327026b5c558a8405b1108965b3a206f"},
+        {"id":"delegated-writer@20165","kind":"delegated-writer","operation":"updateTask","target":null,"line":328,"sha256":"9f4f08759984f65ff67fa25284356dabca3dfc2b225f76e009758e7255461d3b"},
+        {"id":"delegated-writer@20335","kind":"delegated-writer","operation":"updateTasks","target":null,"line":331,"sha256":"ba9d5811a89f200bc4756d30404d47cc0d6f46f7390baae175a913c8c229c1ce"},
+        {"id":"delegated-writer@20675","kind":"delegated-writer","operation":"updateTasks","target":null,"line":339,"sha256":"aed2cd51148b0d374122dea147074c0077c954ccd013ec2cdb2d750f2f221643"}
       ]
     },
     {
@@ -3207,7 +3207,7 @@
     {
       "surface": "candidate",
       "path": "vite.config.ts",
-      "sha256": "6493ecff7243e35f53fccf2eb73c6b9877f90d691b54ca7acf616a933a9ea059",
+      "sha256": "c70903f5f58198c4b054bd8bd429bdc22a01b0b3c81b8c6461f65feab4be5f10",
       "disposition": "candidate-boundary",
       "rationale": "Prepared package/build/type/style configuration or immutable manifest, included in the exact unbuilt candidate fingerprint. These bytes are not executed by this review and do not authorize a hosted build, installation or deployment.",
       "sites": []

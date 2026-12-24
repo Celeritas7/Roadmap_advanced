@@ -14,6 +14,7 @@ await p.goto(base + '/scripts/harness/inbox.html')
 await p.waitForSelector('.ib-item')
 check('10 cards render', (await p.locator('.ib-item').count()) === 10)
 check('a blank link label shows the host', (await p.locator('.ib-links .ns-link').allTextContents()).join('|') === 'N3 goi|youtu.be')
+check('a link saved without https:// still points at the site', (await p.locator('.ib-links .ns-link').last().getAttribute('href')) === 'https://youtu.be/abc')
 check('no native dialogs: Delete shows a strip', await (async () => {
   p.once('dialog', (d) => { fails.push('native dialog opened: ' + d.message()); d.dismiss() })
   await p.locator('.ib-item', { hasText: 'Goi practice' }).getByRole('button', { name: 'Delete' }).click()

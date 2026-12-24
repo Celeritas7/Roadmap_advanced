@@ -10,7 +10,7 @@ import {prepareSuggestionUi} from '../suggestion-ui/prepare-client.mjs';
 const repo=fileURLToPath(new URL('../../../',import.meta.url));
 const blob=s=>createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex');
 const inputs=Object.freeze({
- 'access/remaining-writers/suggestion-ui/prepare-client.mjs':'0c2d8844f5cef5df6a1d19bedcf80cecdeebde06',
+ 'access/remaining-writers/suggestion-ui/prepare-client.mjs':'dbe98ee65a19bc1d03fda1fb1907ebabe090ca20',
  'access/staging/publication-contract.ts':'2c8a0504eccd2b741a5bcfae54bd8ee32981aa8b',
 });
 export const publicationRefusalMessages=Object.freeze([

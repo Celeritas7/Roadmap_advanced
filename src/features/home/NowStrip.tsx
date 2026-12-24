@@ -9,6 +9,7 @@ import {
   clearCheckin, doableNow, nativeSuggestion, needsCheckin, onAnswer, pickedPlace, tick, readCheckin, readDevice, readStuck, resolvePlace, reviewDue,
   saveCheckin, saveDevice, savePlace, saveStuck, weekReview, weekStart, type ResolvedPlace, type WeekReview,
 } from '../../lib/suggester.ts'
+import { webUrl } from '../../lib/crossing.ts'
 import { addrKey, correctTag, hubInstance, hubPlaces, hubTags, tagAddr } from '../../lib/rmHub.ts'
 import type { Device, Energy } from '../../types.ts'
 
@@ -147,7 +148,7 @@ export function NowStrip() {
                 <span>
                   {t.title}
                   {resources.filter((r) => r.task_id === t.rmId).map((r) => (
-                    <a key={r.id} className="ns-link" href={r.url} target="_blank" rel="noreferrer">{r.label}</a>
+                    <a key={r.id} className="ns-link" href={webUrl(r.url)} target="_blank" rel="noreferrer">{r.label}</a>
                   ))}
                 </span>
                 <em>{t.effort ?? 'medium'}{live && addrKey(live.task) === addrKey(t.addr) ? ' · suggested' : ''}</em>

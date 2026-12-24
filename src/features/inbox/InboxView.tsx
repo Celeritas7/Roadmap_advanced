@@ -34,6 +34,7 @@
 // write. New folder is an inline field, not a prompt().
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useStore } from '../../store/useStore.ts'
+import { webUrl } from '../../lib/crossing.ts'
 import { MIRROR_TAG, PARKED_TAG } from '../../lib/rmHub.ts'
 import { dayKey } from '../../lib/dailyReset.ts'
 import { readCheckin, resolvePlace } from '../../lib/suggester.ts'
@@ -67,7 +68,7 @@ const FAMILIES: Family[] = [
 const BLANK_LABEL = /^(link\d*|here|pc|launch|hhh|\d+)$/i
 export const linkLabel = (label: string, url: string): string => {
   if (!BLANK_LABEL.test(label.trim())) return label
-  try { return new URL(url).host.replace(/^www\./, '') } catch { return label }
+  try { return new URL(webUrl(url)).host.replace(/^www\./, '') } catch { return label }
 }
 
 const NEW = '__new__'
@@ -597,7 +598,7 @@ export function InboxView() {
                   <div className="ib-c-body">
                     {linksOf(t).length > 0 && (
                       <div className="ib-links">
-                        {linksOf(t).map((r) => <a key={r.id} className="ns-link" href={r.url} target="_blank" rel="noreferrer">{linkLabel(r.label, r.url)}</a>)}
+                        {linksOf(t).map((r) => <a key={r.id} className="ns-link" href={webUrl(r.url)} target="_blank" rel="noreferrer">{linkLabel(r.label, r.url)}</a>)}
                       </div>
                     )}
                     <CompareButton taskId={t.id} />
@@ -630,7 +631,7 @@ export function InboxView() {
               {linksOf(t).length > 0 && (
                 <div className="ib-links">
                   {linksOf(t).map((r) => (
-                    <a key={r.id} className="ns-link" href={r.url} target="_blank" rel="noreferrer">{linkLabel(r.label, r.url)}</a>
+                    <a key={r.id} className="ns-link" href={webUrl(r.url)} target="_blank" rel="noreferrer">{linkLabel(r.label, r.url)}</a>
                   ))}
                 </div>
               )}
@@ -820,7 +821,7 @@ function ReviewCard({ t, flash = false, phone, pos, total, folder, links, quick,
       {t.tags.includes(STALE_TAG) && <span className="ib-stale">Kept, then untouched for {STALE_DAYS}+ days — still worth it?</span>}
       {links.length > 0 && (
         <div className="ib-links">
-          {links.map((r) => <a key={r.id} className="ns-link" href={r.url} target="_blank" rel="noreferrer">{linkLabel(r.label, r.url)}</a>)}
+          {links.map((r) => <a key={r.id} className="ns-link" href={webUrl(r.url)} target="_blank" rel="noreferrer">{linkLabel(r.label, r.url)}</a>)}
         </div>
       )}
       <CompareButton taskId={t.id} />

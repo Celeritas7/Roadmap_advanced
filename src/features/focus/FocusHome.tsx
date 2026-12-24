@@ -16,6 +16,7 @@ import { PROJECT_BY_ID } from '../../seed.ts'
 import { LANG_BY_ID, taskLang } from '../plan/langMeta.ts'
 import { launchResource } from '../plan/launch.ts'
 import { LaunchPopover } from '../plan/LaunchPopover.tsx'
+import { webUrl } from '../../lib/crossing.ts'
 import { categoryIndex } from '../../lib/category.ts'
 import { dayKey } from '../../lib/dailyReset.ts'
 import { readCheckin, resolvePlace, saveCheckin } from '../../lib/suggester.ts'
@@ -370,7 +371,7 @@ function RoadView({ road, sit, best, running, done, nextI, allDone, times, start
                   <b className="mr-c-title">{short(s.task.title)}</b>
                   <div className="mr-c-act">
                     {links.length ? links.slice(0, 3).map((l, i) => (
-                      <a key={l.id} className={'mr-lk' + (i ? ' alt' : '')} href={l.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); launchResource(l, s.task.id) }}>{l.label || 'Open'}<ExtIcon /></a>
+                      <a key={l.id} className={'mr-lk' + (i ? ' alt' : '')} href={webUrl(l.url)} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); launchResource(l, s.task.id) }}>{l.label || 'Open'}<ExtIcon /></a>
                     )) : <LaunchPopover taskId={s.task.id} taskTitle={s.task.title} addLabel="+ Add link" />}
                     <button type="button" className="mr-ck" aria-pressed={isDone} onClick={() => onMark(s)}><CheckIcon />{isDone ? 'Done' : 'Mark done'}</button>
                   </div>
@@ -387,7 +388,7 @@ function RoadView({ road, sit, best, running, done, nextI, allDone, times, start
         {!running ? (
           <>
             {first
-              ? <a className="mr-go" href={first.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); launchResource(first, road.stops[0].task.id); onBegin() }}>Start road · {first.label || 'open link'}</a>
+              ? <a className="mr-go" href={webUrl(first.url)} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); launchResource(first, road.stops[0].task.id); onBegin() }}>Start road · {first.label || 'open link'}</a>
               : <button type="button" className="mr-go" onClick={onBegin}>Start road</button>}
             <button type="button" className="mr-skip" onClick={onSkip}>Not now</button>
           </>
